@@ -725,7 +725,7 @@ class Device implements DeviceDefinition, Snapshot, BluetoothProxyInterface
     {
         $error = null;
 
-        if ($state?->door == 0) {
+        if (isset($state->door) && $state->door == 0) {
             $error = 'door_closed';
         }
 
