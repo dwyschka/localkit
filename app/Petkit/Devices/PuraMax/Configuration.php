@@ -180,9 +180,9 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
         ',
         commandTemplate: '
                 {% if value == "Pound" %}
-                  {"unit": 0}
-                {% else %}
                   {"unit": 1}
+                {% else %}
+                  {"unit": 0}
                 {% endif %}
         ',
         entityCategory: 'config'
