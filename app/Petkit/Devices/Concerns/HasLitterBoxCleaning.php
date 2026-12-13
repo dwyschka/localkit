@@ -68,7 +68,7 @@ trait HasLitterBoxCleaning
     #[Select(
         technicalName: 'auto_interval_min',
         name: 'Time Interval Of Each Cleaning',
-        options: ['0', '30', '60', '300', '600', '900', '1800', '3600'],
+        options: CleaningIntervalOptions::VALUES,
         commandTopic: 'setting/set',
         icon: 'mdi:timer-outline',
         valueTemplate: '{{ value_json.settings.autoIntervalMin }}',

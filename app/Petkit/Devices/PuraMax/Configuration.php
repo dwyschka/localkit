@@ -14,6 +14,7 @@ use App\Homeassistant\Sensor;
 use App\Models\BluetoothDevice;
 use App\Models\Device;
 use App\Petkit\Devices\Concerns\DelayedCleaningOptions;
+use App\Petkit\Devices\Concerns\CleaningIntervalOptions;
 use App\Petkit\Devices\Concerns\HasLitterBoxCleaning;
 use App\Petkit\Devices\Configuration\ConfigurationInterface;
 use WendellAdriel\ValidatedDTO\Casting\BooleanCast;
@@ -278,7 +279,9 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     #[Select(
         technicalName: 'stop_time',
         name: 'Stop Time',
-        options: ['0', '30', '60', '300', '600', '900', '1800', '3600'],
+        // Same value set as auto_interval_min; what stopTime means on the
+        // device is still unknown, so this is a value list, not a semantic.
+        options: CleaningIntervalOptions::VALUES,
         commandTopic: 'setting/set',
         icon: 'mdi:timer-outline',
         valueTemplate: '{{ value_json.settings.stopTime }}',
