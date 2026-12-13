@@ -19,11 +19,15 @@
 
     Expects: $live (MPEG-TS URL), $poster (thumbnail URL), $rtsp (the device's
     RTSP URL, shown so it can be pasted into VLC or Home Assistant).
+    Optional: $ptz (CameraPtzController URL) - only set for devices with a pan
+    motor (HasPtz); renders the pan controls driven by
+    public/js/localkit/camera-ptz.js.
 --}}
 @php
     $live = $live ?? null;
     $poster = $poster ?? null;
     $rtsp = $rtsp ?? null;
+    $ptz = $ptz ?? null;
 @endphp
 
 @once
@@ -208,6 +212,57 @@
             color: inherit;
             white-space: nowrap;
         }
+
+        /* Pan controls, only for devices with a motor. */
+        .lk-ptz {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .lk-ptz__btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.35rem;
+            min-width: 2.5rem;
+            padding: 0.45rem 0.8rem;
+            border-radius: 0.5rem;
+            border: 1px solid var(--lk-border);
+            background: var(--lk-surface);
+            color: inherit;
+            font-size: 0.8125rem;
+            font-weight: 600;
+            line-height: 1;
+            cursor: pointer;
+            transition: background 150ms ease, border-color 150ms ease;
+        }
+
+        .lk-ptz__btn:hover:not(:disabled) {
+            border-color: var(--color-primary-500, #3b82f6);
+        }
+
+        .lk-ptz__btn:focus-visible {
+            outline: 2px solid var(--color-primary-500, #3b82f6);
+            outline-offset: 2px;
+        }
+
+        .lk-ptz__btn:disabled {
+            opacity: 0.5;
+            cursor: progress;
+        }
+
+        .lk-ptz__btn svg {
+            width: 1rem;
+            height: 1rem;
+            flex: none;
+        }
+
+        .lk-ptz__status {
+            font-size: 0.75rem;
+            color: var(--lk-muted);
+        }
     </style>
 @endonce
 
@@ -242,6 +297,28 @@
                 </span>
             </button>
         </div>
+
+        @if($ptz)
+            <div class="lk-ptz" data-localkit-ptz data-url="{{ $ptz }}" data-csrf="{{ csrf_token() }}">
+                <button type="button" class="lk-ptz__btn" data-localkit-ptz-cmd="left" aria-label="Pan left">
+                    <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M12.8 4.2a1 1 0 0 1 0 1.4L8.4 10l4.4 4.4a1 1 0 0 1-1.4 1.4l-5.1-5.1a1 1 0 0 1 0-1.4l5.1-5.1a1 1 0 0 1 1.4 0Z"/></svg>
+                    Left
+                </button>
+                <button type="button" class="lk-ptz__btn" data-localkit-ptz-cmd="stop" aria-label="Stop pan motor">
+                    <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="1.5"/></svg>
+                    Stop
+                </button>
+                <button type="button" class="lk-ptz__btn" data-localkit-ptz-cmd="right" aria-label="Pan right">
+                    Right
+                    <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M7.2 4.2a1 1 0 0 1 1.4 0l5.1 5.1a1 1 0 0 1 0 1.4l-5.1 5.1a1 1 0 1 1-1.4-1.4l4.4-4.4-4.4-4.4a1 1 0 0 1 0-1.4Z"/></svg>
+                </button>
+                <button type="button" class="lk-ptz__btn" data-localkit-ptz-cmd="rotate" aria-label="Rotate camera">
+                    <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 3a7 7 0 0 1 6.3 4H14a1 1 0 1 0 0 2h4a1 1 0 0 0 1-1V4a1 1 0 1 0-2 0v1.4A9 9 0 1 0 19 10a1 1 0 1 0-2 0 7 7 0 1 1-7-7Z"/></svg>
+                    Rotate
+                </button>
+                <span class="lk-ptz__status" data-localkit-ptz-status role="status"></span>
+            </div>
+        @endif
 
         <div class="lk-cam__meta">
             <span class="lk-cam__status" data-localkit-camera-status></span>

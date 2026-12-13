@@ -10,6 +10,7 @@ use Filament\Schemas\Components\Fieldset;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\ViewField;
 use App\Helpers\Time;
+use App\Management\Ptz;
 use App\Management\Rtsp;
 use Illuminate\Support\Carbon;
 use Filament\Forms\Components\Repeater;
@@ -64,6 +65,7 @@ class UI
                     'live' => app(Rtsp::class)->liveUrl($record),
                     'poster' => app(Rtsp::class)->thumbnailUrl($record),
                     'rtsp' => app(Rtsp::class)->url($record),
+                    'ptz' => app(Ptz::class)->controlUrl($record),
                 ])
                     ->hidden(fn($record) => !app(Rtsp::class)->available($record))
                     ->columnSpan('full'),

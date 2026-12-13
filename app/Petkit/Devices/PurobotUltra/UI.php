@@ -9,6 +9,7 @@ use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\Select;
 use App\Helpers\Time;
+use App\Management\Ptz;
 use App\Management\Rtsp;
 use Filament\Forms\Components\Repeater;
 use Illuminate\Support\Carbon;
@@ -40,6 +41,7 @@ class UI
                     'live' => app(Rtsp::class)->liveUrl($record),
                     'poster' => app(Rtsp::class)->thumbnailUrl($record),
                     'rtsp' => app(Rtsp::class)->url($record),
+                    'ptz' => app(Ptz::class)->controlUrl($record),
                 ])
                     ->hidden(fn($record) => !app(Rtsp::class)->available($record))
                     ->columnSpan('full'),

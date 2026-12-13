@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\CameraLiveController;
+use App\Http\Controllers\CameraPtzController;
 use App\Http\Controllers\CameraThumbnailController;
 use App\Http\Controllers\LogDownloadController;
 use App\Http\Controllers\MediaDownloadController;
@@ -44,6 +45,12 @@ Route::get('camera/{device}/thumbnail', CameraThumbnailController::class)
 Route::get('camera/{device}/live.ts', CameraLiveController::class)
     ->middleware('auth')
     ->name('camera.live');
+
+// Pan motor (devices implementing HasPtz): relays one command to the device's
+// rptz server, so neither the device nor its password is exposed to the browser.
+Route::post('camera/{device}/ptz', CameraPtzController::class)
+    ->middleware('auth')
+    ->name('camera.ptz');
 
 // Pet discern reference photo, fetched directly by the device (see
 // DevDiscernPicResource) - no auth, extensionless on purpose.
