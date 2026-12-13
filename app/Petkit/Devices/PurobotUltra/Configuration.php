@@ -14,6 +14,7 @@ use App\Homeassistant\Sensor;
 use App\Management\Rtsp;
 use App\Models\BluetoothDevice;
 use App\Models\Device;
+use App\Petkit\Devices\Concerns\DelayedCleaningOptions;
 use App\Petkit\Devices\Configuration\ConfigurationInterface;
 use App\Petkit\Interfaces\HasCamera;
 use App\Petkit\Interfaces\HasPtz;
@@ -444,7 +445,7 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     #[Select(
         technicalName: 'still_time',
         name: 'Delayed Cleaning',
-        options: ['0', '30', '60', '300', '600', '900', '1800', '3600'],
+        options: DelayedCleaningOptions::SECONDS,
         commandTopic: 'setting/set',
         icon: 'mdi:timer-outline',
         valueTemplate: '{{ value_json.settings.stillTime }}',
