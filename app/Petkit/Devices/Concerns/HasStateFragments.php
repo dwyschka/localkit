@@ -9,9 +9,9 @@ use WendellAdriel\ValidatedDTO\Casting\StringCast;
  * The validation, defaults and casts for the state/bookkeeping properties a
  * camera equipped device keeps next to its own settings.
  *
- * `ipAddress`, `lastUsedByPetId`, `lastUsedByName`, `workingState`, `error`,
- * `lastSnapshot` and `stream` appear as identical entries in `rules()`,
- * `defaults()` and `casts()` in all five camera devices. They are not firmware
+ * `ipAddress`, `lastUsedByPetId`, `lastUsedByName`, `workingState`, `error`
+ * and `stream` appear as identical entries in `rules()`, `defaults()` and
+ * `casts()` in all five camera devices. They are not firmware
  * settings: they are filled by Device::fromDevice() and the history
  * bookkeeping, and each entry is one line, so the three arrays had drifted
  * into three hand-copied lists of the same thing.
@@ -39,7 +39,6 @@ trait HasStateFragments
             'lastUsedByName' => ['nullable', 'string'],
             'workingState' => ['nullable', 'string'],
             'error' => ['nullable', 'string'],
-            'lastSnapshot' => ['nullable', 'string'],
             'stream' => ['nullable', 'string'],
         ];
     }
@@ -53,7 +52,6 @@ trait HasStateFragments
             'lastUsedByName' => null,
             'workingState' => null,
             'error' => null,
-            'lastSnapshot' => null,
             'stream' => null,
         ];
     }
@@ -67,7 +65,6 @@ trait HasStateFragments
             'lastUsedByName' => new StringCast(),
             'workingState' => new StringCast(),
             'error' => new StringCast(),
-            'lastSnapshot' => new StringCast(),
             'stream' => new StringCast(),
         ];
     }

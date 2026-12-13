@@ -57,8 +57,8 @@ use PhpMqtt\Client\Facades\MQTT;
  *
  *  - The camera is cloud/P2P based (Agora/P2P), not the RTSP server the
  *    T6/T7 use. The T5 binaries ship a local `tserver` (HTTP-FLV) but no
- *    RTSP server, so this class deliberately does not implement HasCamera
- *    or Snapshot. Camera *settings* (camera/microphone/night/timeDisplay/
+ *    RTSP server, so this class deliberately does not implement HasCamera.
+ *    Camera *settings* (camera/microphone/night/timeDisplay/
  *    cameraLight/cameraMultiRange) are fully wired over MQTT.
  */
 class Device implements DeviceDefinition, BluetoothProxyInterface

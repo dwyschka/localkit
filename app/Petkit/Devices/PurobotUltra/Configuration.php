@@ -54,11 +54,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     // end_action. See Device.php's class docblock for the known codes.
     public ?int $workMode;
 
-    // Retained for the `states.lastSnapshot` bookkeeping in fromDevice() and
-    // toArray() (HasStateFragments declares its rule/default/cast). It is no
-    // longer published as an Image entity: the T6 has no snapshot capture.
-    public ?string $lastSnapshot;
-
     // Display / camera
     // The OSD clock burned into the video. The T7 calls the same thing
     // 'timeDisplay'; this firmware's wire key is 'timestamp_enable', and the
@@ -844,7 +839,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
             $data['lastUsedByName'] = $states['lastUsedByName'] ?? null;
             $data['workMode'] = $states['workMode'] ?? null;
             $data['lightning'] = $states['lightning'] ?? null;
-            $data['lastSnapshot'] = $states['lastSnapshot'] ?? null;
             $data['stream'] = $states['stream'] ?? null;
         }
 
@@ -962,7 +956,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
                 'ipAddress' => $this->ipAddress,
                 'lastUsedByPetId' => $this->lastUsedByPetId,
                 'lastUsedByName' => $this->lastUsedByName,
-                'lastSnapshot' => $this->lastSnapshot,
                 'stream' => $this->streamUrl(),
                 'workMode' => $this->workMode,
                 'lightning' => $this->lightning,

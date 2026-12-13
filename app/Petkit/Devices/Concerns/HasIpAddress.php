@@ -9,9 +9,9 @@ use App\Homeassistant\Sensor;
  *
  * Separate from HasCameraStream because PurobotMax (T5) has an IP address -
  * typed into the panel and read by the telnet/stream helpers - but no camera
- * stream and no snapshot, and must not start implementing Snapshot to get one
- * property. Every other device that has this entity also has the stream, so
- * the two traits are used together there.
+ * stream, and must not start implementing HasCamera to get one property. Every
+ * other device that has this entity also has the stream, so the two traits are
+ * used together there.
  *
  * Property attributes are read by reflection (AutoDiscoveryService), and a
  * property declared in a trait reports the using class as its declaring class,

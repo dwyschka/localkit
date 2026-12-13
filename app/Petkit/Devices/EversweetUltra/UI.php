@@ -72,7 +72,7 @@ class UI
 
             Section::make('Camera Settings')->columns(2)->schema([
                 Toggle::make('configuration.settings.camera')
-                    ->helperText('Turning off the camera will disable live streaming, snapshots and all detection features')
+                    ->helperText('Turning off the camera will disable live streaming and all detection features')
                     ->label('Camera'),
 
                 Toggle::make('configuration.settings.microphone')

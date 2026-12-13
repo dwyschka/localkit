@@ -266,7 +266,6 @@ class DeviceResource extends Resource
             str_contains($name, 'OTA') => 'heroicon-m-arrow-down-tray',
             str_starts_with($name, 'Start Cleaning') => 'heroicon-m-sparkles',
             str_contains($name, 'Feeding') => 'heroicon-m-cake',
-            str_contains($name, 'Snapshot') => 'heroicon-m-camera',
             str_contains($name, 'Deodorize'), str_contains($name, 'Odour') => 'heroicon-m-beaker',
             str_contains($name, 'Lightning') => 'heroicon-m-bolt',
             str_contains($name, 'Level') => 'heroicon-m-scale',
