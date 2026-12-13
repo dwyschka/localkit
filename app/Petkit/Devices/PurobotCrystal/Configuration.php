@@ -17,6 +17,7 @@ use App\Models\BluetoothDevice;
 use App\Models\Device;
 use App\Petkit\Devices\Concerns\DelayedCleaningOptions;
 use App\Petkit\Devices\Concerns\HasLitterBoxCleaning;
+use App\Petkit\Devices\Concerns\HasPurobotCamera;
 use App\Petkit\Devices\Configuration\ConfigurationInterface;
 use App\Petkit\Interfaces\HasCamera;
 use WendellAdriel\ValidatedDTO\Casting\ArrayCast;
@@ -26,6 +27,7 @@ use WendellAdriel\ValidatedDTO\Casting\IntegerCast;
 use WendellAdriel\ValidatedDTO\Casting\StringCast;
 use App\Petkit\Devices\Concerns\HasCameraEntities;
 use App\Petkit\Devices\Concerns\HasCameraStream;
+use App\Petkit\Devices\Concerns\HasIpAddress;
 use App\Petkit\Devices\Concerns\HasDeviceStatus;
 
 /**
@@ -39,7 +41,9 @@ use App\Petkit\Devices\Concerns\HasDeviceStatus;
 class Configuration extends DeviceConfigurationDTO implements ConfigurationInterface, Video, Snapshot, HasCamera
 {
     use HasLitterBoxCleaning;
+    use HasPurobotCamera;
     use HasCameraStream;
+    use HasIpAddress;
     use HasDeviceStatus;
 
     use HasCameraEntities;
@@ -50,18 +54,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     // has no weight sensor or pet_discern topic, so nothing currently
     // resolves a real pet_id here; stays null until it does.
     public ?int $lastUsedByPetId;
-    #[BinarySensor(
-        technicalName: 'lightning',
-        name: 'Light',
-        icon: 'mdi:lightbulb',
-        deviceClass: 'light',
-        valueTemplate: '{{ value_json.states.lightning }}',
-        entityCategory: 'diagnostic',
-        payloadOn: '1',
-        payloadOff: '0'
-    )]
-    public bool $lightning;
-
     #[Image(
         technicalName: 'last_snapshot',
         name: 'Snapshot',
@@ -131,14 +123,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     )]
     public bool $timeDisplay;
 
-    #[SettingSwitch(
-        technicalName: 'camera',
-        name: 'Camera Switch',
-        icon: 'mdi:camera',
-        valueTemplate: '{{ value_json.settings.camera }}',
-        commandTemplate: '{"camera":{{ value }}}'
-    )]
-    public bool $camera;
 
     public MultiRangeDTO $cameraMultiRange;
     #[SettingSwitch(
@@ -150,14 +134,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     )]
     public bool $microlight;
 
-    #[SettingSwitch(
-        technicalName: 'camera_light',
-        name: 'Camera Light',
-        icon: 'mdi:track-light',
-        valueTemplate: '{{ value_json.settings.cameraLight }}',
-        commandTemplate: '{"cameraLight":{{ value }}}'
-    )]
-    public bool $cameraLight;
 
     public bool $preLive;
 
@@ -167,14 +143,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
 
     public MultiRangeDTO $lightMultiRange;
 
-    #[SettingSwitch(
-        technicalName: 'light_assist',
-        name: 'Light Assist for Cleaning',
-        icon: 'mdi:lightbulb-auto',
-        valueTemplate: '{{ value_json.settings.lightAssist }}',
-        commandTemplate: '{"lightAssist":{{ value }}}'
-    )]
-    public bool $lightAssist;
 
     public MultiRangeDTO $lightAssistMultiRange;
 
@@ -245,14 +213,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     public bool $deepClean;
     public bool $downpos;
 
-    #[SettingSwitch(
-        technicalName: 'tumbling',
-        name: 'Tumbling',
-        icon: 'mdi:rotate-3d-variant',
-        valueTemplate: '{{ value_json.settings.tumbling }}',
-        commandTemplate: '{"tumbling":{{ value }}}'
-    )]
-    public bool $tumbling;
 
 
 
@@ -360,15 +320,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     )]
     private $actionResetCardboard = 1;
 
-    // Toilet / spray (deodorant) settings
-    #[SettingSwitch(
-        technicalName: 'toilet_detection',
-        name: 'Toilet Video Recording',
-        icon: 'mdi:toilet',
-        valueTemplate: '{{ value_json.settings.toiletDetection }}',
-        commandTemplate: '{"toiletDetection":{{ value }}}'
-    )]
-    public bool $toiletDetection;
 
     #[SettingSwitch(
         technicalName: 'urine',
@@ -434,28 +385,7 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     )]
     public bool $moveDetection;
 
-    #[Number(
-        technicalName: 'move_sensitivity',
-        name: 'Move Sensitivity',
-        commandTopic: 'setting/set',
-        icon: 'mdi:speaker',
-        valueTemplate: '{{ value_json.settings.moveSensitivity }}',
-        commandTemplate: '{"moveSensitivity":{{ value }}}',
-        entityCategory: 'config',
-        min: 0,
-        max: 9,
-        step: 1
-    )]
-    public int $moveSensitivity;
 
-    #[SettingSwitch(
-        technicalName: 'pet_detection',
-        name: 'Pet Appearance Detection',
-        icon: 'mdi:cat',
-        valueTemplate: '{{ value_json.settings.petDetection }}',
-        commandTemplate: '{"petDetection":{{ value }}}'
-    )]
-    public bool $petDetection;
 
     #[Number(
         technicalName: 'pet_sensitivity',
@@ -471,20 +401,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     )]
     public int $petSensitivity;
 
-    #[Number(
-        technicalName: 'detect_interval',
-        name: 'Detection Interval',
-        commandTopic: 'setting/set',
-        icon: 'mdi:timer-outline',
-        unitOfMeasurement: 's',
-        valueTemplate: '{{ value_json.settings.detectInterval }}',
-        commandTemplate: '{"detectInterval":{{ value }}}',
-        entityCategory: 'config',
-        min: 0,
-        max: 300,
-        step: 1
-    )]
-    public int $detectInterval;
 
     public array $detectMultiRange;
 

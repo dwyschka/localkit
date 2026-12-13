@@ -16,6 +16,7 @@ use App\Models\BluetoothDevice;
 use App\Models\Device;
 use App\Petkit\Devices\Concerns\DelayedCleaningOptions;
 use App\Petkit\Devices\Concerns\HasLitterBoxCleaning;
+use App\Petkit\Devices\Concerns\HasPurobotCamera;
 use App\Petkit\Devices\Configuration\ConfigurationInterface;
 use App\Petkit\Interfaces\HasCamera;
 use App\Petkit\Interfaces\HasPtz;
@@ -28,12 +29,15 @@ use WendellAdriel\ValidatedDTO\Casting\IntegerCast;
 use WendellAdriel\ValidatedDTO\Casting\StringCast;
 use App\Petkit\Devices\Concerns\HasCameraEntities;
 use App\Petkit\Devices\Concerns\HasCameraStream;
+use App\Petkit\Devices\Concerns\HasIpAddress;
 use App\Petkit\Devices\Concerns\HasDeviceStatus;
 
 class Configuration extends DeviceConfigurationDTO implements ConfigurationInterface, Video, Snapshot, HasCamera, HasPtz
 {
     use HasLitterBoxCleaning;
+    use HasPurobotCamera;
     use HasCameraStream;
+    use HasIpAddress;
     use HasDeviceStatus;
 
     use HasCameraEntities;
@@ -47,18 +51,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     // whichever start_action code is currently running as a stop/continue/
     // end_action. See Device.php's class docblock for the known codes.
     public ?int $workMode;
-    #[BinarySensor(
-        technicalName: 'lightning',
-        name: 'Light',
-        icon: 'mdi:lightbulb',
-        deviceClass: 'light',
-        valueTemplate: '{{ value_json.states.lightning }}',
-        entityCategory: 'diagnostic',
-        payloadOn: '1',
-        payloadOff: '0'
-    )]
-    public bool $lightning;
-
     #[Image(
         technicalName: 'last_snapshot',
         name: 'Snapshot',
@@ -135,25 +127,8 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     )]
     public bool $timestamp_enable;
 
-    #[SettingSwitch(
-        technicalName: 'camera',
-        name: 'Camera Switch',
-        icon: 'mdi:camera',
-        valueTemplate: '{{ value_json.settings.camera }}',
-        commandTemplate: '{"camera":{{ value }}}'
-    )]
-    public bool $camera;
 
     public MultiRangeDTO $cameraMultiRange;
-    #[SettingSwitch(
-        technicalName: 'camera_light',
-        name: 'Camera Light',
-        icon: 'mdi:track-light',
-        valueTemplate: '{{ value_json.settings.cameraLight }}',
-        commandTemplate: '{"cameraLight":{{ value }}}'
-    )]
-    public bool $cameraLight;
-
     public bool $preLive;
 
 
@@ -180,14 +155,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     // "Choose_light_screen_title" / "Screen_light_time" = "Screen Period".
     public MultiRangeDTO $lightMultiRange;
 
-    #[SettingSwitch(
-        technicalName: 'light_assist',
-        name: 'Light Assist for Cleaning',
-        icon: 'mdi:lightbulb-auto',
-        valueTemplate: '{{ value_json.settings.lightAssist }}',
-        commandTemplate: '{"lightAssist":{{ value }}}'
-    )]
-    public bool $lightAssist;
 
     #[SettingSwitch(
         technicalName: 'toilet_light',
@@ -333,14 +300,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     )]
     public bool $deepClean;
 
-    #[SettingSwitch(
-        technicalName: 'tumbling',
-        name: 'Tumbling',
-        icon: 'mdi:rotate-3d-variant',
-        valueTemplate: '{{ value_json.settings.tumbling }}',
-        commandTemplate: '{"tumbling":{{ value }}}'
-    )]
-    public bool $tumbling;
 
 
 
@@ -397,16 +356,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     public array $packageStandard;
 
 
-    // Toilet
-    // Toilet / spray (deodorant) settings
-    #[SettingSwitch(
-        technicalName: 'toilet_detection',
-        name: 'Toilet Video Recording',
-        icon: 'mdi:toilet',
-        valueTemplate: '{{ value_json.settings.toiletDetection }}',
-        commandTemplate: '{"toiletDetection":{{ value }}}'
-    )]
-    public bool $toiletDetection;
 
     // App string "Soft_mode" = "Loose Stool Mode".
     #[SettingSwitch(
@@ -439,28 +388,7 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     )]
     public bool $moveDetection;
 
-    #[Number(
-        technicalName: 'move_sensitivity',
-        name: 'Move Sensitivity',
-        commandTopic: 'setting/set',
-        icon: 'mdi:speaker',
-        valueTemplate: '{{ value_json.settings.moveSensitivity }}',
-        commandTemplate: '{"moveSensitivity":{{ value }}}',
-        entityCategory: 'config',
-        min: 0,
-        max: 9,
-        step: 1
-    )]
-    public int $moveSensitivity;
 
-    #[SettingSwitch(
-        technicalName: 'pet_detection',
-        name: 'Pet Appearance Detection',
-        icon: 'mdi:cat',
-        valueTemplate: '{{ value_json.settings.petDetection }}',
-        commandTemplate: '{"petDetection":{{ value }}}'
-    )]
-    public bool $petDetection;
 
     // This firmware posts wander_over / wander events of its own (see
     // ctrl_t6's pk_event_pack_wander_* family), which the T7 does not have.
@@ -473,20 +401,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     )]
     public bool $wanderDetection;
 
-    #[Number(
-        technicalName: 'detect_interval',
-        name: 'Detection Interval',
-        commandTopic: 'setting/set',
-        icon: 'mdi:timer-outline',
-        unitOfMeasurement: 's',
-        valueTemplate: '{{ value_json.settings.detectInterval }}',
-        commandTemplate: '{"detectInterval":{{ value }}}',
-        entityCategory: 'config',
-        min: 0,
-        max: 300,
-        step: 1
-    )]
-    public int $detectInterval;
 
     public array $detectMultiRange;
 
