@@ -88,11 +88,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     )]
     public bool $infrared;
 
-    // Retained for fromDevice()/toArray()'s `states.lastSnapshot`, which
-    // HasStateFragments declares for every camera device. No snapshot is
-    // published: this device has no capture.
-    public ?string $lastSnapshot;
-
     // Switches
     #[SettingSwitch(
         technicalName: 'food_warn',
@@ -637,7 +632,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
             $data['door'] = $states['door'] ?? null;
             $data['bowl'] = $states['bowl'] ?? null;
             $data['infrared'] = $states['infrared'] ?? null;
-            $data['lastSnapshot'] = $states['lastSnapshot'] ?? null;
             $data['stream'] = $states['stream'] ?? null;
         }
 
@@ -716,7 +710,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
                 'lastUsedByName' => $this->lastUsedByName,
                 'door' => $this->door,
                 'bowl' => $this->bowl,
-                'lastSnapshot' => $this->lastSnapshot,
                 'stream' => $this->streamUrl(),
                 'infrared' => $this->infrared,
             ],

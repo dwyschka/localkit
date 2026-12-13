@@ -3,7 +3,6 @@
 namespace Tests\Unit;
 
 use App\Homeassistant\BaseEntity;
-use App\Petkit\Devices\PurobotUltra\Configuration as PurobotUltraConfiguration;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
@@ -11,12 +10,12 @@ use ReflectionClass;
 /**
  * No device captures snapshots any more.
  *
- * `TakeSnapshot`, the `Snapshot` interface and the `last_snapshot` Image entity
- * were removed because the capture had no trigger left: `TAKE_SNAPSHOT` sat in
- * the `$actions` list of five devices, but no `DeviceActions::actions()` entry
- * was gated on it, so the panel had no button and the only caller was the
- * `action/start` `snapshot` payload. The entity could therefore never be
- * filled.
+ * `TakeSnapshot`, the `Snapshot` interface, the `last_snapshot` Image entity
+ * and its `lastSnapshot` bookkeeping were removed because the capture had no
+ * trigger left: `TAKE_SNAPSHOT` sat in the `$actions` list of five devices, but
+ * no `DeviceActions::actions()` entry was gated on it, so the panel had no
+ * button and the only caller was the `action/start` `snapshot` payload. The
+ * entity could therefore never be filled.
  *
  * This test makes a silent reintroduction visible on any device, not just the
  * T6. It is deliberately reflection-only - the Feature suite's app boot does
@@ -101,25 +100,4 @@ class NoSnapshotCaptureTest extends TestCase
         );
     }
 
-    /**
-     * The `lastSnapshot` property and its rule/default/cast stay, because
-     * HasStateFragments declares them for every camera device and
-     * fromDevice()/toArray() read `states.lastSnapshot`. Dropping the property
-     * would break those arrays; publishing it is what has to stay gone.
-     */
-    public function test_the_camera_devices_keep_the_last_snapshot_bookkeeping(): void
-    {
-        $r = new ReflectionClass(PurobotUltraConfiguration::class);
-        $instance = $r->newInstanceWithoutConstructor();
-
-        $this->assertTrue($r->hasProperty('lastSnapshot'));
-
-        foreach (['rules', 'defaults', 'casts'] as $method) {
-            $this->assertArrayHasKey(
-                'lastSnapshot',
-                $r->getMethod($method)->invoke($instance),
-                "state $method() lost the lastSnapshot entry"
-            );
-        }
-    }
 }

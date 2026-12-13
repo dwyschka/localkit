@@ -62,9 +62,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     // to a name for lastUsedByName below whenever a History row for this
     // device gets a real pet_id (see mergeHistory()).
     public ?int $lastUsedByPetId;
-    // Not published to Home Assistant - the DTO still needs the property for
-    // fromDevice()/toArray()'s `states.lastSnapshot`. There is no capture.
-    public ?string $lastSnapshot;
 
     // Fault flags - IMPLEMENT/w7h_error_states.csv, nested under the wire
     // state's `err` object. Most names are inherited from shared litter-box
@@ -1217,7 +1214,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
             $data['ipAddress'] = $states['ipAddress'] ?? null;
             $data['lastUsedByPetId'] = $states['lastUsedByPetId'] ?? null;
             $data['lastUsedByName'] = $states['lastUsedByName'] ?? null;
-            $data['lastSnapshot'] = $states['lastSnapshot'] ?? null;
             $data['stream'] = $states['stream'] ?? null;
 
             // Fault flags
@@ -1378,7 +1374,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
                 'ipAddress' => $this->ipAddress,
                 'lastUsedByPetId' => $this->lastUsedByPetId,
                 'lastUsedByName' => $this->lastUsedByName,
-                'lastSnapshot' => $this->lastSnapshot,
                 'stream' => $this->streamUrl(),
 
                 // Fault flags

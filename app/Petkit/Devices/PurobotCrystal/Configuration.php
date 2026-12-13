@@ -57,11 +57,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     // resolves a real pet_id here; stays null until it does.
     public ?int $lastUsedByPetId;
 
-    // Retained for fromDevice()/toArray()'s `states.lastSnapshot`, which
-    // HasStateFragments declares for every camera device. No snapshot is
-    // published: this device has no capture (see PurobotUltra's notes).
-    public ?string $lastSnapshot;
-
 
 
 
@@ -771,7 +766,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
             $data['lastUsedByPetId'] = $states['lastUsedByPetId'] ?? null;
             $data['lastUsedByName'] = $states['lastUsedByName'] ?? null;
             $data['lightning'] = $states['lightning'] ?? null;
-            $data['lastSnapshot'] = $states['lastSnapshot'] ?? null;
             $data['stream'] = $states['stream'] ?? null;
         }
 
@@ -888,7 +882,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
                 'ipAddress' => $this->ipAddress,
                 'lastUsedByPetId' => $this->lastUsedByPetId,
                 'lastUsedByName' => $this->lastUsedByName,
-                'lastSnapshot' => $this->lastSnapshot,
                 'stream' => $this->streamUrl(),
                 'lightning' => $this->lightning,
             ],

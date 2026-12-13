@@ -91,10 +91,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     )]
     public int $bowl;
 
-    // Not published to Home Assistant - the DTO still needs the property for
-    // fromDevice()/toArray()'s `states.lastSnapshot`. There is no capture.
-    public ?string $lastSnapshot;
-
     // Switches
     #[SettingSwitch(
         technicalName: 'food_warn',
@@ -674,7 +670,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
             $data['lastUsedByName'] = $states['lastUsedByName'] ?? null;
             $data['door'] = $states['door'] ?? null;
             $data['bowl'] = $states['bowl'] ?? null;
-            $data['lastSnapshot'] = $states['lastSnapshot'] ?? null;
             $data['stream'] = $states['stream'] ?? null;
         }
 
@@ -765,7 +760,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
                 'lastUsedByName' => $this->lastUsedByName,
                 'door' => $this->door,
                 'bowl' => $this->bowl,
-                'lastSnapshot' => $this->lastSnapshot,
                 'stream' => $this->streamUrl(),
             ],
             'settings' => [
