@@ -78,6 +78,7 @@ class PetkitPanelProvider extends PanelProvider
                         'js/localkit/provisioning.js',
                         'js/localkit/mpegts.js',
                         'js/localkit/camera-stream.js',
+                        'js/localkit/camera-ptz.js',
                     ];
 
                     return collect($scripts)
