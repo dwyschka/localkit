@@ -220,6 +220,37 @@ class PurobotUltraConfigurationTest extends TestCase
     }
 
     /**
+     * The T6 has no snapshot capture: no TAKE_SNAPSHOT action, no
+     * `action/start` case, no Image entity and no Snapshot implementation.
+     * The `lastSnapshot` property stays because HasStateFragments declares
+     * its rule/default/cast, but it must not be published.
+     */
+    public function test_the_device_captures_no_snapshots(): void
+    {
+        $r = new ReflectionClass(Device::class);
+
+        $this->assertNotContains(
+            'take_snapshot',
+            $r->getProperty('actions')->getDefaultValue()
+        );
+
+        $this->assertFalse($r->hasMethod('takeSnapshot'));
+
+        $this->assertNotContains(
+            'App\\Homeassistant\\Interfaces\\Snapshot',
+            $r->getInterfaceNames()
+        );
+
+        $snapshotAttributes = array_filter(
+            (new ReflectionClass(Configuration::class))->getProperty('lastSnapshot')->getAttributes(),
+            fn ($a) => is_a($a->getName(), \App\Homeassistant\BaseEntity::class, true)
+        );
+
+        $this->assertSame([], array_values($snapshotAttributes),
+            'lastSnapshot must not be published as a Home Assistant entity');
+    }
+
+    /**
      * The Delayed Cleaning list lives in DelayedCleaningOptions now, so the
      * form reads it instead of carrying its own copy. #89 added the shorter
      * intervals; they have to survive in the shared definition.

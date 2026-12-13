@@ -8,7 +8,6 @@ use App\DTOs\UserHomeModeDTO;
 use App\Homeassistant\BinarySensor;
 use App\Homeassistant\Attributes\SettingSwitch;
 use App\Homeassistant\HASwitch;
-use App\Homeassistant\Image;
 use App\Homeassistant\Number;
 use App\Homeassistant\Select;
 use App\Homeassistant\Sensor;
@@ -22,7 +21,6 @@ use App\Petkit\Devices\Concerns\HasStateFragments;
 use App\Petkit\Devices\Configuration\ConfigurationInterface;
 use App\Petkit\Interfaces\HasCamera;
 use App\Petkit\Interfaces\HasPtz;
-use App\Homeassistant\Interfaces\Snapshot;
 use App\Homeassistant\Interfaces\Video;
 use WendellAdriel\ValidatedDTO\Casting\ArrayCast;
 use WendellAdriel\ValidatedDTO\Casting\BooleanCast;
@@ -34,7 +32,7 @@ use App\Petkit\Devices\Concerns\HasCameraStream;
 use App\Petkit\Devices\Concerns\HasIpAddress;
 use App\Petkit\Devices\Concerns\HasDeviceStatus;
 
-class Configuration extends DeviceConfigurationDTO implements ConfigurationInterface, Video, Snapshot, HasCamera, HasPtz
+class Configuration extends DeviceConfigurationDTO implements ConfigurationInterface, Video, HasCamera, HasPtz
 {
     use HasLitterBoxCleaning;
     use HasPurobotCamera;
@@ -55,19 +53,11 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     // whichever start_action code is currently running as a stop/continue/
     // end_action. See Device.php's class docblock for the known codes.
     public ?int $workMode;
-    #[Image(
-        technicalName: 'last_snapshot',
-        name: 'Snapshot',
-    )]
+
+    // Retained for the `states.lastSnapshot` bookkeeping in fromDevice() and
+    // toArray() (HasStateFragments declares its rule/default/cast). It is no
+    // longer published as an Image entity: the T6 has no snapshot capture.
     public ?string $lastSnapshot;
-
-
-
-
-
-
-
-
 
     // Display / camera
     // The OSD clock burned into the video. The T7 calls the same thing

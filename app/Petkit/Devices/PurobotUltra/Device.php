@@ -8,9 +8,7 @@ use App\DTOs\PetkitDTOInterface;
 use App\Helpers\JsonHelper;
 use App\Helpers\Time;
 use App\Homeassistant\EventPublisher;
-use App\Petkit\Devices\Concerns\DelegatesSnapshot;
 use App\Homeassistant\HomeassistantTopic;
-use App\Homeassistant\Interfaces\Snapshot;
 use App\Jobs\ServiceBle;
 use App\Jobs\ServiceConnect;
 use App\Jobs\ServiceContinue;
@@ -18,7 +16,6 @@ use App\Jobs\ServiceEnd;
 use App\Jobs\ServiceStart;
 use App\Jobs\ServiceStop;
 use App\Jobs\SetProperty;
-use App\Jobs\TakeSnapshot;
 use App\Models\BluetoothDevice;
 use App\Models\Device as DeviceModel;
 use App\Models\History;
@@ -95,15 +92,13 @@ use PhpMqtt\Client\Facades\MQTT;
  * This is why $workMode is tracked in Configuration: pauseClean() etc. below
  * need to know which code is currently running to echo it back correctly.
  */
-class Device implements DeviceDefinition, Snapshot, BluetoothProxyInterface
+class Device implements DeviceDefinition, BluetoothProxyInterface
 {
-    use DelegatesSnapshot;
-
     public static $workingStates = [
         DeviceStates::CLEANING, DeviceStates::IDLE, DeviceStates::PET_IN,
     ];
     protected array $actions = [
-        DeviceActions::START_CLEAN, DeviceActions::DEODORIZE, DeviceActions::LEVEL, DeviceActions::TAKE_SNAPSHOT,
+        DeviceActions::START_CLEAN, DeviceActions::DEODORIZE, DeviceActions::LEVEL,
         DeviceActions::RESET_WORKING_STATE,
         DeviceActions::START_LIGHTNING, DeviceActions::STOP_LIGHTNING,
         DeviceActions::PACK_WASTE_BAG, DeviceActions::RECOVER, DeviceActions::TOGGLE_DOOR,
@@ -482,11 +477,6 @@ class Device implements DeviceDefinition, Snapshot, BluetoothProxyInterface
         return $workMode === null ? null : (int) $workMode;
     }
 
-    public function takeSnapshot(DeviceModel $record): void
-    {
-        TakeSnapshot::dispatchSync($record);
-    }
-
     public function configurationDefinition(): ConfigurationInterface
     {
         return Configuration::fromDevice($this->getDevice());
@@ -615,9 +605,6 @@ class Device implements DeviceDefinition, Snapshot, BluetoothProxyInterface
         switch ($action) {
             case 'start_cleaning':
                 $this->startCleaning($this->getDevice());
-                break;
-            case 'snapshot':
-                $this->takeSnapshot($this->getDevice());
                 break;
             case 'deodorize':
                 $this->deodorize($this->getDevice());
