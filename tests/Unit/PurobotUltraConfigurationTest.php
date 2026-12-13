@@ -4,6 +4,7 @@ namespace Tests\Unit;
 
 use App\DTOs\PetkitDTOInterface;
 use App\DTOs\UserHomeModeDTO;
+use App\Petkit\Devices\Concerns\DelayedCleaningOptions;
 use App\Petkit\Devices\PurobotUltra\Configuration;
 use App\Petkit\Devices\PurobotUltra\Device;
 use PHPUnit\Framework\TestCase;
@@ -218,17 +219,28 @@ class PurobotUltraConfigurationTest extends TestCase
         $this->assertSame('Purobot Ultra', Device::deviceName());
     }
 
+    /**
+     * The Delayed Cleaning list lives in DelayedCleaningOptions now, so the
+     * form reads it instead of carrying its own copy. #89 added the shorter
+     * intervals; they have to survive in the shared definition.
+     */
     public function test_delayed_cleaning_ui_options_include_short_intervals(): void
     {
         $ui = file_get_contents(
             dirname(__DIR__, 2) . '/app/Petkit/Devices/PurobotUltra/UI.php'
         );
 
+        $this->assertStringContainsString(
+            "->options(DelayedCleaningOptions::OPTIONS)",
+            $ui,
+            'the Delayed Cleaning Select has to read the shared definition'
+        );
+
         foreach ([0, 30, 60, 300, 600, 900, 1200, 1800, 2400, 3000, 3600] as $seconds) {
-            $this->assertStringContainsString(
-                "$seconds => '",
-                $ui,
-                "Delayed Cleaning Select is missing $seconds seconds option"
+            $this->assertArrayHasKey(
+                $seconds,
+                DelayedCleaningOptions::OPTIONS,
+                "Delayed Cleaning is missing $seconds seconds"
             );
         }
     }
