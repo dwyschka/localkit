@@ -43,8 +43,6 @@ class DeviceActions
     public const RESET_DESICCANT = 'reset_desiccant';
     public const START_FEEDING = 'start_feeder';
 
-    public const TAKE_SNAPSHOT = 'take_snapshot';
-
     public const LINK_WITH_K3 = 'link_with_k3';
     public const UNLINK_WITH_K3 = 'unlink_with_k3';
 
