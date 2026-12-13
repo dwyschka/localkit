@@ -23,6 +23,7 @@ use WendellAdriel\ValidatedDTO\Casting\StringCast;
 use App\Petkit\Devices\Concerns\HasCameraEntities;
 use App\Petkit\Devices\Concerns\HasCameraStream;
 use App\Petkit\Devices\Concerns\HasIpAddress;
+use App\Petkit\Devices\Concerns\HasStateFragments;
 use App\Petkit\Devices\Concerns\HasDeviceStatus;
 
 /**
@@ -53,6 +54,7 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
 {
     use HasCameraStream;
     use HasIpAddress;
+    use HasStateFragments;
     use HasDeviceStatus;
 
     use HasCameraEntities;
@@ -761,18 +763,12 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     protected function rules(): array
     {
         return [
+            ...$this->stateRules(),
+
             // Consumables
             'cubeDurability' => ['integer', 'min:0', 'max:90'],
             'cubeNextChange' => ['integer', 'min:0'],
 
-            // States
-            'ipAddress' => ['string'],
-            'lastUsedByPetId' => ['nullable', 'integer'],
-            'lastUsedByName' => ['nullable', 'string'],
-            'workingState' => ['nullable', 'string'],
-            'error' => ['nullable', 'string'],
-            'lastSnapshot' => ['nullable', 'string'],
-            'stream' => ['nullable', 'string'],
 
             // Fault flags
             'taryD' => ['bool'],
@@ -912,18 +908,12 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     protected function defaults(): array
     {
         return [
+            ...$this->stateDefaults(),
+
             // Consumables
             'cubeDurability' => 30,
             'cubeNextChange' => 0,
 
-            // States
-            'ipAddress' => '',
-            'lastUsedByPetId' => null,
-            'lastUsedByName' => null,
-            'workingState' => null,
-            'error' => null,
-            'lastSnapshot' => null,
-            'stream' => null,
 
             // Fault flags
             'taryD' => false,
@@ -1068,18 +1058,12 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     protected function casts(): array
     {
         return [
+            ...$this->stateCasts(),
+
             // Consumables
             'cubeDurability' => new IntegerCast(),
             'cubeNextChange' => new IntegerCast(),
 
-            // States
-            'ipAddress' => new StringCast(),
-            'lastUsedByPetId' => new IntegerCast(),
-            'lastUsedByName' => new StringCast(),
-            'workingState' => new StringCast(),
-            'error' => new StringCast(),
-            'lastSnapshot' => new StringCast(),
-            'stream' => new StringCast(),
 
             // Fault flags
             'taryD' => new BooleanCast(),

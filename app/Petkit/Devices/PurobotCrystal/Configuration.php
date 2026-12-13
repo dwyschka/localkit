@@ -18,6 +18,7 @@ use App\Models\Device;
 use App\Petkit\Devices\Concerns\DelayedCleaningOptions;
 use App\Petkit\Devices\Concerns\HasLitterBoxCleaning;
 use App\Petkit\Devices\Concerns\HasPurobotCamera;
+use App\Petkit\Devices\Concerns\HasStateFragments;
 use App\Petkit\Devices\Configuration\ConfigurationInterface;
 use App\Petkit\Interfaces\HasCamera;
 use WendellAdriel\ValidatedDTO\Casting\ArrayCast;
@@ -42,6 +43,7 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
 {
     use HasLitterBoxCleaning;
     use HasPurobotCamera;
+    use HasStateFragments;
     use HasCameraStream;
     use HasIpAddress;
     use HasDeviceStatus;
@@ -470,17 +472,11 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     protected function rules(): array
     {
         return [
+            ...$this->stateRules(),
+
             'schedule' => ['array'],
 
-            // States
-            'ipAddress' => ['string'],
-            'lastUsedByPetId' => ['nullable', 'integer'],
-            'lastUsedByName' => ['nullable', 'string'],
-            'workingState' => ['nullable', 'string'],
-            'error' => ['nullable', 'string'],
             'lightning' => ['bool'],
-            'lastSnapshot' => ['nullable', 'string'],
-            'stream' => ['nullable', 'string'],
 
             // Meta
             'shareOpen' => ['bool'],
@@ -576,17 +572,11 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     protected function defaults(): array
     {
         return [
+            ...$this->stateDefaults(),
+
             'schedule' => [],
 
-            // States
-            'ipAddress' => '',
-            'lastUsedByPetId' => null,
-            'lastUsedByName' => null,
-            'workingState' => null,
-            'error' => null,
             'lightning' => false,
-            'lastSnapshot' => null,
-            'stream' => null,
 
             // Meta
             'shareOpen' => false,
@@ -707,17 +697,11 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     protected function casts(): array
     {
         return [
+            ...$this->stateCasts(),
+
             'schedule' => new ArrayCast(),
 
-            // States
-            'ipAddress' => new StringCast(),
-            'lastUsedByPetId' => new IntegerCast(),
-            'lastUsedByName' => new StringCast(),
-            'workingState' => new StringCast(),
-            'error' => new StringCast(),
             'lightning' => new BooleanCast(),
-            'lastSnapshot' => new StringCast(),
-            'stream' => new StringCast(),
 
             // Meta
             'shareOpen' => new BooleanCast(),

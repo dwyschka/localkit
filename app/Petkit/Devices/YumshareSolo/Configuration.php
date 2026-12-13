@@ -26,6 +26,7 @@ use WendellAdriel\ValidatedDTO\Casting\StringCast;
 use App\Petkit\Devices\Concerns\HasCameraEntities;
 use App\Petkit\Devices\Concerns\HasCameraStream;
 use App\Petkit\Devices\Concerns\HasIpAddress;
+use App\Petkit\Devices\Concerns\HasStateFragments;
 use App\Petkit\Devices\Concerns\HasFeedersDesiccant;
 use App\Petkit\Devices\Concerns\HasDeviceStatus;
 
@@ -33,6 +34,7 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
 {
     use HasCameraStream;
     use HasIpAddress;
+    use HasStateFragments;
     use HasDeviceStatus;
 
     use HasFeedersDesiccant;
@@ -409,6 +411,8 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     protected function rules(): array
     {
         return [
+            ...$this->stateRules(),
+
             'factor' => ['integer', 'min:1', 'max:100'],
             'amount' => ['integer', 'in:10,15,20,25,30,35,40,45,50'],
             'schedule' => ['array'],
@@ -417,17 +421,9 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
             'desiccantDurability' => ['integer', 'min:0', 'max:90'],
             'desiccantNextChange' => [ 'integer', 'min:0'],
 
-            // States
-            'ipAddress' => ['string'],
-            'lastUsedByPetId' => ['nullable', 'integer'],
-            'lastUsedByName' => ['nullable', 'string'],
-            'workingState' => ['nullable', 'string'],
-            'error' => ['nullable', 'string'],
             'door' => ['bool'],
             'bowl' => ['integer'],
             'infrared' => ['bool'],
-            'lastSnapshot' => ['nullable', 'string'],
-            'stream' => ['nullable', 'string'],
 
             // Settings
             'foodWarn' => ['bool'],
@@ -481,6 +477,8 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     protected function defaults(): array
     {
         return [
+            ...$this->stateDefaults(),
+
             'factor' => 10,
             'amount' => 10,
             'schedule' => [],
@@ -488,17 +486,9 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
             'desiccantDurability' => 30,
             'desiccantNextChange' => 0,
 
-            // States
-            'ipAddress' => '',
-            'lastUsedByPetId' => null,
-            'lastUsedByName' => null,
-            'workingState' => null,
-            'error' => null,
             'door' => false,
             'bowl' => -1,
             'infrared' => false,
-            'lastSnapshot' => null,
-            'stream' => null,
 
             // Settings
             'foodWarn' => false,
@@ -570,22 +560,16 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     protected function casts(): array
     {
         return [
+            ...$this->stateCasts(),
+
             // Basic types
             'factor' => new IntegerCast(),
             'amount' => new IntegerCast(),
             'schedule' => new ArrayCast(),
 
-            // States
-            'ipAddress' => new StringCast(),
-            'lastUsedByPetId' => new IntegerCast(),
-            'lastUsedByName' => new StringCast(),
-            'workingState' => new StringCast(),
-            'error' => new StringCast(),
             'door' => new BooleanCast(),
             'bowl' => new IntegerCast(),
             'infrared' => new BooleanCast(),
-            'lastSnapshot' => new StringCast(),
-            'stream' => new StringCast(),
 
             // Settings
             'foodWarn' => new BooleanCast(),
