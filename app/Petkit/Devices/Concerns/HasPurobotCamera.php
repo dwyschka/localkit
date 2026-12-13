@@ -3,16 +3,16 @@
 namespace App\Petkit\Devices\Concerns;
 
 use App\Homeassistant\Attributes\SettingSwitch;
-use App\Homeassistant\BinarySensor;
 use App\Homeassistant\Number;
 
 /**
  * The camera and detection settings the two Purobot litter boxes share.
  *
- * PurobotCrystal (T7) and PurobotUltra (T6) publish these ten entities with
+ * PurobotCrystal (T7) and PurobotUltra (T6) publish these entities with
  * identical definitions: the camera switch and its light, the light assist,
- * pet/move detection and their sensitivities, tumbling, toilet detection and
- * the "light" state indicator.
+ * pet/move detection with their sensitivities, tumbling and toilet detection.
+ * The "light" state indicator is in HasPurobotDeviceMeta instead, because
+ * PurobotMax has it too.
  *
  * Deliberately not every setting the two share. `softMode` is called "Loose
  * Stool Recognition" on the T7 and "Loose Stool Mode" on the T6 and
@@ -111,16 +111,4 @@ trait HasPurobotCamera
         step: 1
     )]
     public int $detectInterval;
-
-    #[BinarySensor(
-        technicalName: 'lightning',
-        name: 'Light',
-        icon: 'mdi:lightbulb',
-        deviceClass: 'light',
-        valueTemplate: '{{ value_json.states.lightning }}',
-        entityCategory: 'diagnostic',
-        payloadOn: '1',
-        payloadOff: '0'
-    )]
-    public bool $lightning;
 }

@@ -4,15 +4,18 @@ namespace App\Petkit\Devices\PurobotMax;
 
 use App\DTOs\DeviceConfigurationDTO;
 use App\DTOs\MultiRangeDTO;
-use App\Homeassistant\BinarySensor;
+use App\Homeassistant\Attributes\SettingSwitchOneZero;
 use App\Homeassistant\Button;
-use App\Homeassistant\HASwitch;
 use App\Homeassistant\Number;
 use App\Homeassistant\Select;
 use App\Homeassistant\Sensor;
 use App\Models\BluetoothDevice;
 use App\Models\Device;
 use App\Petkit\Devices\Configuration\ConfigurationInterface;
+use App\Petkit\Devices\Concerns\HasDeviceStatus;
+use App\Petkit\Devices\Concerns\HasIpAddress;
+use App\Petkit\Devices\Concerns\HasPurobotDeviceMeta;
+use App\Petkit\Devices\Concerns\HasStateFragments;
 use WendellAdriel\ValidatedDTO\Casting\ArrayCast;
 use WendellAdriel\ValidatedDTO\Casting\BooleanCast;
 use WendellAdriel\ValidatedDTO\Casting\DTOCast;
@@ -42,29 +45,15 @@ use WendellAdriel\ValidatedDTO\Casting\StringCast;
  */
 class Configuration extends DeviceConfigurationDTO implements ConfigurationInterface
 {
-    // States
-    #[Sensor(
-        technicalName: 'ip_address',
-        name: 'IP Address',
-        icon: 'mdi:information-outline',
-        valueTemplate: '{{ value_json.states.ipAddress }}',
-        entityCategory: 'diagnostic'
-    )]
-    public string $ipAddress;
+    use HasDeviceStatus;
+    use HasIpAddress;
+    use HasPurobotDeviceMeta;
+    use HasStateFragments;
 
     // Manual override for devices whose state report carries a missing or
     // wrong IP. When true, Device::updateConfiguration() leaves $ipAddress
     // alone instead of replacing it with the value parsed from `other`.
     public bool $ipAddressOverride;
-
-    #[Sensor(
-        technicalName: 'last_used_by',
-        name: 'Last Used By',
-        icon: 'mdi:paw',
-        valueTemplate: '{{ value_json.states.lastUsedByName }}',
-        entityCategory: 'diagnostic'
-    )]
-    public ?string $lastUsedByName;
 
     #[Sensor(
         technicalName: 'litter_weight',
@@ -97,76 +86,10 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
 
     public ?int $lastUsedByPetId;
 
-    #[Sensor(
-        technicalName: 'device_status',
-        name: 'Device Status',
-        icon: 'mdi:information-outline',
-        valueTemplate: '{{ value_json.states.state }}',
-        entityCategory: 'diagnostic'
-    )]
-    public ?string $workingState;
-
-    #[Sensor(
-        technicalName: 'error',
-        name: 'Error',
-        icon: 'mdi:alert-circle',
-        valueTemplate: "{{ 'Ok' if value_json.states.error is none else value_json.states.error }}",
-        entityCategory: 'diagnostic'
-    )]
-    public ?string $error;
-
     // Internal only: the currently running workMode (0 clean, 1 dump,
     // 3 recover, 4 smooth, 5 resume) used by pause/continue/terminate to
     // echo the same code back as stop_action/continue_action/end_action.
     public ?int $workMode;
-
-    #[BinarySensor(
-        technicalName: 'lightning',
-        name: 'Light',
-        icon: 'mdi:lightbulb',
-        deviceClass: 'light',
-        valueTemplate: '{{ value_json.states.lightning }}',
-        entityCategory: 'diagnostic',
-        payloadOn: '1',
-        payloadOff: '0'
-    )]
-    public bool $lightning;
-
-    // Meta reported by /dev_only_iot_device_info. None of these is a
-    // property/set key on ctrl_t5 - they are read-only here, exactly like
-    // the T6 implementation.
-    #[BinarySensor(
-        technicalName: 'share_open',
-        name: 'Share Open',
-        icon: 'mdi:toggle-switch',
-        entityCategory: 'diagnostic',
-        valueTemplate: '{{ value_json.settings.shareOpen }}',
-        payloadOn: true,
-        payloadOff: false
-    )]
-    public bool $shareOpen;
-
-    #[BinarySensor(
-        technicalName: 'multi_config',
-        name: 'Multi Config',
-        icon: 'mdi:toggle-switch',
-        entityCategory: 'diagnostic',
-        valueTemplate: '{{ value_json.settings.multiConfig }}',
-        payloadOn: true,
-        payloadOff: false
-    )]
-    public bool $multiConfig;
-
-    #[BinarySensor(
-        technicalName: 'auto_upgrade',
-        name: 'Auto Upgrade',
-        icon: 'mdi:cloud-download',
-        entityCategory: 'diagnostic',
-        valueTemplate: '{{ value_json.settings.autoUpgrade }}',
-        payloadOn: true,
-        payloadOff: false
-    )]
-    public bool $autoUpgrade;
 
     #[Sensor(
         technicalName: 'type_code',
@@ -177,97 +100,49 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     )]
     public int $typeCode;
 
-    #[Sensor(
-        technicalName: 'service_status',
-        name: 'Service Status',
-        icon: 'mdi:information-outline',
-        entityCategory: 'diagnostic',
-        valueTemplate: '{{ value_json.settings.serviceStatus }}'
-    )]
-    public int $serviceStatus;
-
-    #[Sensor(
-        technicalName: 'hertz',
-        name: 'Hertz',
-        icon: 'mdi:repeat',
-        entityCategory: 'diagnostic',
-        valueTemplate: '{{ value_json.settings.hertz }}'
-    )]
-    public int $hertz;
-
     // Camera
-    #[HASwitch(
+    #[SettingSwitchOneZero(
         technicalName: 'camera',
         name: 'Camera Switch',
-        commandTopic: 'setting/set',
         icon: 'mdi:camera',
         valueTemplate: '{{ value_json.settings.camera }}',
-        commandTemplate: '{"camera":{{ value }}}',
-        payloadOn: 1,
-        payloadOff: 0,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"camera":{{ value }}}'
     )]
     public bool $camera;
 
-    #[HASwitch(
+    #[SettingSwitchOneZero(
         technicalName: 'microphone',
         name: 'Microphone',
-        commandTopic: 'setting/set',
         icon: 'mdi:microphone',
         valueTemplate: '{{ value_json.settings.microphone }}',
-        commandTemplate: '{"microphone":{{ value }}}',
-        payloadOn: 1,
-        payloadOff: 0,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"microphone":{{ value }}}'
     )]
     public bool $microphone;
 
-    #[HASwitch(
+    #[SettingSwitchOneZero(
         technicalName: 'night',
         name: 'Night Vision',
-        commandTopic: 'setting/set',
         icon: 'mdi:moon-new',
         valueTemplate: '{{ value_json.settings.night }}',
-        commandTemplate: '{"night":{{ value }}}',
-        payloadOn: 1,
-        payloadOff: 0,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"night":{{ value }}}'
     )]
     public bool $night;
 
-    #[HASwitch(
+    #[SettingSwitchOneZero(
         technicalName: 'time_display',
         name: 'Timestamp Overlay',
-        commandTopic: 'setting/set',
         icon: 'mdi:clock-digital',
         valueTemplate: '{{ value_json.settings.timeDisplay }}',
-        commandTemplate: '{"timeDisplay":{{ value }}}',
-        payloadOn: 1,
-        payloadOff: 0,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"timeDisplay":{{ value }}}'
     )]
     public bool $timeDisplay;
 
-    #[HASwitch(
+    #[SettingSwitchOneZero(
         technicalName: 'camera_light',
         name: 'Camera Light',
-        commandTopic: 'setting/set',
         icon: 'mdi:track-light',
         valueTemplate: '{{ value_json.settings.cameraLight }}',
-        commandTemplate: '{"cameraLight":{{ value }}}',
-        payloadOn: 1,
-        payloadOff: 0,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"cameraLight":{{ value }}}'
     )]
     public bool $cameraLight;
 
@@ -278,33 +153,21 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     public MultiRangeDTO $cameraMultiRange;
 
     // Intelligent detection
-    #[HASwitch(
+    #[SettingSwitchOneZero(
         technicalName: 'pet_detection',
         name: 'Pet Appearance Detection',
-        commandTopic: 'setting/set',
         icon: 'mdi:cat',
         valueTemplate: '{{ value_json.settings.petDetection }}',
-        commandTemplate: '{"petDetection":{{ value }}}',
-        payloadOn: 1,
-        payloadOff: 0,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"petDetection":{{ value }}}'
     )]
     public bool $petDetection;
 
-    #[HASwitch(
+    #[SettingSwitchOneZero(
         technicalName: 'move_tracking',
         name: 'Move Tracking',
-        commandTopic: 'setting/set',
         icon: 'mdi:motion-sensor',
         valueTemplate: '{{ value_json.settings.moveTracking }}',
-        commandTemplate: '{"moveTracking":{{ value }}}',
-        payloadOn: 1,
-        payloadOff: 0,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"moveTracking":{{ value }}}'
     )]
     public bool $moveTracking;
 
@@ -320,18 +183,12 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     )]
     public int $moveSensitivity;
 
-    #[HASwitch(
+    #[SettingSwitchOneZero(
         technicalName: 'pet_tracking',
         name: 'Pet Tracking',
-        commandTopic: 'setting/set',
         icon: 'mdi:crosshairs-gps',
         valueTemplate: '{{ value_json.settings.petTracking }}',
-        commandTemplate: '{"petTracking":{{ value }}}',
-        payloadOn: 1,
-        payloadOff: 0,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"petTracking":{{ value }}}'
     )]
     public bool $petTracking;
 
@@ -347,48 +204,32 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     )]
     public int $petSensitivity;
 
-    #[HASwitch(
+    #[SettingSwitchOneZero(
         technicalName: 'toilet_detection',
         name: 'Toilet Use Detection',
-        commandTopic: 'setting/set',
         icon: 'mdi:toilet',
         valueTemplate: '{{ value_json.settings.toiletDetection }}',
-        commandTemplate: '{"toiletDetection":{{ value }}}',
-        payloadOn: 1,
-        payloadOff: 0,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"toiletDetection":{{ value }}}'
     )]
     public bool $toiletDetection;
 
-    #[HASwitch(
+    #[SettingSwitchOneZero(
         technicalName: 'ph_detection',
         name: 'pH Detection',
-        commandTopic: 'setting/set',
         icon: 'mdi:test-tube',
         valueTemplate: '{{ value_json.settings.phDetection }}',
-        commandTemplate: '{"phDetection":{{ value }}}',
-        payloadOn: 1,
-        payloadOff: 0,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"phDetection":{{ value }}}'
     )]
     public bool $phDetection;
 
-    #[HASwitch(
+    #[SettingSwitchOneZero(
         technicalName: 'voice',
         name: 'AI Voice Messages',
-        commandTopic: 'setting/set',
         icon: 'mdi:account-voice',
         valueTemplate: '{{ value_json.settings.voice }}',
         commandTemplate: '{"voice":{{ value }}}',
-        payloadOn: 1,
-        payloadOff: 0,
         stateOn: 1,
-        stateOff: 0,
-        entityCategory: 'config'
+        stateOff: 0
     )]
     public int $voice;
 
@@ -412,66 +253,42 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     public MultiRangeDTO $detectMultiRange;
 
     // Lights
-    #[HASwitch(
+    #[SettingSwitchOneZero(
         technicalName: 'light_mode',
         name: 'Set Screen Display',
-        commandTopic: 'setting/set',
         icon: 'mdi:brightness-6',
         valueTemplate: '{{ value_json.settings.lightMode }}',
-        commandTemplate: '{"lightMode":{{ value }}}',
-        payloadOn: 1,
-        payloadOff: 0,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"lightMode":{{ value }}}'
     )]
     public bool $lightMode;
 
     public MultiRangeDTO $lightMultiRange;
 
-    #[HASwitch(
+    #[SettingSwitchOneZero(
         technicalName: 'light_assist',
         name: 'Light Assist for Cleaning',
-        commandTopic: 'setting/set',
         icon: 'mdi:lightbulb-auto',
         valueTemplate: '{{ value_json.settings.lightAssist }}',
-        commandTemplate: '{"lightAssist":{{ value }}}',
-        payloadOn: 1,
-        payloadOff: 0,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"lightAssist":{{ value }}}'
     )]
     public bool $lightAssist;
 
-    #[HASwitch(
+    #[SettingSwitchOneZero(
         technicalName: 'toilet_light',
         name: 'Toilet Light',
-        commandTopic: 'setting/set',
         icon: 'mdi:lightbulb',
         valueTemplate: '{{ value_json.settings.toiletLight }}',
-        commandTemplate: '{"toiletLight":{{ value }}}',
-        payloadOn: 1,
-        payloadOff: 0,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"toiletLight":{{ value }}}'
     )]
     public bool $toiletLight;
 
     // Cleaning
-    #[HASwitch(
+    #[SettingSwitchOneZero(
         technicalName: 'auto_work',
         name: 'Auto Cleaning',
-        commandTopic: 'setting/set',
         icon: 'mdi:broom',
         valueTemplate: '{{ value_json.settings.autoWork }}',
-        commandTemplate: '{"autoWork":{{ value }}}',
-        payloadOn: 1,
-        payloadOff: 0,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"autoWork":{{ value }}}'
     )]
     public bool $autoWork;
 
@@ -490,110 +307,68 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     // The app's scheduled-clean screen only sets this enable flag; the
     // schedule itself is managed by PetKit's cloud API. ctrl_t5 does accept
     // `schedule` directly, but Localkit has no schedule editor for it yet.
-    #[HASwitch(
+    #[SettingSwitchOneZero(
         technicalName: 'fixed_time_clear',
         name: 'Scheduled Cleaning Enabled',
-        commandTopic: 'setting/set',
         icon: 'mdi:calendar-clock',
         valueTemplate: '{{ value_json.settings.fixedTimeClear }}',
-        commandTemplate: '{"fixedTimeClear":{{ value }}}',
-        payloadOn: 1,
-        payloadOff: 0,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"fixedTimeClear":{{ value }}}'
     )]
     public bool $fixedTimeClear;
 
     public array $schedule;
 
-    #[HASwitch(
+    #[SettingSwitchOneZero(
         technicalName: 'avoid_repeat',
         name: 'Avoid Repeated Cleaning',
-        commandTopic: 'setting/set',
         icon: 'mdi:repeat',
         valueTemplate: '{{ value_json.settings.avoidRepeat }}',
-        commandTemplate: '{"avoidRepeat":{{ value }}}',
-        payloadOn: 1,
-        payloadOff: 0,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"avoidRepeat":{{ value }}}'
     )]
     public bool $avoidRepeat;
 
-    #[HASwitch(
+    #[SettingSwitchOneZero(
         technicalName: 'underweight',
         name: 'Disable Auto Cleaning For Light Weight',
-        commandTopic: 'setting/set',
         icon: 'mdi:scale',
         valueTemplate: '{{ value_json.settings.underweight }}',
-        commandTemplate: '{"underweight":{{ value }}}',
-        payloadOn: 1,
-        payloadOff: 0,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"underweight":{{ value }}}'
     )]
     public bool $underweight;
 
-    #[HASwitch(
+    #[SettingSwitchOneZero(
         technicalName: 'kitten',
         name: 'Kitten Protection',
-        commandTopic: 'setting/set',
         icon: 'mdi:cat',
         valueTemplate: '{{ value_json.settings.kitten }}',
-        commandTemplate: '{"kitten":{{ value }}}',
-        payloadOn: 1,
-        payloadOff: 0,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"kitten":{{ value }}}'
     )]
     public bool $kitten;
 
-    #[HASwitch(
+    #[SettingSwitchOneZero(
         technicalName: 'bury',
         name: 'Waste Covering',
-        commandTopic: 'setting/set',
         icon: 'mdi:broom',
         valueTemplate: '{{ value_json.settings.bury }}',
-        commandTemplate: '{"bury":{{ value }}}',
-        payloadOn: 1,
-        payloadOff: 0,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"bury":{{ value }}}'
     )]
     public bool $bury;
 
-    #[HASwitch(
+    #[SettingSwitchOneZero(
         technicalName: 'deep_clean',
         name: 'Deep Cleaning',
-        commandTopic: 'setting/set',
         icon: 'mdi:broom',
         valueTemplate: '{{ value_json.settings.deepClean }}',
-        commandTemplate: '{"deepClean":{{ value }}}',
-        payloadOn: 1,
-        payloadOff: 0,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"deepClean":{{ value }}}'
     )]
     public bool $deepClean;
 
-    #[HASwitch(
+    #[SettingSwitchOneZero(
         technicalName: 'tumbling',
         name: 'Tumbling',
-        commandTopic: 'setting/set',
         icon: 'mdi:rotate-3d-variant',
         valueTemplate: '{{ value_json.settings.tumbling }}',
-        commandTemplate: '{"tumbling":{{ value }}}',
-        payloadOn: 1,
-        payloadOff: 0,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"tumbling":{{ value }}}'
     )]
     public bool $tumbling;
 
@@ -648,33 +423,21 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     )]
     public int $unit;
 
-    #[HASwitch(
+    #[SettingSwitchOneZero(
         technicalName: 'sand_saving',
         name: 'Litter Saving',
-        commandTopic: 'setting/set',
         icon: 'mdi:leaf',
         valueTemplate: '{{ value_json.settings.sandSaving }}',
-        commandTemplate: '{"sandSaving":{{ value }}}',
-        payloadOn: 1,
-        payloadOff: 0,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"sandSaving":{{ value }}}'
     )]
     public bool $sandSaving;
 
-    #[HASwitch(
+    #[SettingSwitchOneZero(
         technicalName: 'disturb_mode',
         name: 'Do Not Disturb (Cleaning)',
-        commandTopic: 'setting/set',
         icon: 'mdi:bell-off',
         valueTemplate: '{{ value_json.settings.disturbMode }}',
-        commandTemplate: '{"disturbMode":{{ value }}}',
-        payloadOn: 1,
-        payloadOff: 0,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"disturbMode":{{ value }}}'
     )]
     public bool $disturbMode;
 
@@ -682,52 +445,33 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
 
     public int $downpos;
 
-
     // Speech
-    #[HASwitch(
+    #[SettingSwitchOneZero(
         technicalName: 'tone_mode',
         name: 'Voice Prompts Do Not Disturb',
-        commandTopic: 'setting/set',
         icon: 'mdi:volume-off',
         valueTemplate: '{{ value_json.settings.toneMode }}',
-        commandTemplate: '{"toneMode":{{ value }}}',
-        payloadOn: 1,
-        payloadOff: 0,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"toneMode":{{ value }}}'
     )]
     public bool $toneMode;
 
     public MultiRangeDTO $toneMultiRange;
 
-    #[HASwitch(
+    #[SettingSwitchOneZero(
         technicalName: 'system_sound_enable',
         name: 'System Voice Announcements',
-        commandTopic: 'setting/set',
         icon: 'mdi:bullhorn',
         valueTemplate: '{{ value_json.settings.systemSoundEnable }}',
-        commandTemplate: '{"systemSoundEnable":{{ value }}}',
-        payloadOn: 1,
-        payloadOff: 0,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"systemSoundEnable":{{ value }}}'
     )]
     public bool $systemSoundEnable;
 
-    #[HASwitch(
+    #[SettingSwitchOneZero(
         technicalName: 'sound_enable',
         name: 'Sound',
-        commandTopic: 'setting/set',
         icon: 'mdi:volume-high',
         valueTemplate: '{{ value_json.settings.soundEnable }}',
-        commandTemplate: '{"soundEnable":{{ value }}}',
-        payloadOn: 1,
-        payloadOff: 0,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"soundEnable":{{ value }}}'
     )]
     public bool $soundEnable;
 
@@ -758,79 +502,49 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     public int $selectedSound;
 
     // Lock
-    #[HASwitch(
+    #[SettingSwitchOneZero(
         technicalName: 'manual_lock',
         name: 'Child Lock',
-        commandTopic: 'setting/set',
         icon: 'mdi:lock',
         valueTemplate: '{{ value_json.settings.manualLock }}',
-        commandTemplate: '{"manualLock":{{ value }}}',
-        payloadOn: 1,
-        payloadOff: 0,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"manualLock":{{ value }}}'
     )]
     public bool $manualLock;
 
-    #[HASwitch(
+    #[SettingSwitchOneZero(
         technicalName: 'click_ok_enable',
         name: 'OK Button',
-        commandTopic: 'setting/set',
         icon: 'mdi:gesture-tap-button',
         valueTemplate: '{{ value_json.settings.clickOkEnable }}',
-        commandTemplate: '{"clickOkEnable":{{ value }}}',
-        payloadOn: 1,
-        payloadOff: 0,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"clickOkEnable":{{ value }}}'
     )]
     public bool $clickOkEnable;
 
     // N50 purifying liquid / spray module
-    #[HASwitch(
+    #[SettingSwitchOneZero(
         technicalName: 'auto_spray',
         name: 'Auto Deodorizing',
-        commandTopic: 'setting/set',
         icon: 'mdi:spray',
         valueTemplate: '{{ value_json.settings.autoSpray }}',
-        commandTemplate: '{"autoSpray":{{ value }}}',
-        payloadOn: 1,
-        payloadOff: 0,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"autoSpray":{{ value }}}'
     )]
     public bool $autoSpray;
 
-    #[HASwitch(
+    #[SettingSwitchOneZero(
         technicalName: 'deep_spray',
         name: 'Deep Deodorizing',
-        commandTopic: 'setting/set',
         icon: 'mdi:spray',
         valueTemplate: '{{ value_json.settings.deepSpray }}',
-        commandTemplate: '{"deepSpray":{{ value }}}',
-        payloadOn: 1,
-        payloadOff: 0,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"deepSpray":{{ value }}}'
     )]
     public bool $deepSpray;
 
-    #[HASwitch(
+    #[SettingSwitchOneZero(
         technicalName: 'fixed_time_spray',
         name: 'Scheduled Deodorizing Enabled',
-        commandTopic: 'setting/set',
         icon: 'mdi:calendar-clock',
         valueTemplate: '{{ value_json.settings.fixedTimeSpray }}',
-        commandTemplate: '{"fixedTimeSpray":{{ value }}}',
-        payloadOn: 1,
-        payloadOff: 0,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"fixedTimeSpray":{{ value }}}'
     )]
     public bool $fixedTimeSpray;
 
@@ -933,18 +647,12 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     private $actionResetN60 = 1;
 
     // Privacy / upload
-    #[HASwitch(
+    #[SettingSwitchOneZero(
         technicalName: 'upload',
         name: 'Upload Videos',
-        commandTopic: 'setting/set',
         icon: 'mdi:cloud-upload',
         valueTemplate: '{{ value_json.settings.upload }}',
-        commandTemplate: '{"upload":{{ value }}}',
-        payloadOn: 1,
-        payloadOff: 0,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"upload":{{ value }}}'
     )]
     public bool $upload;
 

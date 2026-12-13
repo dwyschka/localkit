@@ -18,6 +18,7 @@ use App\Models\Device;
 use App\Petkit\Devices\Concerns\DelayedCleaningOptions;
 use App\Petkit\Devices\Concerns\HasLitterBoxCleaning;
 use App\Petkit\Devices\Concerns\HasPurobotCamera;
+use App\Petkit\Devices\Concerns\HasPurobotDeviceMeta;
 use App\Petkit\Devices\Concerns\HasStateFragments;
 use App\Petkit\Devices\Configuration\ConfigurationInterface;
 use App\Petkit\Interfaces\HasCamera;
@@ -43,6 +44,7 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
 {
     use HasLitterBoxCleaning;
     use HasPurobotCamera;
+    use HasPurobotDeviceMeta;
     use HasStateFragments;
     use HasCameraStream;
     use HasIpAddress;
@@ -62,58 +64,11 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     )]
     public ?string $lastSnapshot;
 
-    // Device meta (kept for signup / device info payloads)
-    #[BinarySensor(
-        technicalName: 'share_open',
-        name: 'Share Open',
-        icon: 'mdi:toggle-switch',
-        entityCategory: 'diagnostic',
-        valueTemplate: '{{ value_json.settings.shareOpen }}',
-        payloadOn: true,
-        payloadOff: false
-    )]
-    public bool $shareOpen;
-
-    #[BinarySensor(
-        technicalName: 'multi_config',
-        name: 'Multi Config',
-        icon: 'mdi:toggle-switch',
-        entityCategory: 'diagnostic',
-        valueTemplate: '{{ value_json.settings.multiConfig }}',
-        payloadOn: true,
-        payloadOff: false
-    )]
-    public bool $multiConfig;
-
-    #[BinarySensor(
-        technicalName: 'auto_upgrade',
-        name: 'Auto Upgrade',
-        icon: 'mdi:cloud-download',
-        entityCategory: 'diagnostic',
-        valueTemplate: '{{ value_json.settings.autoUpgrade }}',
-        payloadOn: true,
-        payloadOff: false
-    )]
-    public bool $autoUpgrade;
 
 
-    #[Sensor(
-        technicalName: 'service_status',
-        name: 'Service Status',
-        icon: 'mdi:information-outline',
-        entityCategory: 'diagnostic',
-        valueTemplate: '{{ value_json.settings.serviceStatus }}'
-    )]
-    public int $serviceStatus;
 
-    #[Sensor(
-        technicalName: 'hertz',
-        name: 'Hertz',
-        icon: 'mdi:repeat',
-        entityCategory: 'diagnostic',
-        valueTemplate: '{{ value_json.settings.hertz }}'
-    )]
-    public int $hertz;
+
+
 
     // Display / camera settings
     #[SettingSwitch(
