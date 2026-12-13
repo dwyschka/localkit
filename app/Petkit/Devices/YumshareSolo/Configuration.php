@@ -15,22 +15,22 @@ use App\Homeassistant\Number;
 use App\Homeassistant\Select;
 use App\Homeassistant\Sensor;
 use App\Models\BluetoothDevice;
-use App\Management\Rtsp;
 use App\Models\Device;
 use App\Petkit\Devices\Configuration\ConfigurationInterface;
 use App\Petkit\Interfaces\HasCamera;
-use Illuminate\Support\Facades\Storage;
 use WendellAdriel\ValidatedDTO\Casting\ArrayCast;
 use WendellAdriel\ValidatedDTO\Casting\BooleanCast;
 use WendellAdriel\ValidatedDTO\Casting\DTOCast;
 use WendellAdriel\ValidatedDTO\Casting\IntegerCast;
 use WendellAdriel\ValidatedDTO\Casting\StringCast;
 use App\Petkit\Devices\Concerns\HasCameraEntities;
+use App\Petkit\Devices\Concerns\HasCameraStream;
 use App\Petkit\Devices\Concerns\HasFeedersDesiccant;
 use App\Petkit\Devices\Concerns\HasDeviceStatus;
 
 class Configuration extends DeviceConfigurationDTO implements ConfigurationInterface, Video, Snapshot, HasCamera
 {
+    use HasCameraStream;
     use HasDeviceStatus;
 
     use HasFeedersDesiccant;
@@ -62,15 +62,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     public array $schedule;
 
     // States
-    #[Sensor(
-        technicalName: 'ip_address',
-        name: 'IP Address',
-        icon: 'mdi:information-outline',
-        valueTemplate: '{{ value_json.states.ipAddress }}',
-        entityCategory: 'diagnostic'
-    )]
-    public string $ipAddress;
-
     // Internal only - not published to Home Assistant itself. This device
     // has no weight sensor or pet_discern topic, so nothing currently
     // resolves a real pet_id here; stays null until it does.
@@ -100,22 +91,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
         name: 'Snapshot',
     )]
     public ?string $lastSnapshot;
-
-    /*
-     * The device's RTSP URL. Home Assistant's MQTT discovery has no RTSP
-     * camera platform, so this cannot become a camera entity on its own - it is
-     * published as a diagnostic sensor so the URL can be pasted into a
-     * generic/ffmpeg camera. Derived from $ipAddress in toArray(), never stored
-     * by the device.
-     */
-    #[Sensor(
-        technicalName: 'stream_url',
-        name: 'Stream URL',
-        icon: 'mdi:video-wireless',
-        valueTemplate: '{{ value_json.states.stream }}',
-        entityCategory: 'diagnostic'
-    )]
-    public ?string $stream;
 
     // Switches
     #[HASwitch(
@@ -913,26 +888,5 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
             'schedule' => $this->schedule,
             'capacity' => $this->capacity,
         ];
-    }
-
-    public function toSnapshot(): ?string
-    {
-        if (is_null($this->lastSnapshot)) {
-            return null;
-        }
-        return base64_encode(Storage::disk('snapshots')->get($this->lastSnapshot));
-    }
-
-    /**
-     * The device's RTSP URL, or null while we have not learned its IP yet.
-     * Derived rather than stored, so it follows the device across DHCP leases.
-     */
-    private function streamUrl(): ?string
-    {
-        if (empty($this->ipAddress)) {
-            return null;
-        }
-
-        return app(Rtsp::class)->urlForIp($this->ipAddress);
     }
 }
