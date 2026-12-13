@@ -239,7 +239,7 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
 {% elif value == "Chinese" %}
     {"language": "zh_CN"}
 {% elif value == "Japanese" %}
-    {"language": "js_JP"}
+    {"language": "ja_JP"}
 {% elif value == "Italiano" %}
     {"language": "it_IT"}
 {% elif value == "Portuguese" %}
