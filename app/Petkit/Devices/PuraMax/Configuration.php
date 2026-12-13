@@ -14,6 +14,7 @@ use App\Homeassistant\Sensor;
 use App\Models\BluetoothDevice;
 use App\Models\Device;
 use App\Petkit\Devices\Concerns\DelayedCleaningOptions;
+use App\Petkit\Devices\Concerns\HasLitterBoxCleaning;
 use App\Petkit\Devices\Configuration\ConfigurationInterface;
 use WendellAdriel\ValidatedDTO\Casting\BooleanCast;
 use WendellAdriel\ValidatedDTO\Casting\DTOCast;
@@ -24,6 +25,7 @@ use App\Petkit\Devices\Concerns\HasDeviceStatus;
 
 class Configuration extends DeviceConfigurationDTO implements ConfigurationInterface
 {
+    use HasLitterBoxCleaning;
     use HasDeviceStatus;
 
     // Internal only - not published to Home Assistant itself, but resolved
@@ -74,14 +76,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     )]
     public bool $shareOpen;
 
-    #[Sensor(
-        technicalName: 'type_code',
-        name: 'Type Code',
-        icon: 'mdi:identifier',
-        entityCategory: 'diagnostic',
-        valueTemplate: '{{ value_json.settings.typeCode }}'
-    )]
-    public int $typeCode;
 
     #[Select(
         technicalName: 'sand_type',
@@ -175,14 +169,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     )]
     public bool $autoWork;
 
-    #[Sensor(
-        technicalName: 'fixed_time_clear',
-        name: 'Scheduled Cleaning',
-        icon: 'mdi:calendar-clock',
-        entityCategory: 'diagnostic',
-        valueTemplate: '{{ value_json.settings.fixedTimeClear }}'
-    )]
-    public int $fixedTimeClear;
 
     #[HASwitch(
         technicalName: 'downpos',
@@ -209,29 +195,7 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     )]
     public bool $deepRefresh;
 
-    #[Select(
-        technicalName: 'auto_interval_min',
-        name: 'Time Interval Of Each Cleaning',
-        options: ['0', '30', '60', '300', '600', '900', '1800', '3600'],
-        commandTopic: 'setting/set',
-        icon: 'mdi:timer-outline',
-        valueTemplate: '{{ value_json.settings.autoIntervalMin }}',
-        commandTemplate: '{"autoIntervalMin": {{value}}}',
-        entityCategory: 'config'
-    )]
-    public int $autoIntervalMin;
 
-    #[Select(
-        technicalName: 'still_time',
-        name: 'Delayed Cleaning',
-        options: DelayedCleaningOptions::VALUES,
-        commandTopic: 'setting/set',
-        icon: 'mdi:timer-outline',
-        valueTemplate: '{{ value_json.settings.stillTime }}',
-        commandTemplate: '{"stillTime": {{value}}}',
-        entityCategory: 'config'
-    )]
-    public int $stillTime;
 
     #[Select(
         technicalName: 'unit',
@@ -327,20 +291,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     )]
     public string $language;
 
-    #[HASwitch(
-        technicalName: 'avoid_repeat',
-        name: 'Avoid Repeated Cleaning',
-        commandTopic: 'setting/set',
-        icon: 'mdi:repeat',
-        valueTemplate: '{{ value_json.settings.avoidRepeat }}',
-        commandTemplate: '{"avoidRepeat":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
-    )]
-    public bool $avoidRepeat;
 
     #[HASwitch(
         technicalName: 'underweight',
@@ -357,20 +307,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     )]
     public bool $underweight;
 
-    #[HASwitch(
-        technicalName: 'kitten',
-        name: 'Kitten Protection',
-        commandTopic: 'setting/set',
-        icon: 'mdi:cat',
-        valueTemplate: '{{ value_json.settings.kitten }}',
-        commandTemplate: '{"kitten":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
-    )]
-    public bool $kitten;
 
     #[HASwitch(
         technicalName: 'sand_saving',
@@ -421,20 +357,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
 
 
     public array $sandSetUseConfig;
-    #[Number(
-        technicalName: 'lightest',
-        name: 'Minimum Weight',
-        commandTopic: 'setting/set',
-        icon: 'mdi:scale',
-        valueTemplate: '{{ value_json.settings.lightest }}',
-        commandTemplate: '{"lightest":{{ value }}}',
-        entityCategory: 'config',
-        min: 0,
-        max: 10000,
-        step: 1
-    )]
-    public int $lightest;
-
     #[HASwitch(
         technicalName: 'deep_clean',
         name: 'Deep Cleaning',

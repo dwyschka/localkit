@@ -14,6 +14,7 @@ use App\Homeassistant\Sensor;
 use App\Models\BluetoothDevice;
 use App\Models\Device;
 use App\Petkit\Devices\Concerns\DelayedCleaningOptions;
+use App\Petkit\Devices\Concerns\HasLitterBoxCleaning;
 use App\Petkit\Devices\Configuration\ConfigurationInterface;
 use App\Petkit\Interfaces\HasCamera;
 use App\Petkit\Interfaces\HasPtz;
@@ -30,6 +31,7 @@ use App\Petkit\Devices\Concerns\HasDeviceStatus;
 
 class Configuration extends DeviceConfigurationDTO implements ConfigurationInterface, Video, Snapshot, HasCamera, HasPtz
 {
+    use HasLitterBoxCleaning;
     use HasCameraStream;
     use HasDeviceStatus;
 
@@ -92,14 +94,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     )]
     public bool $autoUpgrade;
 
-    #[Sensor(
-        technicalName: 'type_code',
-        name: 'Type Code',
-        icon: 'mdi:identifier',
-        entityCategory: 'diagnostic',
-        valueTemplate: '{{ value_json.settings.typeCode }}'
-    )]
-    public int $typeCode;
 
     #[Sensor(
         technicalName: 'service_status',
@@ -275,59 +269,12 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     )]
     public bool $autoWork;
 
-    #[Select(
-        technicalName: 'auto_interval_min',
-        name: 'Time Interval Of Each Cleaning',
-        options: ['0', '30', '60', '300', '600', '900', '1800', '3600'],
-        commandTopic: 'setting/set',
-        icon: 'mdi:timer-outline',
-        valueTemplate: '{{ value_json.settings.autoIntervalMin }}',
-        commandTemplate: '{"autoIntervalMin": {{value}}}',
-        entityCategory: 'config'
-    )]
-    public int $autoIntervalMin;
 
-    #[Sensor(
-        technicalName: 'fixed_time_clear',
-        name: 'Scheduled Cleaning',
-        icon: 'mdi:calendar-clock',
-        entityCategory: 'diagnostic',
-        valueTemplate: '{{ value_json.settings.fixedTimeClear }}'
-    )]
-    public int $fixedTimeClear;
 
-    #[HASwitch(
-        technicalName: 'avoid_repeat',
-        name: 'Avoid Repeated Cleaning',
-        commandTopic: 'setting/set',
-        icon: 'mdi:repeat',
-        valueTemplate: '{{ value_json.settings.avoidRepeat }}',
-        commandTemplate: '{"avoidRepeat":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
-    )]
-    public bool $avoidRepeat;
 
     // Not in Localkit UI - not exposed to HA
     public bool $underweight;
 
-    #[HASwitch(
-        technicalName: 'kitten',
-        name: 'Kitten Protection',
-        commandTopic: 'setting/set',
-        icon: 'mdi:cat',
-        valueTemplate: '{{ value_json.settings.kitten }}',
-        commandTemplate: '{"kitten":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
-    )]
-    public bool $kitten;
 
     // Not in Localkit UI - not exposed to HA
     public bool $bury;
@@ -349,31 +296,7 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     )]
     public bool $tumbling;
 
-    #[Number(
-        technicalName: 'lightest',
-        name: 'Minimum Weight',
-        commandTopic: 'setting/set',
-        icon: 'mdi:scale',
-        valueTemplate: '{{ value_json.settings.lightest }}',
-        commandTemplate: '{"lightest":{{ value }}}',
-        entityCategory: 'config',
-        min: 0,
-        max: 10000,
-        step: 1
-    )]
-    public int $lightest;
 
-    #[Select(
-        technicalName: 'still_time',
-        name: 'Delayed Cleaning',
-        options: DelayedCleaningOptions::VALUES,
-        commandTopic: 'setting/set',
-        icon: 'mdi:timer-outline',
-        valueTemplate: '{{ value_json.settings.stillTime }}',
-        commandTemplate: '{"stillTime": {{value}}}',
-        entityCategory: 'config'
-    )]
-    public int $stillTime;
 
     // Litter Type - not exposed to HA
     public int $sandType;
