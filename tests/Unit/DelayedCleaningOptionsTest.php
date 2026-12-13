@@ -20,6 +20,13 @@ use ReflectionClass;
  * DelayedCleaningOptions is now the single definition. This test asserts that
  * every device declaring $stillTime reads it from there, that no two of them
  * disagree, and that the list Home Assistant receives is the shared one.
+ *
+ * PurobotMax (T5) is the documented exception: its firmware offers its own
+ * twelve stillTime values (0…3600 s in 60-180 s steps the other boxes do not
+ * have, and no 1200/2400/3000), so it keeps its own list. Sharing one list
+ * there would show the device intervals it does not accept, which is worse
+ * than the duplication. It is listed here so the exception is a statement
+ * rather than a silently skipped data set.
  */
 class DelayedCleaningOptionsTest extends TestCase
 {
@@ -39,6 +46,13 @@ class DelayedCleaningOptionsTest extends TestCase
     /** The devices the setting belongs to; the others have no still_time entity. */
     private const LITTER_BOXES = ['PuraMax', 'PurobotCrystal', 'PurobotUltra'];
 
+    /** The one litter box whose firmware accepts a different set; see the class docblock. */
+    private const OWN_LIST = ['PurobotMax'];
+
+    private const PUROBOTMAX_STILL_TIME = [
+        '0', '30', '60', '120', '180', '240', '300', '600', '900', '1800', '2700', '3600',
+    ];
+
     #[DataProvider('deviceProvider')]
     public function test_the_entity_reads_the_shared_definition(string $device, string $class): void
     {
@@ -51,6 +65,16 @@ class DelayedCleaningOptionsTest extends TestCase
         }
 
         $attributes = $r->getProperty('stillTime')->getAttributes(Select::class);
+
+        if (in_array($device, self::OWN_LIST, true)) {
+            $this->assertCount(1, $attributes, "$device needs exactly one Select on \$stillTime");
+            $this->assertSame(self::PUROBOTMAX_STILL_TIME,
+                array_values($attributes[0]->newInstance()->options),
+                "$device's own still_time list changed; it is deliberately not the shared one");
+
+            return;
+        }
+
         $this->assertCount(1, $attributes, "$device needs exactly one Select on \$stillTime");
 
         $options = $attributes[0]->newInstance()->options;
