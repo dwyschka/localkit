@@ -21,6 +21,7 @@ use App\Jobs\TakeSnapshot;
 use App\Models\BluetoothDevice;
 use App\Models\Device as DeviceModel;
 use App\Models\History;
+use App\Models\Pet;
 use App\MQTT\GenericReply;
 use App\Petkit\BluetoothDevices\BluetoothProxyInterface;
 use App\Petkit\BluetoothDevices\Message;
@@ -136,6 +137,7 @@ class Device implements DeviceDefinition, Snapshot, BluetoothProxyInterface
         return [
             sprintf('/ota/device/upgrade/%s/%s', $this->device->productKey(), $this->device->deviceName()),
             sprintf('/sys/%s/%s/thing/service/property/set', $this->device->productKey(), $this->device->deviceName()),
+            sprintf('/sys/%s/%s/thing/service/discern', $this->device->productKey(), $this->device->deviceName()),
             sprintf('/sys/%s/%s/thing/service/connect', $this->device->productKey(), $this->device->deviceName()),
             sprintf('/sys/%s/%s/thing/service/ble', $this->device->productKey(), $this->device->deviceName()),
             sprintf('/sys/%s/%s/thing/event/ble_relay_start/post_reply', $this->device->productKey(), $this->device->deviceName()),
@@ -190,6 +192,18 @@ class Device implements DeviceDefinition, Snapshot, BluetoothProxyInterface
                     ]);
                     EventPublisher::publish($device, 'detect');
                 }
+
+                $state = json_decode($message?->params?->state, false);
+
+                $device->update([
+                    'error' => $this->prepareErrorReporting($state),
+                    'configuration' => $this->updateConfiguration($state)
+                ]);
+            },
+            sprintf('/sys/%s/%s/thing/event/pet_discern/post', $this->device->productKey(), $this->device->deviceName()) => function (DeviceModel $device, string $topic, stdClass|null $message) {
+                $content = json_decode($message?->params?->content ?? '{}', true);
+
+                $this->mergeHistory($content['related_event'] ?? null, $message?->params?->content);
 
                 $state = json_decode($message?->params?->state, false);
 
@@ -379,6 +393,22 @@ class Device implements DeviceDefinition, Snapshot, BluetoothProxyInterface
                 ...$history->parameters,
                 ...$content,
             ],
+            ...(!empty($content['pet_id']) ? ['pet_id' => $content['pet_id']] : []),
+        ]);
+
+        if (!empty($content['pet_id'])) {
+            $this->setLastUsedBy((int) $content['pet_id']);
+        }
+    }
+
+    private function setLastUsedBy(int $petId): void
+    {
+        $configuration = $this->configurationDefinition();
+        $configuration->lastUsedByPetId = $petId;
+        $configuration->lastUsedByName = Pet::find($petId)?->name;
+
+        $this->getDevice()->update([
+            'configuration' => $configuration->toArray(),
         ]);
     }
 
@@ -941,7 +971,7 @@ class Device implements DeviceDefinition, Snapshot, BluetoothProxyInterface
     {
         $error = null;
 
-        if ($state?->door == 0) {
+        if (isset($state->door) && $state->door == 0) {
             $error = 'door_closed';
         }
 

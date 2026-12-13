@@ -82,6 +82,7 @@ class Device implements DeviceDefinition, Snapshot, BluetoothProxyInterface, Has
         return [
             sprintf('/ota/device/upgrade/%s/%s', $this->device->productKey(), $this->device->deviceName()),
             sprintf('/sys/%s/%s/thing/service/property/set', $this->device->productKey(), $this->device->deviceName()),
+            sprintf('/sys/%s/%s/thing/service/discern', $this->device->productKey(), $this->device->deviceName()),
             sprintf('/sys/%s/%s/thing/service/connect', $this->device->productKey(), $this->device->deviceName()),
             sprintf('/sys/%s/%s/thing/service/start', $this->device->productKey(), $this->device->deviceName()),
             sprintf('/sys/%s/%s/thing/service/ble', $this->device->productKey(), $this->device->deviceName()),

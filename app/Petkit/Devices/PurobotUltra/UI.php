@@ -9,6 +9,7 @@ use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\Select;
 use App\Helpers\Time;
+use App\Management\Ptz;
 use App\Management\Rtsp;
 use Filament\Forms\Components\Repeater;
 use Illuminate\Support\Carbon;
@@ -59,6 +60,7 @@ class UI
                     'live' => app(Rtsp::class)->liveUrl($record),
                     'poster' => app(Rtsp::class)->thumbnailUrl($record),
                     'rtsp' => app(Rtsp::class)->url($record),
+                    'ptz' => app(Ptz::class)->controlUrl($record),
                 ])
                     ->hidden(fn($record) => !app(Rtsp::class)->available($record))
                     ->columnSpan('full'),
@@ -157,14 +159,17 @@ class UI
                     ->label('Delayed Cleaning')
                     ->helperText('Set time interval before device starts cleaning')
                     ->options([
-                        '0' => 'Off',
-                        '30' => '30 seconds',
-                        '60' => '1 Minute',
-                        '300' => '5 Minutes',
-                        '600' => '10 Minutes',
-                        '900' => '15 Minutes',
-                        '1800' => '30 Minutes',
-                        '3600' => '1 Hour',
+                        0 => 'Off',
+                        30 => '30 Seconds',
+                        60 => '1 Minute',
+                        300 => '5 Minutes',
+                        600 => '10 Minutes',
+                        900 => '15 Minutes',
+                        1200 => '20 Minutes',
+                        1800 => '30 Minutes',
+                        2400 => '40 Minutes',
+                        3000 => '50 Minutes',
+                        3600 => '60 Minutes',
                     ]),
 
                 Select::make('configuration.settings.autoIntervalMin')

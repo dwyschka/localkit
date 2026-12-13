@@ -9,6 +9,8 @@ use App\Petkit\BluetoothDevices\BluetoothDeviceTrait;
 use App\Petkit\BluetoothDevices\BluetoothProxyInterface;
 use App\Petkit\BluetoothDevices\DeviceInterface;
 use App\Petkit\BluetoothDevices\HasParserInterface;
+use App\Petkit\BluetoothDevices\RelayConnection;
+use App\Petkit\BluetoothDevices\ReportsBleRelayInterface;
 use App\Petkit\BluetoothDevices\W5\Parser;
 use App\Homeassistant\HomeassistantTopic;
 use Illuminate\Support\Facades\Log;
@@ -20,6 +22,8 @@ class Device implements DeviceInterface, HasParserInterface
     public function __construct(protected BluetoothDevice $model) {}
 
     protected Parser $parser;
+
+    private static bool $savingReport = false;
 
     protected array $actions = [
         Actions::REFRESH,
@@ -43,6 +47,10 @@ class Device implements DeviceInterface, HasParserInterface
         $payload = $message->data;
 
         Log::info('W5', ['cmd' => $cmd, 'payload' => $payload]);
+
+        if ($cmd == Parser::CMD_DEVICE_STATE) {
+            return $this->handleStateReport($payload);
+        }
 
         if($cmd != 230) {
             return false;
@@ -79,10 +87,46 @@ class Device implements DeviceInterface, HasParserInterface
 
         $this->model->configuration = $configuration->toArray();
 
-        $this->model->save();
+        $this->saveReport();
 
         return true;
 
+    }
+
+    /**
+     * CMD 210 is the short state the proxy relays by itself every `interval`
+     * minutes (power, mode, warnings, pump runtime, filter %), where CMD 230
+     * only follows a connect. It's merged over the last known state rather
+     * than run through fromParser() alone, which would blank everything 210
+     * doesn't carry (smart times, LED and DND settings).
+     */
+    private function handleStateReport(string $payload): bool
+    {
+        $binary = bin2hex(base64_decode(urldecode($payload)));
+        $parser = $this->parser()->setAlias(Parser::aliasForStatePayload($binary));
+
+        try {
+            $state = $parser->decode($binary, Parser::CMD_DEVICE_STATE)['decoded'];
+        } catch (UnderflowException $e) {
+            Log::warning('W5 state frame too short to parse, ignoring', [
+                'bluetooth_device_id' => $this->model->id,
+                'binary' => $binary,
+                'error' => $e->getMessage(),
+            ]);
+            return false;
+        }
+
+        $sections = array_filter($this->model->configuration ?? [], 'is_array');
+        $previous = array_merge(...array_values($sections));
+
+        $configuration = Configuration::fromParser($parser->withDerivedFields(array_merge($previous, $state)));
+        $configuration->bleSequence = $this->model->configuration()->bleSequence;
+        $configuration->lastUpdate = now()->toIso8601String();
+
+        $this->model->configuration = $configuration->toArray();
+        $this->saveReport();
+
+        return true;
     }
 
     /**
@@ -166,8 +210,29 @@ class Device implements DeviceInterface, HasParserInterface
      * lands here, where a change to either gets turned into a single
      * setMode() write (the device takes both together in one command).
      */
+    /**
+     * Saves state the fountain reported. The save still publishes to Home
+     * Assistant, but mustn't reach propertyChange(): a report that differs
+     * from what's stored would be sent straight back to the fountain - and a
+     * report of the old value arriving before a change has gone out would
+     * send the old value again, undoing the change.
+     */
+    private function saveReport(): void
+    {
+        self::$savingReport = true;
+        try {
+            $this->model->save();
+        } finally {
+            self::$savingReport = false;
+        }
+    }
+
     public function propertyChange(BluetoothDevice $device): void
     {
+        if (self::$savingReport) {
+            return;
+        }
+
         $old = $device->getOriginal('configuration')['states'] ?? [];
         $new = $device->configuration['states'] ?? [];
 
@@ -214,7 +279,18 @@ class Device implements DeviceInterface, HasParserInterface
         // UTF-8) ever touch a queued job - Laravel's payload builder
         // json_encode()s the whole thing even for dispatchSync(), which
         // chokes on raw binary.
-        $definition->btWrite($this->model, base64_encode($buildFrame($seq)), $cmd);
+        $frame = base64_encode($buildFrame($seq));
+
+        // The proxy drops writes unless it's connected to the fountain at
+        // that moment, so where it reports its link state, connect first.
+        if (!($definition instanceof ReportsBleRelayInterface) || RelayConnection::isOpen($this->model->mac)) {
+            $definition->btWrite($this->model, $frame, $cmd);
+            return;
+        }
+
+        if (RelayConnection::queue($this->model->mac, $frame, $cmd)) {
+            $definition->btConnect($this->model);
+        }
     }
 
     private function nextSequence(): int
