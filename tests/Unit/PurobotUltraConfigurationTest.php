@@ -231,15 +231,17 @@ class PurobotUltraConfigurationTest extends TestCase
         );
 
         $this->assertStringContainsString(
-            "->options(DelayedCleaningOptions::OPTIONS)",
+            "->options(DelayedCleaningOptions::options())",
             $ui,
             'the Delayed Cleaning Select has to read the shared definition'
         );
 
+        $options = DelayedCleaningOptions::options();
+
         foreach ([0, 30, 60, 300, 600, 900, 1200, 1800, 2400, 3000, 3600] as $seconds) {
             $this->assertArrayHasKey(
                 $seconds,
-                DelayedCleaningOptions::OPTIONS,
+                $options,
                 "Delayed Cleaning is missing $seconds seconds"
             );
         }

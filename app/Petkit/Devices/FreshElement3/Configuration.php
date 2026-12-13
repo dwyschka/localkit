@@ -5,7 +5,7 @@ namespace App\Petkit\Devices\FreshElement3;
 use App\DTOs\DeviceConfigurationDTO;
 use App\DTOs\RangeDTO;
 use App\Homeassistant\Button;
-use App\Homeassistant\HASwitch;
+use App\Homeassistant\Attributes\SettingSwitch;
 use App\Homeassistant\Number;
 use App\Homeassistant\Select;
 use App\Homeassistant\Sensor;
@@ -17,101 +17,53 @@ use WendellAdriel\ValidatedDTO\Casting\DTOCast;
 use WendellAdriel\ValidatedDTO\Casting\IntegerCast;
 use WendellAdriel\ValidatedDTO\Casting\StringCast;
 use WendellAdriel\ValidatedDTO\Casting\ArrayCast;
+use App\Petkit\Devices\Concerns\HasFeedersDesiccant;
+use App\Petkit\Devices\Concerns\HasDeviceStatus;
 
 class Configuration extends DeviceConfigurationDTO implements ConfigurationInterface
 {
+    use HasDeviceStatus;
 
-    #[Sensor(
-        technicalName: 'error',
-        name: 'Error',
-        icon: 'mdi:alert-circle',
-        valueTemplate: "{{ 'Ok' if value_json.states.error is none else value_json.states.error }}",
-        entityCategory: 'diagnostic'
-    )]
-    public ?string $error;
-
-    #[Sensor(
-        technicalName: 'device_status',
-        name: 'Device Status',
-        icon: 'mdi:information-outline',
-        valueTemplate: '{{ value_json.states.state }}',
-        entityCategory: 'diagnostic'
-    )]
-    public ?string $workingState;
-
+    use HasFeedersDesiccant;
     // Internal only - not published to Home Assistant itself. This device
     // has no weight sensor or pet_discern topic, so nothing currently
     // resolves a real pet_id here; stays null until it does.
     public ?int $lastUsedByPetId;
-
-    #[Sensor(
-        technicalName: 'last_used_by',
-        name: 'Last Used By',
-        icon: 'mdi:paw',
-        valueTemplate: '{{ value_json.states.lastUsedByName }}',
-        entityCategory: 'diagnostic'
-    )]
-    public ?string $lastUsedByName;
-
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'manual_lock',
         name: 'Child lock',
-        commandTopic: 'setting/set',
         icon: 'mdi:toggle-switch',
         valueTemplate: '{{ value_json.settings.manualLock }}',
-        commandTemplate: '{"manualLock":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"manualLock":{{ value }}}'
     )]
     public bool $manualLock;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'light_mode',
         name: 'Indicator Light',
-        commandTopic: 'setting/set',
         icon: 'mdi:toggle-switch',
         valueTemplate: '{{ value_json.settings.lightMode }}',
-        commandTemplate: '{"lightMode":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"lightMode":{{ value }}}'
     )]
     public bool $lightMode;
 
     public RangeDTO $lightRange;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'sound_enable',
         name: 'Voice for Food Dispensing',
-        commandTopic: 'setting/set',
         icon: 'mdi:volume-low',
         valueTemplate: '{{ value_json.settings.soundEnable }}',
-        commandTemplate: '{"soundEnable":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"soundEnable":{{ value }}}'
     )]
     public bool $soundEnable;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'system_sound_enable',
         name: 'Voice Prompt',
-        commandTopic: 'setting/set',
         icon: 'mdi:desktop-classic',
         valueTemplate: '{{ value_json.settings.systemSoundEnable }}',
-        commandTemplate: '{"systemSoundEnable":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"systemSoundEnable":{{ value }}}'
     )]
     public bool $systemSoundEnable;
 
@@ -150,18 +102,12 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     )]
     public string $language;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'surplus_control',
         name: 'Surplus Control',
-        commandTopic: 'setting/set',
         icon: 'mdi:scale',
         valueTemplate: '{{ value_json.settings.surplusControl }}',
-        commandTemplate: '{"surplusControl":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"surplusControl":{{ value }}}'
     )]
     public bool $surplusControl;
 
@@ -179,18 +125,12 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     )]
     public int $surplus;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'disturb_mode',
         name: 'Do Not Disturb',
-        commandTopic: 'setting/set',
         icon: 'mdi:sleep',
         valueTemplate: '{{ value_json.settings.disturbMode }}',
-        commandTemplate: '{"disturbMode":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"disturbMode":{{ value }}}'
     )]
     public bool $disturbMode;
 
@@ -231,53 +171,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
 
     public array $schedule;
 
-
-    #[Button(
-        technicalName: 'action_feed',
-        name: 'Feed',
-        commandTopic: 'action/start',
-        icon: 'mdi:information-outline',
-        commandTemplate: '{"action": "feed"}',
-        availabilityTemplate: 'online',
-    )]
-    private $actionFeed = 1;
-
-    #[Button(
-        technicalName: 'action_reset_desiccant',
-        name: 'Reset Desiccant',
-        commandTopic: 'action/start',
-        icon: 'mdi:diamond-stone',
-        commandTemplate: '{"action": "reset_desiccant"}',
-        availabilityTemplate: 'online',
-    )]
-    private $actionResetDesiccant = 1;
-
-    #[Number(
-        technicalName: 'desiccant_durability',
-        name: 'Desiccant Durability',
-        commandTopic: 'setting/set',
-        icon: 'mdi:diamond-stone',
-        valueTemplate: '{{ value_json.consumables.desiccantDurability }}',
-        commandTemplate: '{"desiccantDurability":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        entityCategory: 'config',
-        min: 0,
-        max: 90,
-        step: 1
-    )]
-    public int $desiccantDurability;
-
-
-    #[Sensor(
-        technicalName: 'durability_in_days',
-        name: 'Next Desiccant Change in Days',
-        icon: 'mdi:update',
-        unitOfMeasurement: 'd',
-        valueTemplate: '{{ ((value_json.consumables.desiccantNextChange - as_timestamp(now())) / 86400) | round(1) }}',
-        entityCategory: 'diagnostic'
-    )]
-    public int $desiccantNextChange;
 
     protected function rules(): array
     {

@@ -9,54 +9,66 @@ namespace App\Petkit\Devices\Concerns;
  * The same firmware setting is exposed twice: the panel renders it as a
  * Filament Select, and Home Assistant receives it as a select entity. Each
  * side used to carry its own copy and the three litter boxes drifted apart -
- * PuroMax offered 8 values, the T6 11 and the T7 5, while every Home Assistant
+ * PuraMax offered 8 values, the T6 11 and the T7 5, while every Home Assistant
  * entity advertised the same incomplete list of 8. That list also could not
  * represent 1200 s, the default of both Purobot models.
  *
- * OPTIONS is the single source of truth. SECONDS is the flat representation
- * Home Assistant needs (its `options` must be an array of strings, and PHP
- * turns numeric array keys into integers, so the keys cannot be reused
- * directly); DelayedCleaningOptionsTest asserts the two stay in step.
+ * There is exactly one hand-written list here, VALUES, and it is the form
+ * Home Assistant needs. Everything else is derived from it: the dropdown's
+ * int keys and its labels. That matters because an attribute argument has to
+ * be a constant expression, so the entity cannot call a method - if the
+ * dropdown kept a second constant, the two could drift again, which is the
+ * whole reason this class exists.
  */
 final class DelayedCleaningOptions
 {
     /**
-     * Seconds => label, ascending. The shortest interval is the one #89 added;
-     * it and the 10-minute steps beyond 15 minutes are kept, since a merged
-     * feature is not reverted.
+     * The selectable intervals, ascending, in seconds.
      *
-     * @var array<int, string>
-     */
-    public const OPTIONS = [
-        0 => 'Off',
-        30 => '30 Seconds',
-        60 => '1 Minute',
-        300 => '5 Minutes',
-        600 => '10 Minutes',
-        900 => '15 Minutes',
-        1200 => '20 Minutes',
-        1800 => '30 Minutes',
-        2400 => '40 Minutes',
-        3000 => '50 Minutes',
-        3600 => '60 Minutes',
-    ];
-
-    /**
-     * OPTIONS' keys as the strings sent to Home Assistant.
+     * Strings, not ints: Home Assistant's `options` must be an array of
+     * strings, and this constant is read directly as that attribute argument.
+     *
+     * The shortest interval and the 10-minute steps beyond 15 minutes are the
+     * ones #89 added; a merged feature is not reverted.
      *
      * @var list<string>
      */
-    public const SECONDS = [
-        '0',
-        '30',
-        '60',
-        '300',
-        '600',
-        '900',
-        '1200',
-        '1800',
-        '2400',
-        '3000',
-        '3600',
-    ];
+    public const VALUES = ['0', '30', '60', '300', '600', '900', '1200', '1800', '2400', '3000', '3600'];
+
+    /**
+     * Seconds => label, for the Filament dropdown.
+     *
+     * @return array<int, string>
+     */
+    public static function options(): array
+    {
+        $options = [];
+
+        foreach (self::VALUES as $value) {
+            $seconds = (int) $value;
+            $options[$seconds] = self::label($seconds);
+        }
+
+        return $options;
+    }
+
+    /**
+     * "0" is Off; anything under a minute is spoken in seconds, then in whole
+     * minutes. All three boxes used to spell 3600 differently - PuraMax said
+     * "1 Hour" - so the wording lives here, once.
+     */
+    private static function label(int $seconds): string
+    {
+        if ($seconds === 0) {
+            return 'Off';
+        }
+
+        if ($seconds < 60) {
+            return $seconds.' Seconds';
+        }
+
+        $minutes = intdiv($seconds, 60);
+
+        return $minutes === 1 ? '1 Minute' : $minutes.' Minutes';
+    }
 }
