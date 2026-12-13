@@ -7,11 +7,15 @@ use App\Homeassistant\Sensor;
 /**
  * The IP address entity.
  *
- * Separate from HasCameraStream because PurobotMax (T5) has an IP address -
- * typed into the panel and read by the telnet/stream helpers - but no camera
- * stream, and must not start implementing HasCamera to get one property. Every
- * other device that has this entity also has the stream, so the two traits are
- * used together there.
+ * Separate from HasCameraStream because several devices have an IP address
+ * without having a camera stream: PurobotMax (typed into the panel, read by
+ * the telnet helper), and the ESP32 devices (learned from the broker, see
+ * MQTT\Localkit::setDeviceStatus()) which never report one in their state
+ * payload. Every other device that has this entity also has the stream, so
+ * the two traits are used together there.
+ *
+ * The value is nullable: a device that has just been provisioned has no known
+ * address, and the entity publishes "unknown" until one is learned.
  *
  * Property attributes are read by reflection (AutoDiscoveryService), and a
  * property declared in a trait reports the using class as its declaring class,
@@ -27,5 +31,5 @@ trait HasIpAddress
         valueTemplate: '{{ value_json.states.ipAddress }}',
         entityCategory: 'diagnostic'
     )]
-    public string $ipAddress;
+    public ?string $ipAddress;
 }

@@ -27,6 +27,9 @@ use WendellAdriel\ValidatedDTO\Casting\StringCast;
  * Only for the devices whose property set is exactly this one. PuraMax and
  * the feeders keep their four-key lists inline: their `workingState` default
  * is `'IDLE'` rather than null, so sharing this would change behaviour.
+ *
+ * `ipAddress` is nullable and defaults to null: it is learned from the broker
+ * (MQTT\Localkit) or typed into the panel, and absent until then.
  */
 trait HasStateFragments
 {
@@ -34,7 +37,7 @@ trait HasStateFragments
     protected function stateRules(): array
     {
         return [
-            'ipAddress' => ['string'],
+            'ipAddress' => ['nullable', 'string'],
             'lastUsedByPetId' => ['nullable', 'integer'],
             'lastUsedByName' => ['nullable', 'string'],
             'workingState' => ['nullable', 'string'],
@@ -47,7 +50,7 @@ trait HasStateFragments
     protected function stateDefaults(): array
     {
         return [
-            'ipAddress' => '',
+            'ipAddress' => null,
             'lastUsedByPetId' => null,
             'lastUsedByName' => null,
             'workingState' => null,

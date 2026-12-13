@@ -22,6 +22,16 @@ class UI
     public function formFields(): array
     {
         return [
+            Section::make('Network')->schema([
+                TextInput::make('configuration.states.ipAddress')
+                    ->label('IP Address')
+                    // Learned from the broker on connect (see MQTT\Localkit).
+                    // Editable for the case where the broker only ever sees
+                    // the container gateway, and read by telnet/stream helpers.
+                    ->helperText('Learned from the broker when the device connects. Set it by hand if it stays empty or wrong - the next connect with a known address wins.')
+                    ->ip()
+                    ->placeholder('192.168.1.42'),
+            ]),
             Section::make('consumables')->columns(3)->schema([
                 TextInput::make('configuration.consumables.n50Durability')->numeric(),
                 TextInput::make('configuration.consumables.n50NextChange')->label('Next Reset in Days (N50)')->formatStateUsing(function ($state) {

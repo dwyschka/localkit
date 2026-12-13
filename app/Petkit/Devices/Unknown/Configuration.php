@@ -17,8 +17,9 @@ use WendellAdriel\ValidatedDTO\Casting\StringCast;
  * asked for. Only the three fields the rest of the app expects every
  * configuration to carry are here - `workingState`/`error`, which
  * Device::updating() writes on every save regardless of type, and
- * `ipAddress`, which is set by hand in the panel (nothing parses state
- * reports for an unknown device) and read by the telnet/stream helpers.
+ * `ipAddress`, which is set by hand in the panel or learned from the
+ * broker (nothing parses state reports for an unknown device) and read by
+ * the telnet/stream helpers.
  */
 class Configuration extends DeviceConfigurationDTO implements ConfigurationInterface
 {
@@ -40,8 +41,9 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     )]
     public ?string $error;
 
-    // Panel-only: there is no state parsing for an unknown device, so this is
-    // whatever was typed in - never overwritten by the device itself.
+    // No state parsing for an unknown device, so the value is either typed in
+    // the panel or learned from the broker's source address (MQTT\Localkit);
+    // the device itself never reports one.
     public ?string $ipAddress;
 
     protected function rules(): array
