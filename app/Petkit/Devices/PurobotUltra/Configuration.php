@@ -542,12 +542,8 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
 
             'schedule' => ['array'],
 
-            // States,
-
             'workMode' => ['nullable', 'integer'],
             'lightning' => ['bool'],
-
-            // Meta,
 
             // Meta
             'shareOpen' => ['bool'],
@@ -557,8 +553,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
             'serviceStatus' => ['integer'],
             'hertz' => ['integer', 'min:50', 'max:60'],
 
-            // Display / camera,
-
             // Display / camera
             'timestamp_enable' => ['bool'],
             'camera' => ['bool'],
@@ -567,8 +561,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
             'night' => ['bool'],
             'cameraLight' => ['bool'],
             'preLive' => ['bool'],
-
-            // Lights,
 
             // Lights
             'lightMode' => ['bool'],
@@ -583,12 +575,9 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
             'disturbMode' => ['bool'],
             'distrubMultiRange' => ['array'],
 
-            // Lock,
-
             // Lock and buttons
             'manualLock' => ['bool'],
 
-            // Cleaning,
             'clickOkEnable' => ['bool'],
 
             // Cleaning
@@ -625,8 +614,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
             'wanderDetection' => ['bool'],
             'detectInterval' => ['integer', 'min:0'],
             'detectMultiRange' => ['array'],
-
-            // Sound,
 
             // Sound
             'soundEnable' => ['bool'],
@@ -666,12 +653,8 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
 
             'schedule' => [],
 
-            // States,
-
             'workMode' => null,
             'lightning' => false,
-
-            // Meta,
 
             // Meta
             'shareOpen' => false,
@@ -680,8 +663,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
             'typeCode' => 0,
             'serviceStatus' => 2,
             'hertz' => 50,
-
-            // Display / camera,
 
             // Display / camera
             'timestamp_enable' => true,
@@ -694,8 +675,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
             'night' => true,
             'cameraLight' => true,
             'preLive' => true,
-
-            // Lights,
 
             // Lights
             'lightMode' => true,
@@ -719,12 +698,9 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
                 'ranges' => [['from' => 40, 'till' => 520]],
             ],
 
-            // Lock,
-
             // Lock and buttons
             'manualLock' => false,
 
-            // Cleaning,
             'clickOkEnable' => true,
 
             // Cleaning
@@ -758,8 +734,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
             'wanderDetection' => true,
             'detectInterval' => 0,
             'detectMultiRange' => [],
-
-            // Sound,
 
             // Sound
             'soundEnable' => true,
@@ -808,12 +782,8 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
 
             'schedule' => new ArrayCast(),
 
-            // States,
-
             'workMode' => new IntegerCast(),
             'lightning' => new BooleanCast(),
-
-            // Meta,
 
             // Meta
             'shareOpen' => new BooleanCast(),
@@ -823,8 +793,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
             'serviceStatus' => new IntegerCast(),
             'hertz' => new IntegerCast(),
 
-            // Display / camera,
-
             // Display / camera
             'timestamp_enable' => new BooleanCast(),
             'camera' => new BooleanCast(),
@@ -833,8 +801,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
             'night' => new BooleanCast(),
             'cameraLight' => new BooleanCast(),
             'preLive' => new BooleanCast(),
-
-            // Lights,
 
             // Lights
             'lightMode' => new BooleanCast(),
@@ -849,12 +815,9 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
             'disturbMode' => new BooleanCast(),
             'distrubMultiRange' => new DTOCast(MultiRangeDTO::class),
 
-            // Lock,
-
             // Lock and buttons
             'manualLock' => new BooleanCast(),
 
-            // Cleaning,
             'clickOkEnable' => new BooleanCast(),
 
             // Cleaning
@@ -888,8 +851,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
             'wanderDetection' => new BooleanCast(),
             'detectInterval' => new IntegerCast(),
             'detectMultiRange' => new ArrayCast(),
-
-            // Sound,
 
             // Sound
             'soundEnable' => new BooleanCast(),
