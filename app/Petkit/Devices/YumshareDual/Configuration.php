@@ -21,6 +21,7 @@ use WendellAdriel\ValidatedDTO\Casting\IntegerCast;
 use WendellAdriel\ValidatedDTO\Casting\StringCast;
 use App\Petkit\Devices\Concerns\HasCameraEntities;
 use App\Petkit\Devices\Concerns\HasCameraStream;
+use App\Petkit\Devices\Concerns\HasIpAddress;
 use App\Petkit\Devices\Concerns\HasFeedersDesiccant;
 use App\Petkit\Devices\Concerns\HasDeviceStatus;
 
@@ -36,6 +37,7 @@ use App\Petkit\Devices\Concerns\HasDeviceStatus;
 class Configuration extends DeviceConfigurationDTO implements ConfigurationInterface, Video, Snapshot, HasCamera
 {
     use HasCameraStream;
+    use HasIpAddress;
     use HasDeviceStatus;
 
     use HasFeedersDesiccant;

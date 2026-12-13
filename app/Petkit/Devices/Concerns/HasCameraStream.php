@@ -8,8 +8,11 @@ use Illuminate\Support\Facades\Storage;
 
 /**
  * The two things every camera equipped device needs to publish its stream: the
- * IP address Home Assistant shows, the derived RTSP URL, and the snapshot
- * hand-off to `LocalkitHomeassistant`.
+ * derived RTSP URL and the snapshot hand-off to `LocalkitHomeassistant`.
+ *
+ * The IP address entity lives in HasIpAddress instead, because PurobotMax has
+ * one without having a stream; this trait includes it for the camera devices
+ * that need both.
  *
  * Every camera device serves one stream on its local IP, so `streamUrl()` is
  * the same three lines in all of them - the URL itself is built by Rtsp from
@@ -29,14 +32,7 @@ use Illuminate\Support\Facades\Storage;
  */
 trait HasCameraStream
 {
-    #[Sensor(
-        technicalName: 'ip_address',
-        name: 'IP Address',
-        icon: 'mdi:information-outline',
-        valueTemplate: '{{ value_json.states.ipAddress }}',
-        entityCategory: 'diagnostic'
-    )]
-    public string $ipAddress;
+    use HasIpAddress;
 
     /*
      * The device's RTSP URL. Home Assistant's MQTT discovery has no RTSP
