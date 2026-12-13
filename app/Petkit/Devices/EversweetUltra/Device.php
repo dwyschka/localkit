@@ -6,6 +6,7 @@ use stdClass;
 use App\DTOs\PetkitDTOInterface;
 use App\Helpers\JsonHelper;
 use App\Homeassistant\EventPublisher;
+use App\Petkit\Devices\Concerns\DelegatesSnapshot;
 use App\Homeassistant\HomeassistantTopic;
 use App\Homeassistant\Interfaces\Snapshot;
 use App\Jobs\AddWaterReset;
@@ -49,6 +50,8 @@ use PhpMqtt\Client\Facades\MQTT;
  */
 class Device implements DeviceDefinition, Snapshot, BluetoothProxyInterface, HasCamera
 {
+    use DelegatesSnapshot;
+
     public static $workingStates = [
         DeviceStates::WORKING, DeviceStates::IDLE,
     ];
@@ -471,11 +474,6 @@ class Device implements DeviceDefinition, Snapshot, BluetoothProxyInterface, Has
     public function toHomeassistant()
     {
         return json_encode($this->configurationDefinition()->toArray());
-    }
-
-    public function toSnapshot(): ?string
-    {
-        return $this->configurationDefinition()->toSnapshot();
     }
 
     #[HomeassistantTopic(topic: 'setting/set')]

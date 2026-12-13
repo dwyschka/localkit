@@ -8,6 +8,7 @@ use App\DTOs\PetkitDTOInterface;
 use App\Helpers\JsonHelper;
 use App\Helpers\Time;
 use App\Homeassistant\EventPublisher;
+use App\Petkit\Devices\Concerns\DelegatesSnapshot;
 use App\Homeassistant\HomeassistantTopic;
 use App\Homeassistant\Interfaces\Snapshot;
 use App\Jobs\ServiceBle;
@@ -33,6 +34,8 @@ use PhpMqtt\Client\Facades\MQTT;
 
 class Device implements DeviceDefinition, Snapshot, BluetoothProxyInterface
 {
+    use DelegatesSnapshot;
+
     public static $workingStates = [
         DeviceStates::CLEANING, DeviceStates::IDLE, DeviceStates::PET_IN,
     ];
@@ -369,11 +372,6 @@ class Device implements DeviceDefinition, Snapshot, BluetoothProxyInterface
         );
 
         return json_encode($data);
-    }
-
-    public function toSnapshot(): ?string
-    {
-        return $this->configurationDefinition()->toSnapshot();
     }
 
     #[HomeassistantTopic(topic: 'setting/set')]
