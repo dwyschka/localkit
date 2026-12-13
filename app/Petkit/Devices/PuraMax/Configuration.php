@@ -7,7 +7,7 @@ use App\DTOs\MultiRangeDTO;
 use App\DTOs\SandFullWeightDTO;
 use App\Homeassistant\BinarySensor;
 use App\Homeassistant\Button;
-use App\Homeassistant\HASwitch;
+use App\Homeassistant\Attributes\SettingSwitch;
 use App\Homeassistant\Number;
 use App\Homeassistant\Select;
 use App\Homeassistant\Sensor;
@@ -61,18 +61,12 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     )]
     public int $litterPercent;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'share_open',
         name: 'Share Open',
-        commandTopic: 'setting/set',
         icon: 'mdi:toggle-switch',
         valueTemplate: '{{ value_json.settings.shareOpen }}',
-        commandTemplate: '{"shareOpen":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"shareOpen":{{ value }}}'
     )]
     public bool $shareOpen;
 
@@ -109,79 +103,49 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     )]
     public int $sandType;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'manual_lock',
         name: 'Child lock',
-        commandTopic: 'setting/set',
         icon: 'mdi:lock',
         valueTemplate: '{{ value_json.settings.manualLock }}',
-        commandTemplate: '{"manualLock":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"manualLock":{{ value }}}'
     )]
     public bool $manualLock;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'click_ok_enable',
         name: 'Click OK Enable',
-        commandTopic: 'setting/set',
         icon: 'mdi:toggle-switch',
         valueTemplate: '{{ value_json.settings.clickOkEnable }}',
-        commandTemplate: '{"clickOkEnable":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"clickOkEnable":{{ value }}}'
     )]
     public bool $clickOkEnable;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'display',
         name: 'Set Screen Display',
-        commandTopic: 'setting/set',
         icon: 'mdi:monitor',
         valueTemplate: '{{ value_json.settings.lightMode }}',
-        commandTemplate: '{"lightMode":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"lightMode":{{ value }}}'
     )]
     public bool $lightMode;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'auto_work',
         name: 'Auto Cleaning',
-        commandTopic: 'setting/set',
         icon: 'mdi:broom',
         valueTemplate: '{{ value_json.settings.autoWork }}',
-        commandTemplate: '{"autoWork":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"autoWork":{{ value }}}'
     )]
     public bool $autoWork;
 
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'downpos',
         name: 'Uninterrupted Rotation',
-        commandTopic: 'setting/set',
         icon: 'mdi:cached',
         valueTemplate: '{{ value_json.settings.downpos }}',
-        commandTemplate: '{"downpos":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"downpos":{{ value }}}'
     )]
     public bool $downpos;
     #[BinarySensor(
@@ -292,34 +256,22 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     public string $language;
 
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'underweight',
         name: 'Disable auto cleaning for light weight',
-        commandTopic: 'setting/set',
         icon: 'mdi:feather',
         valueTemplate: '{{ value_json.settings.underweight }}',
-        commandTemplate: '{"underweight":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"underweight":{{ value }}}'
     )]
     public bool $underweight;
 
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'sand_saving',
         name: 'Litter-saving Mode',
-        commandTopic: 'setting/set',
         icon: 'mdi:content-save',
         valueTemplate: '{{ value_json.settings.sandSaving }}',
-        commandTemplate: '{"sandSaving":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"sandSaving":{{ value }}}'
     )]
     public bool $sandSaving;
 
@@ -337,18 +289,12 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
 
     public SandFullWeightDTO $sandFullWeight;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'disturb_mode',
         name: 'Do not disturb',
-        commandTopic: 'setting/set',
         icon: 'mdi:bell',
         valueTemplate: '{{ value_json.settings.disturbMode }}',
-        commandTemplate: '{"disturbMode":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"disturbMode":{{ value }}}'
     )]
     public bool $disturbMode;
 
@@ -357,47 +303,29 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
 
 
     public array $sandSetUseConfig;
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'deep_clean',
         name: 'Deep Cleaning',
-        commandTopic: 'setting/set',
         icon: 'mdi:broom',
         valueTemplate: '{{ value_json.settings.deepClean }}',
-        commandTemplate: '{"deepClean":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"deepClean":{{ value }}}'
     )]
     public bool $deepClean;
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'remove_sand',
         name: 'Remove Sand',
-        commandTopic: 'setting/set',
         icon: 'mdi:broom',
         valueTemplate: '{{ value_json.settings.removeSand }}',
-        commandTemplate: '{"removeSand":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"removeSand":{{ value }}}'
     )]
     public bool $removeSand;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'bury',
         name: 'Waste Covering',
-        commandTopic: 'setting/set',
         icon: 'mdi:broom',
         valueTemplate: '{{ value_json.settings.bury }}',
-        commandTemplate: '{"bury":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"bury":{{ value }}}'
     )]
     public bool $bury;
     #[Number(

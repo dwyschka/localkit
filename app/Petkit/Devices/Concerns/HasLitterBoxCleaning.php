@@ -2,7 +2,7 @@
 
 namespace App\Petkit\Devices\Concerns;
 
-use App\Homeassistant\HASwitch;
+use App\Homeassistant\Attributes\SettingSwitch;
 use App\Homeassistant\Number;
 use App\Homeassistant\Select;
 use App\Homeassistant\Sensor;
@@ -47,33 +47,21 @@ trait HasLitterBoxCleaning
     )]
     public int $fixedTimeClear;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'avoid_repeat',
         name: 'Avoid Repeated Cleaning',
-        commandTopic: 'setting/set',
         icon: 'mdi:repeat',
         valueTemplate: '{{ value_json.settings.avoidRepeat }}',
-        commandTemplate: '{"avoidRepeat":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"avoidRepeat":{{ value }}}'
     )]
     public bool $avoidRepeat;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'kitten',
         name: 'Kitten Protection',
-        commandTopic: 'setting/set',
         icon: 'mdi:cat',
         valueTemplate: '{{ value_json.settings.kitten }}',
-        commandTemplate: '{"kitten":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"kitten":{{ value }}}'
     )]
     public bool $kitten;
 

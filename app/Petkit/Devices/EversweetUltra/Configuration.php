@@ -5,7 +5,7 @@ namespace App\Petkit\Devices\EversweetUltra;
 use App\DTOs\DeviceConfigurationDTO;
 use App\Homeassistant\BinarySensor;
 use App\Homeassistant\Button;
-use App\Homeassistant\HASwitch;
+use App\Homeassistant\Attributes\SettingSwitch;
 use App\Homeassistant\Interfaces\Snapshot;
 use App\Homeassistant\Interfaces\Video;
 use App\Homeassistant\Number;
@@ -290,50 +290,32 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     public ?string $lastErrorDetail;
 
     // Camera settings
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'camera',
         name: 'Camera',
-        commandTopic: 'setting/set',
         icon: 'mdi:camera',
         valueTemplate: '{{ value_json.settings.camera }}',
-        commandTemplate: '{"camera":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"camera":{{ value }}}'
     )]
     public bool $camera;
 
     public array $cameraMultiRange;
     public array $cameraRangeTable;
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'camera_light',
         name: 'Camera Indicator Light',
-        commandTopic: 'setting/set',
         icon: 'mdi:led-on',
         valueTemplate: '{{ value_json.settings.cameraLight }}',
-        commandTemplate: '{"cameraLight":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"cameraLight":{{ value }}}'
     )]
     public bool $cameraLight;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'micro_light',
         name: 'Microphone Indicator Light',
-        commandTopic: 'setting/set',
         icon: 'mdi:led-outline',
         valueTemplate: '{{ value_json.settings.microLight }}',
-        commandTemplate: '{"microLight":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"microLight":{{ value }}}'
     )]
     public bool $microLight;
 
@@ -343,18 +325,12 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     public bool $log_upload;
 
     // Indicator light
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'light_mode',
         name: 'Light Mode',
-        commandTopic: 'setting/set',
         icon: 'mdi:toggle-switch',
         valueTemplate: '{{ value_json.settings.lightMode }}',
-        commandTemplate: '{"lightMode":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"lightMode":{{ value }}}'
     )]
     public bool $lightMode;
 
@@ -362,34 +338,22 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     public array $lightRangeTable;
     public array $toiletLightRangeTable;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'manual_lock',
         name: 'Child Lock',
-        commandTopic: 'setting/set',
         icon: 'mdi:toggle-switch',
         valueTemplate: '{{ value_json.settings.manualLock }}',
-        commandTemplate: '{"manualLock":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"manualLock":{{ value }}}'
     )]
     public bool $manualLock;
 
     // Water management
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'add_water_switch',
         name: 'Refill',
-        commandTopic: 'setting/set',
         icon: 'mdi:water-plus',
         valueTemplate: '{{ value_json.settings.addWaterSwitch }}',
-        commandTemplate: '{"addWaterSwitch":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"addWaterSwitch":{{ value }}}'
     )]
     public bool $addWaterSwitch;
 
@@ -407,18 +371,12 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     )]
     public int $addWaterMode;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'auto_water_change',
         name: 'Auto Drain & Refill',
-        commandTopic: 'setting/set',
         icon: 'mdi:autorenew',
         valueTemplate: '{{ value_json.settings.autoWaterChange }}',
-        commandTemplate: '{"autoWaterChange":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"autoWaterChange":{{ value }}}'
     )]
     public bool $autoWaterChange;
 
@@ -501,18 +459,12 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     )]
     public int $flushIntensity;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'auto_flush',
         name: 'Auto Drain & Flush',
-        commandTopic: 'setting/set',
         icon: 'mdi:pump',
         valueTemplate: '{{ value_json.settings.autoFlush }}',
-        commandTemplate: '{"autoFlush":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"autoFlush":{{ value }}}'
     )]
     public bool $autoFlush;
 
@@ -588,18 +540,12 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     public int $sleepTime;
 
     // Heater
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'heater_switch',
         name: 'Heater',
-        commandTopic: 'setting/set',
         icon: 'mdi:radiator',
         valueTemplate: '{{ value_json.settings.heaterSwitch }}',
-        commandTemplate: '{"heaterSwitch":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"heaterSwitch":{{ value }}}'
     )]
     public bool $heaterSwitch;
 
@@ -621,49 +567,31 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     public int $heaterTemp;
 
     // Detection
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'pet_detection',
         name: 'Pet Appearance Detection',
-        commandTopic: 'setting/set',
         icon: 'mdi:cat',
         valueTemplate: '{{ value_json.settings.petDetection }}',
-        commandTemplate: '{"petDetection":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"petDetection":{{ value }}}'
     )]
     public bool $petDetection;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'drink_detection',
         name: 'Drinking Detection',
-        commandTopic: 'setting/set',
         icon: 'mdi:cup-water',
         valueTemplate: '{{ value_json.settings.drinkDetection }}',
-        commandTemplate: '{"drinkDetection":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"drinkDetection":{{ value }}}'
     )]
     public bool $drinkDetection;
 
     // Sound / notifications
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'system_sound_enable',
         name: 'System Sound',
-        commandTopic: 'setting/set',
         icon: 'mdi:desktop-classic',
         valueTemplate: '{{ value_json.settings.systemSoundEnable }}',
-        commandTemplate: '{"systemSoundEnable":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"systemSoundEnable":{{ value }}}'
     )]
     public bool $systemSoundEnable;
 
@@ -682,87 +610,57 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     public int $volume;
 
     // Do-not-disturb windows
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'disturb_mode',
         name: 'Do Not Disturb',
-        commandTopic: 'setting/set',
         icon: 'mdi:bell-off-outline',
         valueTemplate: '{{ value_json.settings.disturbMode }}',
-        commandTemplate: '{"disturbMode":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"disturbMode":{{ value }}}'
     )]
     public bool $disturbMode;
 
     public array $distrubMultiRange;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'tone_mode',
         name: 'Prompt Tone Do Not Disturb',
-        commandTopic: 'setting/set',
         icon: 'mdi:bell-off-outline',
         valueTemplate: '{{ value_json.settings.toneMode }}',
-        commandTemplate: '{"toneMode":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"toneMode":{{ value }}}'
     )]
     public bool $toneMode;
 
     public array $toneMultiRange;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'wl_disturb_mode',
         name: 'Water Level Alert Do Not Disturb',
-        commandTopic: 'setting/set',
         icon: 'mdi:bell-off-outline',
         valueTemplate: '{{ value_json.settings.wlDisturbMode }}',
-        commandTemplate: '{"wlDisturbMode":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"wlDisturbMode":{{ value }}}'
     )]
     public bool $wlDisturbMode;
 
     public array $wlDisturbMultiRange;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'aw_disturb_mode',
         name: 'Add Water Alert Do Not Disturb',
-        commandTopic: 'setting/set',
         icon: 'mdi:bell-off-outline',
         valueTemplate: '{{ value_json.settings.awDisturbMode }}',
-        commandTemplate: '{"awDisturbMode":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"awDisturbMode":{{ value }}}'
     )]
     public bool $awDisturbMode;
 
     public array $awDisturbMultiRange;
 
     // AI and other settings
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'smart_frame',
         name: 'Pet Tracking',
-        commandTopic: 'setting/set',
         icon: 'mdi:border',
         valueTemplate: '{{ value_json.settings.smartFrame }}',
-        commandTemplate: '{"smartFrame":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"smartFrame":{{ value }}}'
     )]
     public bool $smartFrame;
 

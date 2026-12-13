@@ -2,7 +2,7 @@
 
 namespace App\Petkit\Devices\Concerns;
 
-use App\Homeassistant\HASwitch;
+use App\Homeassistant\Attributes\SettingSwitch;
 
 /**
  * The night vision and microphone switches shared by every device with a
@@ -22,33 +22,21 @@ use App\Homeassistant\HASwitch;
  */
 trait HasCameraEntities
 {
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'night',
         name: 'Night Vision',
-        commandTopic: 'setting/set',
         icon: 'mdi:moon-new',
         valueTemplate: '{{ value_json.settings.night }}',
-        commandTemplate: '{"night":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"night":{{ value }}}'
     )]
     public bool $night;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'microphone',
         name: 'Microphone',
-        commandTopic: 'setting/set',
         icon: 'mdi:microphone',
         valueTemplate: '{{ value_json.settings.microphone }}',
-        commandTemplate: '{"microphone":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"microphone":{{ value }}}'
     )]
     public bool $microphone;
 }

@@ -6,6 +6,7 @@ use App\DTOs\DeviceConfigurationDTO;
 use App\DTOs\MultiRangeDTO;
 use App\DTOs\UserHomeModeDTO;
 use App\Homeassistant\BinarySensor;
+use App\Homeassistant\Attributes\SettingSwitch;
 use App\Homeassistant\HASwitch;
 use App\Homeassistant\Image;
 use App\Homeassistant\Number;
@@ -119,49 +120,31 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     // 'timeDisplay'; this firmware's wire key is 'timestamp_enable', and the
     // property name has to be the wire key - propertyChange() forwards it
     // straight to the device.
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'timestamp_enable',
         name: 'Timestamp Overlay',
-        commandTopic: 'setting/set',
         icon: 'mdi:clock-digital',
         valueTemplate: '{{ value_json.settings.timestamp_enable }}',
-        commandTemplate: '{"timestamp_enable":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"timestamp_enable":{{ value }}}'
     )]
     public bool $timestamp_enable;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'camera',
         name: 'Camera Switch',
-        commandTopic: 'setting/set',
         icon: 'mdi:camera',
         valueTemplate: '{{ value_json.settings.camera }}',
-        commandTemplate: '{"camera":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"camera":{{ value }}}'
     )]
     public bool $camera;
 
     public MultiRangeDTO $cameraMultiRange;
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'camera_light',
         name: 'Camera Light',
-        commandTopic: 'setting/set',
         icon: 'mdi:track-light',
         valueTemplate: '{{ value_json.settings.cameraLight }}',
-        commandTemplate: '{"cameraLight":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"cameraLight":{{ value }}}'
     )]
     public bool $cameraLight;
 
@@ -175,33 +158,21 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
 
     public MultiRangeDTO $lightMultiRange;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'light_assist',
         name: 'Light Assist for Cleaning',
-        commandTopic: 'setting/set',
         icon: 'mdi:lightbulb-auto',
         valueTemplate: '{{ value_json.settings.lightAssist }}',
-        commandTemplate: '{"lightAssist":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"lightAssist":{{ value }}}'
     )]
     public bool $lightAssist;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'toilet_light',
         name: 'Toilet Light',
-        commandTopic: 'setting/set',
         icon: 'mdi:lightbulb',
         valueTemplate: '{{ value_json.settings.toiletLight }}',
-        commandTemplate: '{"toiletLight":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"toiletLight":{{ value }}}'
     )]
     public bool $toiletLight;
 
@@ -221,51 +192,33 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
 
     // Lock and buttons
     // Lock
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'manual_lock',
         name: 'Child Lock',
-        commandTopic: 'setting/set',
         icon: 'mdi:lock',
         valueTemplate: '{{ value_json.settings.manualLock }}',
-        commandTemplate: '{"manualLock":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"manualLock":{{ value }}}'
     )]
     public bool $manualLock;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'click_ok_enable',
         name: 'OK Button',
-        commandTopic: 'setting/set',
         icon: 'mdi:gesture-tap-button',
         valueTemplate: '{{ value_json.settings.clickOkEnable }}',
-        commandTemplate: '{"clickOkEnable":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"clickOkEnable":{{ value }}}'
     )]
     public bool $clickOkEnable;
 
 
     // Cleaning
     // Cleaning behaviour
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'auto_work',
         name: 'Auto Cleaning',
-        commandTopic: 'setting/set',
         icon: 'mdi:broom',
         valueTemplate: '{{ value_json.settings.autoWork }}',
-        commandTemplate: '{"autoWork":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"autoWork":{{ value }}}'
     )]
     public bool $autoWork;
 
@@ -281,18 +234,12 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
 
     public bool $deepClean;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'tumbling',
         name: 'Tumbling',
-        commandTopic: 'setting/set',
         icon: 'mdi:rotate-3d-variant',
         valueTemplate: '{{ value_json.settings.tumbling }}',
-        commandTemplate: '{"tumbling":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"tumbling":{{ value }}}'
     )]
     public bool $tumbling;
 
@@ -304,18 +251,12 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     // No weight sensor on this device - not exposed to HA
     public int $unit;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'sand_saving',
         name: 'Litter Saving',
-        commandTopic: 'setting/set',
         icon: 'mdi:leaf',
         valueTemplate: '{{ value_json.settings.sandSaving }}',
-        commandTemplate: '{"sandSaving":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"sandSaving":{{ value }}}'
     )]
     public bool $sandSaving;
 
@@ -334,66 +275,42 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
 
     // Toilet
     // Toilet / spray (deodorant) settings
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'toilet_detection',
         name: 'Toilet Video Recording',
-        commandTopic: 'setting/set',
         icon: 'mdi:toilet',
         valueTemplate: '{{ value_json.settings.toiletDetection }}',
-        commandTemplate: '{"toiletDetection":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"toiletDetection":{{ value }}}'
     )]
     public bool $toiletDetection;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'soft_mode',
         name: 'Loose Stool Recognition',
-        commandTopic: 'setting/set',
         icon: 'mdi:cog',
         valueTemplate: '{{ value_json.settings.softMode }}',
-        commandTemplate: '{"softMode":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"softMode":{{ value }}}'
     )]
     public bool $softMode;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'ph_detection',
         name: 'pH Detection',
-        commandTopic: 'setting/set',
         icon: 'mdi:test-tube',
         valueTemplate: '{{ value_json.settings.phDetection }}',
-        commandTemplate: '{"phDetection":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"phDetection":{{ value }}}'
     )]
     public bool $phDetection;
 
 
     // Detection
     // Detection
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'move_detection',
         name: 'Move Detection',
-        commandTopic: 'setting/set',
         icon: 'mdi:eye-arrow-left-outline',
         valueTemplate: '{{ value_json.settings.moveDetection }}',
-        commandTemplate: '{"moveDetection":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"moveDetection":{{ value }}}'
     )]
     public bool $moveDetection;
 
@@ -411,35 +328,23 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     )]
     public int $moveSensitivity;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'pet_detection',
         name: 'Pet Appearance Detection',
-        commandTopic: 'setting/set',
         icon: 'mdi:cat',
         valueTemplate: '{{ value_json.settings.petDetection }}',
-        commandTemplate: '{"petDetection":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"petDetection":{{ value }}}'
     )]
     public bool $petDetection;
 
     // This firmware posts wander_over / wander events of its own (see
     // ctrl_t6's pk_event_pack_wander_* family), which the T7 does not have.
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'wander_detection',
         name: 'Wander Detection',
-        commandTopic: 'setting/set',
         icon: 'mdi:cat',
         valueTemplate: '{{ value_json.settings.wanderDetection }}',
-        commandTemplate: '{"wanderDetection":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"wanderDetection":{{ value }}}'
     )]
     public bool $wanderDetection;
 
@@ -475,35 +380,23 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
 
 
     // Reminders
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'bag_tip',
         name: 'Bag Reminder',
-        commandTopic: 'setting/set',
         icon: 'mdi:bag-personal',
         valueTemplate: '{{ value_json.settings.bag_tip_en }}',
-        commandTemplate: '{"bag_tip_en":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"bag_tip_en":{{ value }}}'
     )]
     public bool $bag_tip_en;
 
     // 'spary' is the firmware's own spelling, and the property name has to be
     // the wire key - do not correct it here.
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'spray_tip',
         name: 'Spray Reminder',
-        commandTopic: 'setting/set',
         icon: 'mdi:spray',
         valueTemplate: '{{ value_json.settings.spary_tip_en }}',
-        commandTemplate: '{"spary_tip_en":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"spary_tip_en":{{ value }}}'
     )]
     public bool $spary_tip_en;
 
