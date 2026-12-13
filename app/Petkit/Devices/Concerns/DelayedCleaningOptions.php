@@ -8,10 +8,10 @@ namespace App\Petkit\Devices\Concerns;
  *
  * The same firmware setting is exposed twice: the panel renders it as a
  * Filament Select, and Home Assistant receives it as a select entity. Each
- * side used to carry its own copy and the three litter boxes drifted apart -
- * PuraMax offered 8 values, the T6 11 and the T7 5, while every Home Assistant
- * entity advertised the same incomplete list of 8. That list also could not
- * represent 1200 s, the default of both Purobot models.
+ * side used to carry its own copy and the four litter boxes drifted apart -
+ * PuraMax offered 8 values, the T6 11, the T7 5 and the T5 its own 12, while
+ * every Home Assistant entity advertised the same incomplete list of 8. That
+ * list also could not represent 1200 s, the default of both Purobot models.
  *
  * There is exactly one hand-written list here, VALUES, and it is the form
  * Home Assistant needs. Everything else is derived from it: the dropdown's
@@ -19,6 +19,10 @@ namespace App\Petkit\Devices\Concerns;
  * be a constant expression, so the entity cannot call a method - if the
  * dropdown kept a second constant, the two could drift again, which is the
  * whole reason this class exists.
+ *
+ * All four boxes share it. The T5's app offers the step from 60 to 3600 in
+ * whole minutes (docs/t5-ctrl-mqtt.md), so it accepts this set; it keeps its
+ * own `auto_interval_min`, which is a different firmware setting.
  */
 final class DelayedCleaningOptions
 {
