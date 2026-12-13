@@ -6,7 +6,6 @@ use App\DTOs\DeviceConfigurationDTO;
 use App\Homeassistant\BinarySensor;
 use App\Homeassistant\Button;
 use App\Homeassistant\Attributes\SettingSwitch;
-use App\Homeassistant\Interfaces\Snapshot;
 use App\Homeassistant\Interfaces\Video;
 use App\Homeassistant\Number;
 use App\Homeassistant\Select;
@@ -50,7 +49,7 @@ use App\Petkit\Devices\Concerns\HasDeviceStatus;
  * dead/shared-SDK leftovers from other device families (D4sh, T6, T7, AQ1S)
  * and are never exposed to W7H users.
  */
-class Configuration extends DeviceConfigurationDTO implements ConfigurationInterface, Video, Snapshot, HasCamera
+class Configuration extends DeviceConfigurationDTO implements ConfigurationInterface, Video, HasCamera
 {
     use HasCameraStream;
     use HasIpAddress;
@@ -64,7 +63,7 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     // device gets a real pet_id (see mergeHistory()).
     public ?int $lastUsedByPetId;
     // Not published to Home Assistant - the DTO still needs the property for
-    // TakeSnapshot's bookkeeping and the Filament admin preview (UI.php).
+    // fromDevice()/toArray()'s `states.lastSnapshot`. There is no capture.
     public ?string $lastSnapshot;
 
     // Fault flags - IMPLEMENT/w7h_error_states.csv, nested under the wire

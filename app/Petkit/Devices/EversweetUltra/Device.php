@@ -6,15 +6,12 @@ use stdClass;
 use App\DTOs\PetkitDTOInterface;
 use App\Helpers\JsonHelper;
 use App\Homeassistant\EventPublisher;
-use App\Petkit\Devices\Concerns\DelegatesSnapshot;
 use App\Homeassistant\HomeassistantTopic;
-use App\Homeassistant\Interfaces\Snapshot;
 use App\Jobs\AddWaterReset;
 use App\Jobs\ServiceBle;
 use App\Jobs\ServiceConnect;
 use App\Jobs\ServiceStart;
 use App\Jobs\SetProperty;
-use App\Jobs\TakeSnapshot;
 use App\Models\BluetoothDevice;
 use App\Models\Device as DeviceModel;
 use App\Models\History;
@@ -48,15 +45,12 @@ use PhpMqtt\Client\Facades\MQTT;
  * exact outbound payload shape was not confirmed, so they are intentionally
  * left unimplemented rather than guessed.
  */
-class Device implements DeviceDefinition, Snapshot, BluetoothProxyInterface, HasCamera
+class Device implements DeviceDefinition, BluetoothProxyInterface, HasCamera
 {
-    use DelegatesSnapshot;
-
     public static $workingStates = [
         DeviceStates::WORKING, DeviceStates::IDLE,
     ];
     protected array $actions = [
-        DeviceActions::TAKE_SNAPSHOT,
         DeviceActions::RESET_ADD_WATER,
         DeviceActions::RESET_CUBE,
         DeviceActions::DRAIN_AND_FLUSH,
@@ -377,11 +371,6 @@ class Device implements DeviceDefinition, Snapshot, BluetoothProxyInterface, Has
         return in_array($action, $this->actions);
     }
 
-    public function takeSnapshot(DeviceModel $record): void
-    {
-        TakeSnapshot::dispatchSync($record);
-    }
-
     public function resetAddWater(DeviceModel $record): void
     {
         AddWaterReset::dispatchSync($record);
@@ -493,9 +482,6 @@ class Device implements DeviceDefinition, Snapshot, BluetoothProxyInterface, Has
     {
         $action = $message->action;
         switch ($action) {
-            case 'snapshot':
-                $this->takeSnapshot($this->getDevice());
-                break;
             case 'add_water_reset':
                 $this->resetAddWater($this->getDevice());
                 break;

@@ -6,7 +6,6 @@ use App\DTOs\DeviceConfigurationDTO;
 use App\DTOs\RangeDTO;
 use App\Homeassistant\Button;
 use App\Homeassistant\Attributes\SettingSwitch;
-use App\Homeassistant\Interfaces\Snapshot;
 use App\Homeassistant\Interfaces\Video;
 use App\Homeassistant\Number;
 use App\Homeassistant\Sensor;
@@ -35,7 +34,7 @@ use App\Petkit\Devices\Concerns\HasDeviceStatus;
  * The real device uses a mix of snake_case (e.g. logo_cn) and
  * camelCase (e.g. moveDetection) setting keys - both are kept verbatim below.
  */
-class Configuration extends DeviceConfigurationDTO implements ConfigurationInterface, Video, Snapshot, HasCamera
+class Configuration extends DeviceConfigurationDTO implements ConfigurationInterface, Video, HasCamera
 {
     use HasCameraStream;
     use HasIpAddress;
@@ -93,7 +92,7 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     public int $bowl;
 
     // Not published to Home Assistant - the DTO still needs the property for
-    // TakeSnapshot's bookkeeping and the Filament admin preview (UI.php).
+    // fromDevice()/toArray()'s `states.lastSnapshot`. There is no capture.
     public ?string $lastSnapshot;
 
     // Switches
