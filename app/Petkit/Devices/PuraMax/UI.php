@@ -10,6 +10,7 @@ use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\ViewField;
 use Filament\Forms\Components\KeyValue;
 use App\Helpers\Time;
+use App\Petkit\Devices\Concerns\DelayedCleaningOptions;
 use Filament\Forms\Components\Repeater;
 use Illuminate\Support\Carbon;
 use Filament\Forms;
@@ -115,16 +116,7 @@ class UI
                 Select::make('configuration.settings.stillTime')
                     ->label('Delayed Cleaning')
                     ->helperText('Set time interval before device starts cleaning')
-                    ->options([
-                        '0' => 'Off',
-                        '30' => '30 seconds',
-                        '60' => '1 Minute',
-                        '300' => '5 Minutes',
-                        '600' => '10 Minutes',
-                        '900' => '15 Minutes',
-                        '1800' => '30 Minutes',
-                        '3600' => '1 Hour',
-                    ]),
+                    ->options(DelayedCleaningOptions::OPTIONS),
 
                 Toggle::make('configuration.settings.avoidRepeat')
                     ->helperText('Set based on Cleaning interval or pet weight')
