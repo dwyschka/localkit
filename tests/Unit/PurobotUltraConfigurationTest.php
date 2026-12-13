@@ -220,10 +220,9 @@ class PurobotUltraConfigurationTest extends TestCase
     }
 
     /**
-     * The T6 has no snapshot capture: no TAKE_SNAPSHOT action, no
-     * `action/start` case, no Image entity and no Snapshot implementation.
-     * The `lastSnapshot` property stays because HasStateFragments declares
-     * its rule/default/cast, but it must not be published.
+     * The T6 must not start capturing snapshots again. The cross-device rule
+     * lives in NoSnapshotCaptureTest; this keeps the device-local assertion of
+     * the `actions` list, which is where a copy would most likely reappear.
      */
     public function test_the_device_captures_no_snapshots(): void
     {
@@ -235,19 +234,6 @@ class PurobotUltraConfigurationTest extends TestCase
         );
 
         $this->assertFalse($r->hasMethod('takeSnapshot'));
-
-        $this->assertNotContains(
-            'App\\Homeassistant\\Interfaces\\Snapshot',
-            $r->getInterfaceNames()
-        );
-
-        $snapshotAttributes = array_filter(
-            (new ReflectionClass(Configuration::class))->getProperty('lastSnapshot')->getAttributes(),
-            fn ($a) => is_a($a->getName(), \App\Homeassistant\BaseEntity::class, true)
-        );
-
-        $this->assertSame([], array_values($snapshotAttributes),
-            'lastSnapshot must not be published as a Home Assistant entity');
     }
 
     /**

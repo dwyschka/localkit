@@ -12,9 +12,9 @@ use WendellAdriel\ValidatedDTO\Casting\StringCast;
  * `ipAddress`, `lastUsedByPetId`, `lastUsedByName`, `workingState`, `error`,
  * `lastSnapshot` and `stream` appear as identical entries in `rules()`,
  * `defaults()` and `casts()` in all five camera devices. They are not firmware
- * settings: they are filled by Device::fromDevice(), TakeSnapshot and the
- * history bookkeeping, and each entry is one line, so the three arrays had
- * drifted into three hand-copied lists of the same thing.
+ * settings: they are filled by Device::fromDevice() and the history
+ * bookkeeping, and each entry is one line, so the three arrays had drifted
+ * into three hand-copied lists of the same thing.
  *
  * A using class spreads these at the top of its own array:
  *

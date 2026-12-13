@@ -4,7 +4,6 @@ namespace App\Petkit\Devices\EversweetUltra;
 
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\View;
-use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Fieldset;
 use Filament\Forms\Components\Select;
@@ -15,8 +14,6 @@ use App\Management\Rtsp;
 use Illuminate\Support\Carbon;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\TextInput;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\HtmlString;
 use Filament\Forms;
 use App\Filament\Forms\Components\MinutesTimePicker;
 use App\Filament\Forms\Components\SecondsTimePicker;
@@ -70,20 +67,6 @@ class UI
                     ->hidden(fn($record) => !app(Rtsp::class)->available($record))
                     ->columnSpan('full'),
 
-                Placeholder::make('Snapshot')
-                    ->content(function ($record) {
-                        $image = $record->configuration()->lastSnapshot;
-                        if (is_null($image)) {
-                            return '';
-                        }
-                        $blob = Storage::disk('snapshots')->get($image);
-                        if (is_null($blob)) {
-                            return '';
-                        }
-                        $base64Blob = base64_encode($blob);
-                        return new HtmlString(sprintf('<img src="data:image/jpeg;base64,%s" />', $base64Blob));
-                    })
-                    ->hidden(fn($record) => is_null($record->configuration()->lastSnapshot))
             ])->collapsible()
                 ->hidden(fn($record) => is_null($record->configuration()->ipAddress) || !$record->mqtt_connected),
 

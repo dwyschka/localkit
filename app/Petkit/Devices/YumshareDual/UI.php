@@ -4,7 +4,6 @@ namespace App\Petkit\Devices\YumshareDual;
 
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\View;
-use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Fieldset;
 use Filament\Forms\Components\Select;
@@ -23,8 +22,6 @@ use Filament\Forms\Components\TimePicker;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\HtmlString;
 use PhpMqtt\Client\Facades\MQTT;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -97,20 +94,6 @@ class UI
                     ->hidden(fn($record) => !app(Rtsp::class)->available($record))
                     ->columnSpan('full'),
 
-                Placeholder::make('Snapshot')
-                    ->content(function ($record) {
-                        $image = $record->configuration()->lastSnapshot;
-                        if (is_null($image)) {
-                            return '';
-                        }
-                        $blob = Storage::disk('snapshots')->get($image);
-                        if (is_null($blob)) {
-                            return '';
-                        }
-                        $base64Blob = base64_encode($blob);
-                        return new HtmlString(sprintf('<img src="data:image/jpeg;base64,%s" />', $base64Blob));
-                    })
-                    ->hidden(fn($record) => is_null($record->configuration()->lastSnapshot))
             ])->collapsible()
                 ->hidden(fn($record) => is_null($record->configuration()->ipAddress) || !$record->mqtt_connected),
 

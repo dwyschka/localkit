@@ -7,8 +7,6 @@ use App\DTOs\MultiRangeDTO;
 use App\Homeassistant\BinarySensor;
 use App\Homeassistant\Button;
 use App\Homeassistant\Attributes\SettingSwitch;
-use App\Homeassistant\Image;
-use App\Homeassistant\Interfaces\Snapshot;
 use App\Homeassistant\Interfaces\Video;
 use App\Homeassistant\Number;
 use App\Homeassistant\Select;
@@ -40,7 +38,7 @@ use App\Petkit\Devices\Concerns\HasDeviceStatus;
  * {@see \App\Petkit\Devices\PurobotCrystal\Device::propertyChange()} diffs the
  * stored `settings` array and forwards the changed keys straight to the device.
  */
-class Configuration extends DeviceConfigurationDTO implements ConfigurationInterface, Video, Snapshot, HasCamera
+class Configuration extends DeviceConfigurationDTO implements ConfigurationInterface, Video, HasCamera
 {
     use HasLitterBoxCleaning;
     use HasPurobotCamera;
@@ -58,10 +56,10 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     // has no weight sensor or pet_discern topic, so nothing currently
     // resolves a real pet_id here; stays null until it does.
     public ?int $lastUsedByPetId;
-    #[Image(
-        technicalName: 'last_snapshot',
-        name: 'Snapshot',
-    )]
+
+    // Retained for fromDevice()/toArray()'s `states.lastSnapshot`, which
+    // HasStateFragments declares for every camera device. No snapshot is
+    // published: this device has no capture (see PurobotUltra's notes).
     public ?string $lastSnapshot;
 
 

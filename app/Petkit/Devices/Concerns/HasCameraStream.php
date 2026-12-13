@@ -4,11 +4,9 @@ namespace App\Petkit\Devices\Concerns;
 
 use App\Homeassistant\Sensor;
 use App\Management\Rtsp;
-use Illuminate\Support\Facades\Storage;
 
 /**
- * The two things every camera equipped device needs to publish its stream: the
- * derived RTSP URL and the snapshot hand-off to `LocalkitHomeassistant`.
+ * The derived RTSP URL every camera equipped device publishes.
  *
  * The IP address entity lives in HasIpAddress instead, because PurobotMax has
  * one without having a stream; this trait includes it for the camera devices
@@ -17,13 +15,6 @@ use Illuminate\Support\Facades\Storage;
  * Every camera device serves one stream on its local IP, so `streamUrl()` is
  * the same three lines in all of them - the URL itself is built by Rtsp from
  * `$ipAddress`, never stored, so it follows the device across DHCP leases.
- *
- * `toSnapshot()` is the base64 hand-off of the last snapshot file. It lives
- * here rather than on the Device class because the file name is the
- * configuration's own bookkeeping (TakeSnapshot writes `$configuration->lastSnapshot`).
- * A class using this trait still has to declare `implements Snapshot` - the
- * publishing path in LocalkitHomeassistant goes through `Device`, which
- * delegates here.
  *
  * Property attributes are read by reflection (AutoDiscoveryService), and a
  * property declared in a trait reports the using class as its declaring class,
@@ -49,15 +40,6 @@ trait HasCameraStream
         entityCategory: 'diagnostic'
     )]
     public ?string $stream;
-
-    public function toSnapshot(): ?string
-    {
-        if (is_null($this->lastSnapshot)) {
-            return null;
-        }
-
-        return base64_encode(Storage::disk('snapshots')->get($this->lastSnapshot));
-    }
 
     /**
      * The device's RTSP URL, or null while we have not learned its IP yet.

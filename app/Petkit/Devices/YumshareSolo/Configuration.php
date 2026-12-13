@@ -8,8 +8,6 @@ use App\DTOs\RangeDTO;
 use App\Homeassistant\BinarySensor;
 use App\Homeassistant\Button;
 use App\Homeassistant\Attributes\SettingSwitch;
-use App\Homeassistant\Image;
-use App\Homeassistant\Interfaces\Snapshot;
 use App\Homeassistant\Interfaces\Video;
 use App\Homeassistant\Number;
 use App\Homeassistant\Select;
@@ -30,7 +28,7 @@ use App\Petkit\Devices\Concerns\HasStateFragments;
 use App\Petkit\Devices\Concerns\HasFeedersDesiccant;
 use App\Petkit\Devices\Concerns\HasDeviceStatus;
 
-class Configuration extends DeviceConfigurationDTO implements ConfigurationInterface, Video, Snapshot, HasCamera
+class Configuration extends DeviceConfigurationDTO implements ConfigurationInterface, Video, HasCamera
 {
     use HasCameraStream;
     use HasIpAddress;
@@ -90,10 +88,9 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     )]
     public bool $infrared;
 
-    #[Image(
-        technicalName: 'last_snapshot',
-        name: 'Snapshot',
-    )]
+    // Retained for fromDevice()/toArray()'s `states.lastSnapshot`, which
+    // HasStateFragments declares for every camera device. No snapshot is
+    // published: this device has no capture.
     public ?string $lastSnapshot;
 
     // Switches

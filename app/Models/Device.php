@@ -35,7 +35,6 @@ use App\Petkit\Devices\Unknown\UI as UnknownUI;
 use App\Petkit\Devices\Unknown\Configuration as UnknownConfiguration;
 use App\Helpers\HomeassistantHelper;
 use App\Helpers\JsonHelper;
-use App\Homeassistant\Interfaces\Snapshot;
 use App\Jobs\SetProperty;
 use App\Petkit\DeviceDefinition;
 use App\Petkit\Interfaces\HasCamera;
@@ -95,15 +94,6 @@ class Device extends Model
 
                 MQTT::connection('homeassistant-publisher')
                     ->publish(HomeassistantHelper::deviceTopic($device), $definition->toHomeassistant(), 0, true);
-            }
-            if ($definition instanceof Snapshot) {
-                $snapshotMessage = $definition->toSnapshot();
-                if (!is_null($snapshotMessage)) {
-                    if (config('app.enable.homeassistant')) {
-                        MQTT::connection('homeassistant-publisher')
-                            ->publish(HomeassistantHelper::snapshotTopic($device), $snapshotMessage, 0, true);
-                    }
-                }
             }
 
             if (config('app.enable.homeassistant')) {

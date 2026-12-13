@@ -7,13 +7,10 @@ use App\DTOs\PetkitDTOInterface;
 use App\Helpers\JsonHelper;
 use App\Helpers\Time;
 use App\Homeassistant\EventPublisher;
-use App\Petkit\Devices\Concerns\DelegatesSnapshot;
 use App\Homeassistant\HomeassistantTopic;
-use App\Homeassistant\Interfaces\Snapshot;
 use App\Jobs\ServiceBle;
 use App\Jobs\ServiceConnect;
 use App\Jobs\SetProperty;
-use App\Jobs\TakeSnapshot;
 use App\Models\BluetoothDevice;
 use App\Models\Device as DeviceModel;
 use App\Models\History;
@@ -30,9 +27,8 @@ use Carbon\Carbon;
 use Illuminate\Support\Str;
 use PhpMqtt\Client\Facades\MQTT;
 
-class Device implements DeviceDefinition, Snapshot, BluetoothProxyInterface
+class Device implements DeviceDefinition, BluetoothProxyInterface
 {
-    use DelegatesSnapshot;
     use HandlesFeederSchedule;
     use HandlesSurplusControl;
 
@@ -43,7 +39,7 @@ class Device implements DeviceDefinition, Snapshot, BluetoothProxyInterface
         DeviceStates::WORKING, DeviceStates::IDLE,
     ];
     protected array $actions = [
-        DeviceActions::START_FEEDING, DeviceActions::TAKE_SNAPSHOT, DeviceActions::RESET_DESICCANT
+        DeviceActions::START_FEEDING, DeviceActions::RESET_DESICCANT
     ];
 
     public function __construct(protected DeviceModel $device)
@@ -310,11 +306,6 @@ class Device implements DeviceDefinition, Snapshot, BluetoothProxyInterface
         return $hasAction;
     }
 
-    public function takeSnapshot(DeviceModel $record): void
-    {
-        TakeSnapshot::dispatchSync($record);
-    }
-
     public function configurationDefinition(): ConfigurationInterface
     {
         return Configuration::fromDevice($this->getDevice());
@@ -407,9 +398,6 @@ class Device implements DeviceDefinition, Snapshot, BluetoothProxyInterface
                 break;
             case 'reset_desiccant':
                 $this->resetDesiccant($this->getDevice());
-                break;
-            case 'snapshot':
-                $this->takeSnapshot($this->getDevice());
                 break;
         }
     }
