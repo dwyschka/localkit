@@ -25,9 +25,18 @@ use WendellAdriel\ValidatedDTO\Casting\BooleanCast;
 use WendellAdriel\ValidatedDTO\Casting\DTOCast;
 use WendellAdriel\ValidatedDTO\Casting\IntegerCast;
 use WendellAdriel\ValidatedDTO\Casting\StringCast;
+use App\Petkit\Devices\Concerns\HasCameraEntities;
+use App\Petkit\Devices\Concerns\HasFeedersDesiccant;
+use App\Petkit\Devices\Concerns\HasDeviceStatus;
 
 class Configuration extends DeviceConfigurationDTO implements ConfigurationInterface, Video, Snapshot, HasCamera
 {
+    use HasDeviceStatus;
+
+    use HasFeedersDesiccant;
+
+    use HasCameraEntities;
+
     // Basic settings
     #[Sensor(
         technicalName: 'factor',
@@ -66,34 +75,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     // has no weight sensor or pet_discern topic, so nothing currently
     // resolves a real pet_id here; stays null until it does.
     public ?int $lastUsedByPetId;
-
-    #[Sensor(
-        technicalName: 'last_used_by',
-        name: 'Last Used By',
-        icon: 'mdi:paw',
-        valueTemplate: '{{ value_json.states.lastUsedByName }}',
-        entityCategory: 'diagnostic'
-    )]
-    public ?string $lastUsedByName;
-
-    #[Sensor(
-        technicalName: 'device_status',
-        name: 'Device Status',
-        icon: 'mdi:information-outline',
-        valueTemplate: '{{ value_json.states.state }}',
-        entityCategory: 'diagnostic'
-    )]
-    public ?string $workingState;
-
-    #[Sensor(
-        technicalName: 'error',
-        name: 'Error',
-        icon: 'mdi:alert-circle',
-        valueTemplate: "{{ 'Ok' if value_json.states.error is none else value_json.states.error }}",
-        entityCategory: 'diagnostic'
-    )]
-    public ?string $error;
-
     public bool $door;
 
     #[Sensor(
@@ -231,37 +212,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
         entityCategory: 'config'
     )]
     public bool $camera;
-
-    #[HASwitch(
-        technicalName: 'microphone',
-        name: 'Microphone',
-        commandTopic: 'setting/set',
-        icon: 'mdi:microphone',
-        valueTemplate: '{{ value_json.settings.microphone }}',
-        commandTemplate: '{"microphone":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
-    )]
-    public bool $microphone;
-
-    #[HASwitch(
-        technicalName: 'night',
-        name: 'Night Vision',
-        commandTopic: 'setting/set',
-        icon: 'mdi:moon-new',
-        valueTemplate: '{{ value_json.settings.night }}',
-        commandTemplate: '{"night":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
-    )]
-    public bool $night;
-
     #[HASwitch(
         technicalName: 'time_display',
         name: 'Timestamp Display',
@@ -569,43 +519,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     public int $hertz;
 
     // Buttons
-    #[Button(
-        technicalName: 'action_feed',
-        name: 'Feed',
-        commandTopic: 'action/start',
-        icon: 'mdi:information-outline',
-        commandTemplate: '{"action": "feed"}',
-        availabilityTemplate: 'online',
-    )]
-    private $actionFeed = 1;
-
-    #[Button(
-        technicalName: 'action_reset_desiccant',
-        name: 'Reset Desiccant',
-        commandTopic: 'action/start',
-        icon: 'mdi:diamond-stone',
-        commandTemplate: '{"action": "reset_desiccant"}',
-        availabilityTemplate: 'online',
-    )]
-    private $actionResetDesiccant = 1;
-
-    #[Number(
-        technicalName: 'desiccant_durability',
-        name: 'Desiccant Durability',
-        commandTopic: 'setting/set',
-        icon: 'mdi:diamond-stone',
-        valueTemplate: '{{ value_json.consumables.desiccantDurability }}',
-        commandTemplate: '{"desiccantDurability":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        entityCategory: 'config',
-        min: 0,
-        max: 90,
-        step: 1
-    )]
-    public int $desiccantDurability;
-
-
     #[Sensor(
         technicalName: 'durability_in_days',
         name: 'Next Desiccant Change in Days',

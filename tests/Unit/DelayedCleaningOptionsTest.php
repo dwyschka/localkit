@@ -61,7 +61,7 @@ class DelayedCleaningOptionsTest extends TestCase
                 "$device sends a non-string option; HA requires an array of strings");
         }
 
-        $this->assertSame(DelayedCleaningOptions::SECONDS, array_values($options),
+        $this->assertSame(DelayedCleaningOptions::VALUES, array_values($options),
             "$device's still_time options drifted from the shared definition");
     }
 
@@ -88,7 +88,7 @@ class DelayedCleaningOptionsTest extends TestCase
 
     public function test_the_shared_list_is_the_superset_including_the_defaults(): void
     {
-        $seconds = DelayedCleaningOptions::SECONDS;
+        $seconds = DelayedCleaningOptions::VALUES;
 
         // #89 widened the T6 dropdown; a merged feature is not reverted.
         foreach (['0', '30', '60', '300', '600', '900', '1200', '1800', '2400', '3000', '3600'] as $value) {
@@ -107,13 +107,15 @@ class DelayedCleaningOptionsTest extends TestCase
 
     public function test_the_ui_labels_match_the_shared_seconds(): void
     {
+        $options = DelayedCleaningOptions::options();
+
         $this->assertSame(
-            array_map('strval', array_keys(DelayedCleaningOptions::OPTIONS)),
-            DelayedCleaningOptions::SECONDS,
-            'OPTIONS and SECONDS disagree; the UI and the HA entity would offer different values'
+            array_map('strval', array_keys($options)),
+            DelayedCleaningOptions::VALUES,
+            'options() and VALUES disagree; the UI and the HA entity would offer different values'
         );
 
-        $this->assertSame('60 Minutes', DelayedCleaningOptions::OPTIONS[3600],
+        $this->assertSame('60 Minutes', $options[3600],
             'all three boxes used to label 3600 differently - keep one spelling');
     }
 }

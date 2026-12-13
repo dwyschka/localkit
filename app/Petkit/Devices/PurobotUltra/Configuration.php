@@ -26,9 +26,14 @@ use WendellAdriel\ValidatedDTO\Casting\BooleanCast;
 use WendellAdriel\ValidatedDTO\Casting\DTOCast;
 use WendellAdriel\ValidatedDTO\Casting\IntegerCast;
 use WendellAdriel\ValidatedDTO\Casting\StringCast;
+use App\Petkit\Devices\Concerns\HasCameraEntities;
+use App\Petkit\Devices\Concerns\HasDeviceStatus;
 
 class Configuration extends DeviceConfigurationDTO implements ConfigurationInterface, Video, Snapshot, HasCamera, HasPtz
 {
+    use HasDeviceStatus;
+
+    use HasCameraEntities;
     public array $schedule;
 
     // States
@@ -42,34 +47,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     public string $ipAddress;
 
     public ?int $lastUsedByPetId;
-
-    #[Sensor(
-        technicalName: 'last_used_by',
-        name: 'Last Used By',
-        icon: 'mdi:paw',
-        valueTemplate: '{{ value_json.states.lastUsedByName }}',
-        entityCategory: 'diagnostic'
-    )]
-    public ?string $lastUsedByName;
-
-    #[Sensor(
-        technicalName: 'device_status',
-        name: 'Device Status',
-        icon: 'mdi:information-outline',
-        valueTemplate: '{{ value_json.states.state }}',
-        entityCategory: 'diagnostic'
-    )]
-    public ?string $workingState;
-
-    #[Sensor(
-        technicalName: 'error',
-        name: 'Error',
-        icon: 'mdi:alert-circle',
-        valueTemplate: "{{ 'Ok' if value_json.states.error is none else value_json.states.error }}",
-        entityCategory: 'diagnostic'
-    )]
-    public ?string $error;
-
     #[BinarySensor(
         technicalName: 'lightning',
         name: 'Light',
@@ -204,37 +181,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     public bool $camera;
 
     public MultiRangeDTO $cameraMultiRange;
-
-    #[HASwitch(
-        technicalName: 'microphone',
-        name: 'Microphone',
-        commandTopic: 'setting/set',
-        icon: 'mdi:microphone',
-        valueTemplate: '{{ value_json.settings.microphone }}',
-        commandTemplate: '{"microphone":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
-    )]
-    public bool $microphone;
-
-    #[HASwitch(
-        technicalName: 'night',
-        name: 'Night Vision',
-        commandTopic: 'setting/set',
-        icon: 'mdi:moon-new',
-        valueTemplate: '{{ value_json.settings.night }}',
-        commandTemplate: '{"night":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
-    )]
-    public bool $night;
-
     #[HASwitch(
         technicalName: 'camera_light',
         name: 'Camera Light',
@@ -445,7 +391,7 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     #[Select(
         technicalName: 'still_time',
         name: 'Delayed Cleaning',
-        options: DelayedCleaningOptions::SECONDS,
+        options: DelayedCleaningOptions::VALUES,
         commandTopic: 'setting/set',
         icon: 'mdi:timer-outline',
         valueTemplate: '{{ value_json.settings.stillTime }}',

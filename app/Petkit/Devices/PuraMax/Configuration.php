@@ -20,42 +20,16 @@ use WendellAdriel\ValidatedDTO\Casting\DTOCast;
 use WendellAdriel\ValidatedDTO\Casting\IntegerCast;
 use WendellAdriel\ValidatedDTO\Casting\StringCast;
 use WendellAdriel\ValidatedDTO\Casting\ArrayCast;
+use App\Petkit\Devices\Concerns\HasDeviceStatus;
 
 class Configuration extends DeviceConfigurationDTO implements ConfigurationInterface
 {
-
-    #[Sensor(
-        technicalName: 'error',
-        name: 'Error',
-        icon: 'mdi:alert-circle',
-        valueTemplate: "{{ 'Ok' if value_json.states.error is none else value_json.states.error }}",
-        entityCategory: 'diagnostic'
-    )]
-    public ?string $error;
-
-    #[Sensor(
-        technicalName: 'device_status',
-        name: 'Device Status',
-        icon: 'mdi:information-outline',
-        valueTemplate: '{{ value_json.states.state }}',
-        entityCategory: 'diagnostic'
-    )]
-    public ?string $workingState;
+    use HasDeviceStatus;
 
     // Internal only - not published to Home Assistant itself, but resolved
     // to a name for lastUsedByName below whenever the weight sensor
     // matches a pet on pet_out (see setLastUsedBy()).
     public ?int $lastUsedByPetId;
-
-    #[Sensor(
-        technicalName: 'last_used_by',
-        name: 'Last Used By',
-        icon: 'mdi:paw',
-        valueTemplate: '{{ value_json.states.lastUsedByName }}',
-        entityCategory: 'diagnostic'
-    )]
-    public ?string $lastUsedByName;
-
     #[Sensor(
         technicalName: 'litter_weight',
         name: 'Litter Weight',
@@ -250,7 +224,7 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     #[Select(
         technicalName: 'still_time',
         name: 'Delayed Cleaning',
-        options: DelayedCleaningOptions::SECONDS,
+        options: DelayedCleaningOptions::VALUES,
         commandTopic: 'setting/set',
         icon: 'mdi:timer-outline',
         valueTemplate: '{{ value_json.settings.stillTime }}',

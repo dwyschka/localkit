@@ -17,42 +17,18 @@ use WendellAdriel\ValidatedDTO\Casting\DTOCast;
 use WendellAdriel\ValidatedDTO\Casting\IntegerCast;
 use WendellAdriel\ValidatedDTO\Casting\StringCast;
 use WendellAdriel\ValidatedDTO\Casting\ArrayCast;
+use App\Petkit\Devices\Concerns\HasFeedersDesiccant;
+use App\Petkit\Devices\Concerns\HasDeviceStatus;
 
 class Configuration extends DeviceConfigurationDTO implements ConfigurationInterface
 {
+    use HasDeviceStatus;
 
-    #[Sensor(
-        technicalName: 'error',
-        name: 'Error',
-        icon: 'mdi:alert-circle',
-        valueTemplate: "{{ 'Ok' if value_json.states.error is none else value_json.states.error }}",
-        entityCategory: 'diagnostic'
-    )]
-    public ?string $error;
-
-    #[Sensor(
-        technicalName: 'device_status',
-        name: 'Device Status',
-        icon: 'mdi:information-outline',
-        valueTemplate: '{{ value_json.states.state }}',
-        entityCategory: 'diagnostic'
-    )]
-    public ?string $workingState;
-
+    use HasFeedersDesiccant;
     // Internal only - not published to Home Assistant itself. This device
     // has no weight sensor or pet_discern topic, so nothing currently
     // resolves a real pet_id here; stays null until it does.
     public ?int $lastUsedByPetId;
-
-    #[Sensor(
-        technicalName: 'last_used_by',
-        name: 'Last Used By',
-        icon: 'mdi:paw',
-        valueTemplate: '{{ value_json.states.lastUsedByName }}',
-        entityCategory: 'diagnostic'
-    )]
-    public ?string $lastUsedByName;
-
     #[HASwitch(
         technicalName: 'manual_lock',
         name: 'Child lock',
@@ -230,44 +206,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     public int $amount;
 
     public array $schedule;
-
-
-    #[Button(
-        technicalName: 'action_feed',
-        name: 'Feed',
-        commandTopic: 'action/start',
-        icon: 'mdi:information-outline',
-        commandTemplate: '{"action": "feed"}',
-        availabilityTemplate: 'online',
-    )]
-    private $actionFeed = 1;
-
-    #[Button(
-        technicalName: 'action_reset_desiccant',
-        name: 'Reset Desiccant',
-        commandTopic: 'action/start',
-        icon: 'mdi:diamond-stone',
-        commandTemplate: '{"action": "reset_desiccant"}',
-        availabilityTemplate: 'online',
-    )]
-    private $actionResetDesiccant = 1;
-
-    #[Number(
-        technicalName: 'desiccant_durability',
-        name: 'Desiccant Durability',
-        commandTopic: 'setting/set',
-        icon: 'mdi:diamond-stone',
-        valueTemplate: '{{ value_json.consumables.desiccantDurability }}',
-        commandTemplate: '{"desiccantDurability":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        entityCategory: 'config',
-        min: 0,
-        max: 90,
-        step: 1
-    )]
-    public int $desiccantDurability;
-
 
     #[Sensor(
         technicalName: 'durability_in_days',

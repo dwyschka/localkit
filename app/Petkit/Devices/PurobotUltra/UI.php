@@ -140,7 +140,7 @@ class UI
                 Select::make('configuration.settings.stillTime')
                     ->label('Delayed Cleaning')
                     ->helperText('Set time interval before device starts cleaning')
-                    ->options(DelayedCleaningOptions::OPTIONS),
+                    ->options(DelayedCleaningOptions::options()),
 
                 Toggle::make('configuration.settings.avoidRepeat')
                     ->helperText('Avoid repeated cleaning within a short period')
