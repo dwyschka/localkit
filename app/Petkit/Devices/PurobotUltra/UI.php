@@ -138,6 +138,12 @@ class UI
                     ->label('Delayed Cleaning')
                     ->helperText('Set time interval before device starts cleaning')
                     ->options([
+                        0 => 'Off',
+                        30 => '30 Seconds',
+                        60 => '1 Minute',
+                        300 => '5 Minutes',
+                        600 => '10 Minutes',
+                        900 => '15 Minutes',
                         1200 => '20 Minutes',
                         1800 => '30 Minutes',
                         2400 => '40 Minutes',
