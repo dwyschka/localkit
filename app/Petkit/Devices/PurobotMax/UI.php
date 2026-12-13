@@ -9,6 +9,7 @@ use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\Repeater;
 use Illuminate\Support\Carbon;
 use App\Filament\Forms\Components\MinutesTimePicker;
+use App\Petkit\Devices\Concerns\DelayedCleaningOptions;
 
 /**
  * Sections mirror the PetKit app's own settings screens for the T5:
@@ -187,20 +188,7 @@ class UI
 
                 Select::make('configuration.settings.stillTime')
                     ->label('Delayed Cleaning')
-                    ->options([
-                        '0' => '0 seconds',
-                        '30' => '30 seconds',
-                        '60' => '1 minute',
-                        '120' => '2 minutes',
-                        '180' => '3 minutes',
-                        '240' => '4 minutes',
-                        '300' => '5 minutes',
-                        '600' => '10 minutes',
-                        '900' => '15 minutes',
-                        '1800' => '30 minutes',
-                        '2700' => '45 minutes',
-                        '3600' => '60 minutes',
-                    ]),
+                    ->options(DelayedCleaningOptions::options()),
 
                 Toggle::make('configuration.settings.avoidRepeat')
                     ->label('Avoid Repeated Cleaning')

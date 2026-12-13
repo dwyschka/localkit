@@ -11,22 +11,16 @@ use ReflectionClass;
 /**
  * Cross-device check on the Delayed Cleaning (`still_time`) entity.
  *
- * Three litter boxes expose the same firmware setting, and each used to carry
- * its own hand-copied option list: PuroMax 8 values, the T6 11, the T7 5, while
- * every Home Assistant entity advertised one shared but incomplete list of 8.
- * The 8 could not even represent 1200 s, the default of both Purobot models,
- * so Home Assistant had no state to show a freshly paired device in.
+ * Four litter boxes expose the same firmware setting, and each used to carry
+ * its own hand-copied option list: PuraMax 8 values, the T6 11, the T7 5, the
+ * T5 12, while every Home Assistant entity advertised one shared but
+ * incomplete list of 8. The 8 could not even represent 1200 s, the default of
+ * both Purobot models, so Home Assistant had no state to show a freshly paired
+ * device in.
  *
  * DelayedCleaningOptions is now the single definition. This test asserts that
  * every device declaring $stillTime reads it from there, that no two of them
  * disagree, and that the list Home Assistant receives is the shared one.
- *
- * PurobotMax (T5) is the documented exception: its firmware offers its own
- * twelve stillTime values (0…3600 s in 60-180 s steps the other boxes do not
- * have, and no 1200/2400/3000), so it keeps its own list. Sharing one list
- * there would show the device intervals it does not accept, which is worse
- * than the duplication. It is listed here so the exception is a statement
- * rather than a silently skipped data set.
  */
 class DelayedCleaningOptionsTest extends TestCase
 {
@@ -44,14 +38,7 @@ class DelayedCleaningOptionsTest extends TestCase
     }
 
     /** The devices the setting belongs to; the others have no still_time entity. */
-    private const LITTER_BOXES = ['PuraMax', 'PurobotCrystal', 'PurobotUltra'];
-
-    /** The one litter box whose firmware accepts a different set; see the class docblock. */
-    private const OWN_LIST = ['PurobotMax'];
-
-    private const PUROBOTMAX_STILL_TIME = [
-        '0', '30', '60', '120', '180', '240', '300', '600', '900', '1800', '2700', '3600',
-    ];
+    private const LITTER_BOXES = ['PuraMax', 'PurobotCrystal', 'PurobotUltra', 'PurobotMax'];
 
     #[DataProvider('deviceProvider')]
     public function test_the_entity_reads_the_shared_definition(string $device, string $class): void
@@ -65,16 +52,6 @@ class DelayedCleaningOptionsTest extends TestCase
         }
 
         $attributes = $r->getProperty('stillTime')->getAttributes(Select::class);
-
-        if (in_array($device, self::OWN_LIST, true)) {
-            $this->assertCount(1, $attributes, "$device needs exactly one Select on \$stillTime");
-            $this->assertSame(self::PUROBOTMAX_STILL_TIME,
-                array_values($attributes[0]->newInstance()->options),
-                "$device's own still_time list changed; it is deliberately not the shared one");
-
-            return;
-        }
-
         $this->assertCount(1, $attributes, "$device needs exactly one Select on \$stillTime");
 
         $options = $attributes[0]->newInstance()->options;
@@ -89,7 +66,7 @@ class DelayedCleaningOptionsTest extends TestCase
             "$device's still_time options drifted from the shared definition");
     }
 
-    public function test_the_three_litter_boxes_expose_the_same_options(): void
+    public function test_the_four_litter_boxes_expose_the_same_options(): void
     {
         $lists = [];
 
@@ -104,10 +81,28 @@ class DelayedCleaningOptionsTest extends TestCase
             $lists[$device] = array_values($attributes[0]->newInstance()->options);
         }
 
-        $this->assertSame($lists['PuraMax'], $lists['PurobotCrystal'],
-            'PuraMax and PurobotCrystal disagree on the still_time options');
-        $this->assertSame($lists['PuraMax'], $lists['PurobotUltra'],
-            'PuraMax and PurobotUltra disagree on the still_time options');
+        foreach (self::LITTER_BOXES as $device) {
+            $this->assertSame($lists['PuraMax'], $lists[$device],
+                "PuraMax and $device disagree on the still_time options");
+        }
+
+        $this->assertSame(DelayedCleaningOptions::VALUES, $lists['PurobotMax'],
+            'the T5 has to offer the shared list too');
+    }
+
+    public function test_every_litter_box_ui_reads_the_shared_definition(): void
+    {
+        foreach (self::LITTER_BOXES as $device) {
+            $ui = file_get_contents(
+                dirname(__DIR__, 2) . "/app/Petkit/Devices/$device/UI.php"
+            );
+
+            $this->assertStringContainsString(
+                '->options(DelayedCleaningOptions::options())',
+                $ui,
+                "$device's Delayed Cleaning Select has to read the shared definition"
+            );
+        }
     }
 
     public function test_the_shared_list_is_the_superset_including_the_defaults(): void

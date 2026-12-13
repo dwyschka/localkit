@@ -12,6 +12,7 @@ use App\Homeassistant\Sensor;
 use App\Models\BluetoothDevice;
 use App\Models\Device;
 use App\Petkit\Devices\Configuration\ConfigurationInterface;
+use App\Petkit\Devices\Concerns\DelayedCleaningOptions;
 use App\Petkit\Devices\Concerns\HasDeviceStatus;
 use App\Petkit\Devices\Concerns\HasIpAddress;
 use App\Petkit\Devices\Concerns\HasPurobotDeviceMeta;
@@ -390,7 +391,7 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     #[Select(
         technicalName: 'still_time',
         name: 'Delayed Cleaning',
-        options: ['0', '30', '60', '120', '180', '240', '300', '600', '900', '1800', '2700', '3600'],
+        options: DelayedCleaningOptions::VALUES,
         commandTopic: 'setting/set',
         icon: 'mdi:timer-outline',
         valueTemplate: '{{ value_json.settings.stillTime }}',
