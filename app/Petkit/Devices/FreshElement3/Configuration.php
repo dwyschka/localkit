@@ -18,11 +18,13 @@ use WendellAdriel\ValidatedDTO\Casting\IntegerCast;
 use WendellAdriel\ValidatedDTO\Casting\StringCast;
 use WendellAdriel\ValidatedDTO\Casting\ArrayCast;
 use App\Petkit\Devices\Concerns\HasFeedersDesiccant;
+use App\Petkit\Devices\Concerns\HasIpAddress;
 use App\Petkit\Devices\Concerns\HasDeviceStatus;
 
 class Configuration extends DeviceConfigurationDTO implements ConfigurationInterface
 {
     use HasDeviceStatus;
+    use HasIpAddress;
 
     use HasFeedersDesiccant;
     // Internal only - not published to Home Assistant itself. This device
@@ -175,6 +177,7 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     protected function rules(): array
     {
         return [
+            'ipAddress' => ['nullable', 'string'],
             'error' => ['nullable', 'string'],
             'workingState' => ['nullable', 'string'],
             'lastUsedByPetId' => ['nullable', 'integer'],
@@ -203,6 +206,7 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     protected function defaults(): array
     {
         return [
+            'ipAddress' => null,
             'error' => null,
             'workingState' => 'IDLE',
             'lastUsedByPetId' => null,
@@ -244,6 +248,7 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
             'systemSoundEnable' => new BooleanCast(),
             'surplusControl' => new BooleanCast(),
             'disturbMode' => new BooleanCast(),
+            'ipAddress' => new StringCast(),
             'error' => new StringCast(),
             'workingState' => new StringCast(),
             'lastUsedByPetId' => new IntegerCast(),
@@ -265,6 +270,7 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
         $data['desiccantNextChange'] = $config['consumables']['desiccantNextChange'] ?? null;
 
         // Load states
+        $data['ipAddress'] = $config['states']['ipAddress'] ?? null;
         $data['workingState'] = $config['states']['state'] ?? null;
         $data['error'] = $config['states']['error'] ?? null;
         $data['lastUsedByPetId'] = $config['states']['lastUsedByPetId'] ?? null;
@@ -304,6 +310,7 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
             'states' => [
                 'state' => $this->workingState,
                 'error' => $this->error,
+                'ipAddress' => $this->ipAddress,
                 'lastUsedByPetId' => $this->lastUsedByPetId,
                 'lastUsedByName' => $this->lastUsedByName,
             ],

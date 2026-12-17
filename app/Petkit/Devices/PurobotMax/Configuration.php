@@ -666,7 +666,7 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     protected function rules(): array
     {
         return [
-            'ipAddress' => ['string'],
+            'ipAddress' => ['nullable', 'string'],
             'ipAddressOverride' => ['bool'],
             'lastUsedByName' => ['nullable', 'string'],
             'litterWeight' => ['integer', 'min:0'],
@@ -756,7 +756,7 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     protected function defaults(): array
     {
         return [
-            'ipAddress' => '',
+            'ipAddress' => null,
             'ipAddressOverride' => false,
             'lastUsedByName' => null,
             'litterWeight' => 0,
@@ -1007,7 +1007,7 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
 
         if (isset($config['states'])) {
             $states = $config['states'];
-            $data['ipAddress'] = $states['ipAddress'] ?? '';
+            $data['ipAddress'] = $states['ipAddress'] ?? null;
             $data['ipAddressOverride'] = $states['ipAddressOverride'] ?? null;
             $data['lastUsedByPetId'] = $states['lastUsedByPetId'] ?? null;
             $data['lastUsedByName'] = $states['lastUsedByName'] ?? null;
