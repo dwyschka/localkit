@@ -16,7 +16,12 @@ services:
             - APP_TIMEZONE=Europe/Berlin
             - DB_CONNECTION=sqlite
             - DB_DATABASE=/var/www/html/storage/localkit.sqlite
+            # Address devices are told to call. PETKIT_LOCAL_IP is the older
+            # knob (bare host, wrapped in http://<ip>/6/); PETKIT_PROVISION_SERVER
+            # takes a whole URL and wins. Leave both unset to use PetKit's own
+            # European API, http://api-eu.petkt.com/6/.
             - PETKIT_LOCAL_IP=10.10.46.105
+            # - PETKIT_PROVISION_SERVER=http://10.10.46.105/6/
             - LOCALKIT_BROKER_HOST=localkit-broker
             - LOCALKIT_BROKER_PORT=443
             - HOMEASSISTANT_PORT=1883
