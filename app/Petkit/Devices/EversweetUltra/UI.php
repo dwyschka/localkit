@@ -4,18 +4,16 @@ namespace App\Petkit\Devices\EversweetUltra;
 
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\View;
-use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Fieldset;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\ViewField;
 use App\Helpers\Time;
-use App\Management\Go2RTC;
+use App\Management\Ptz;
+use App\Management\Rtsp;
 use Illuminate\Support\Carbon;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\TextInput;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\HtmlString;
 use Filament\Forms;
 use App\Filament\Forms\Components\MinutesTimePicker;
 use App\Filament\Forms\Components\SecondsTimePicker;
@@ -29,8 +27,14 @@ class UI
             Section::make('Stats')->schema([
                 TextInput::make('configuration.states.ipAddress')
                     ->label('IP Address')
-                    ->readOnly()
-                    ->disabled(true),
+                    // Editable, because the address is parsed out of the
+                    // device's own state report and some firmwares never put
+                    // it there - without it there is no camera stream and no
+                    // telnet. A value set here is used until the device
+                    // reports one itself, which then wins.
+                    ->helperText('Normally reported by the device. Set it by hand if it stays empty or wrong - the device overwrites it as soon as it reports an address itself.')
+                    ->ip()
+                    ->placeholder('192.168.1.42'),
             ]),
 
             Section::make('Consumables')->columns(2)->schema([
@@ -55,31 +59,20 @@ class UI
 
             Section::make('Media')->schema([
                 View::make('camera_stream')->viewData(fn($record): array => [
-                    'streams' => app(Go2RTC::class)->streamUrls($record)
+                    'live' => app(Rtsp::class)->liveUrl($record),
+                    'poster' => app(Rtsp::class)->thumbnailUrl($record),
+                    'rtsp' => app(Rtsp::class)->url($record),
+                    'ptz' => app(Ptz::class)->controlUrl($record),
                 ])
-                    ->hidden(fn($record) => is_null($record->configuration()->ipAddress))
+                    ->hidden(fn($record) => !app(Rtsp::class)->available($record))
                     ->columnSpan('full'),
 
-                Placeholder::make('Snapshot')
-                    ->content(function ($record) {
-                        $image = $record->configuration()->lastSnapshot;
-                        if (is_null($image)) {
-                            return '';
-                        }
-                        $blob = Storage::disk('snapshots')->get($image);
-                        if (is_null($blob)) {
-                            return '';
-                        }
-                        $base64Blob = base64_encode($blob);
-                        return new HtmlString(sprintf('<img src="data:image/jpeg;base64,%s" />', $base64Blob));
-                    })
-                    ->hidden(fn($record) => is_null($record->configuration()->lastSnapshot))
             ])->collapsible()
                 ->hidden(fn($record) => is_null($record->configuration()->ipAddress) || !$record->mqtt_connected),
 
             Section::make('Camera Settings')->columns(2)->schema([
                 Toggle::make('configuration.settings.camera')
-                    ->helperText('Turning off the camera will disable live streaming, snapshots and all detection features')
+                    ->helperText('Turning off the camera will disable live streaming and all detection features')
                     ->label('Camera'),
 
                 Toggle::make('configuration.settings.microphone')

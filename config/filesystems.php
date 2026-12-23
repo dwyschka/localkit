@@ -30,16 +30,6 @@ return [
 
     'disks' => [
 
-        'snapshots' => [
-            'driver' => 'local',
-            'root' => storage_path('app/snapshots'),
-            'serve' => true,
-            // Laravel 13 requires each served disk to expose a unique URL.
-            'url' => '/storage/snapshots',
-            'throw' => false,
-            'report' => false,
-        ],
-
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),

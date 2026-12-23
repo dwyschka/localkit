@@ -10,6 +10,7 @@ use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\ViewField;
 use Filament\Forms\Components\KeyValue;
 use App\Helpers\Time;
+use App\Petkit\Devices\Concerns\DelayedCleaningOptions;
 use Filament\Forms\Components\Repeater;
 use Illuminate\Support\Carbon;
 use Filament\Forms;
@@ -21,6 +22,16 @@ class UI
     public function formFields(): array
     {
         return [
+            Section::make('Network')->schema([
+                TextInput::make('configuration.states.ipAddress')
+                    ->label('IP Address')
+                    // Learned from the broker on connect (see MQTT\Localkit).
+                    // Editable for the case where the broker only ever sees
+                    // the container gateway, and read by telnet/stream helpers.
+                    ->helperText('Learned from the broker when the device connects. Set it by hand if it stays empty or wrong - the next connect with a known address wins.')
+                    ->ip()
+                    ->placeholder('192.168.1.42'),
+            ]),
             Section::make('consumables')->columns(3)->schema([
                 TextInput::make('configuration.consumables.n50Durability')->numeric(),
                 TextInput::make('configuration.consumables.n50NextChange')->label('Next Reset in Days (N50)')->formatStateUsing(function ($state) {
@@ -115,16 +126,7 @@ class UI
                 Select::make('configuration.settings.stillTime')
                     ->label('Delayed Cleaning')
                     ->helperText('Set time interval before device starts cleaning')
-                    ->options([
-                        '0' => 'Off',
-                        '30' => '30 seconds',
-                        '60' => '1 Minute',
-                        '300' => '5 Minutes',
-                        '600' => '10 Minutes',
-                        '900' => '15 Minutes',
-                        '1800' => '30 Minutes',
-                        '3600' => '1 Hour',
-                    ]),
+                    ->options(DelayedCleaningOptions::options()),
 
                 Toggle::make('configuration.settings.avoidRepeat')
                     ->helperText('Set based on Cleaning interval or pet weight')

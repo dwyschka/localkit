@@ -2,7 +2,95 @@
 
 return [
     'firmware_proxy' => env('LOCALKIT_FIRMWARE_PROXY', false),
+
+    /*
+    |--------------------------------------------------------------------------
+    | HTTPS Hint
+    |--------------------------------------------------------------------------
+    |
+    | The panel offers a link to the same page over https whenever it is opened
+    | over plain http (App\Localkit\HttpsUpgrade). The container serves both,
+    | with the self-signed certificate at /etc/ssl/private/self-signed-web.*,
+    | but the two are published on different ports - 8080:80 and 8081:443 in
+    | docker-compose.yml - so a plain scheme swap would link to a port that only
+    | speaks http.
+    |
+    | `port` is the https port that link should carry. docker-compose.yml sets
+    | it to 8081 because that file is the one that knows the mapping; 0 turns
+    | the hint off entirely, for a deployment with no https side. Unset, the
+    | request's own port is kept when it is non-standard.
+    |
+    | `trusted_proxies` is for a panel behind a reverse proxy that terminates
+    | TLS: without it `$request->isSecure()` never sees the proxy's
+    | X-Forwarded-Proto, so the panel thinks it is on http when it is not and
+    | offers a link it should not. Comma-separated addresses, or * to trust the
+    | calling address. Leave unset to trust no proxy - the shipped image
+    | terminates TLS itself and sets HTTPS itself.
+    |
+    */
+    'https' => [
+        'port' => env('LOCALKIT_HTTPS_PORT'),
+        'trusted_proxies' => env('LOCALKIT_TRUSTED_PROXIES'),
+    ],
+
     'ota_repository' => env('OTA_REPOSITORY', 'https://tool.localkit.io'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | BLE Provisioning
+    |--------------------------------------------------------------------------
+    |
+    | A device set up over Bluetooth from the panel carries the `provisioning`
+    | flag. While it is set, every heartbeat hands the device this shell command
+    | (over its `user_cmd.run_cmd` path, run as root) so its built-in telnetd is
+    | brought up and stays reachable across reboots.
+    |
+    | It is intentionally idempotent - it only starts telnetd if none is already
+    | running, so re-sending it each heartbeat never stacks processes. Plain
+    | `telnetd` (no `-l`) keeps the device's own login prompt, so the
+    | DEVICE_TELNET_USERNAME / DEVICE_TELNET_PASSWORD credentials apply. Override
+    | it if a device needs a different command to expose telnet.
+    |
+    */
+    'provisioning' => [
+        'telnet_command' => env(
+            'LOCALKIT_PROVISIONING_TELNET_COMMAND',
+            'telnetd &'
+        ),
+
+        // Where Localkit starts numbering devices that sign up without an id
+        // of their own, which is every device provisioned over BLE. See
+        // Device::allocatePetkitId().
+        'device_id_base' => (int) env('LOCALKIT_DEVICE_ID_BASE', 10000000),
+
+        /*
+         ^* Shell steps the wizard offers to run on the device once telnet is up
+         * - the Localkit install scripts. Each is one command handed to the
+         * device's shell over telnet, in order, with its output printed to the
+         * wizard's console.
+         *
+         * Nothing is run without being asked for, and an empty list simply
+         * means the wizard makes no offer. Each entry takes:
+         *
+         *   name        what the step is called in the console
+         *   description one line on what it does, shown before it is run
+         *   command     the shell command itself
+         *
+         * What a device needs differs per model - the scripts for each one are
+         * listed at https://localkit.io/supported-devices.html.
+         *
+         * Credentials come from DEVICE_TELNET_USERNAME / DEVICE_TELNET_PASSWORD.
+         */
+        'install_steps' => [
+        ],
+
+        // The network the provisioning form opens with, for setups where every
+        // device joins the same one. Both are only ever prefilled into the
+        // form in the browser - the password is handed to the device over
+        // Bluetooth and never posted back here. Leave unset to start empty.
+        'default_ssid' => env('LOCALKIT_PROVISIONING_WIFI_SSID', ''),
+        'default_password' => env('LOCALKIT_PROVISIONING_WIFI_PASSWORD', ''),
+    ],
 
     /*
     |--------------------------------------------------------------------------
