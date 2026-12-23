@@ -3,6 +3,7 @@
 use App\Http\Controllers\CameraLiveController;
 use App\Http\Controllers\CameraPtzController;
 use App\Http\Controllers\CameraThumbnailController;
+use App\Http\Controllers\HttpsHintDismissController;
 use App\Http\Controllers\LogDownloadController;
 use App\Http\Controllers\MediaDownloadController;
 use App\Http\Controllers\MediaFileController;
@@ -15,6 +16,12 @@ use Illuminate\Support\Facades\Route;
 if (config('localkit.firmware_proxy')) {
     Route::any('repository/{path}', RepositoryController::class)->where('path', '.*');
 }
+
+// Dismiss the "you are on plain HTTP" hint for this session. A plain POST
+// rather than a Livewire call: the hint also greets the login page, which has
+// no Livewire component of its own to ask.
+Route::post('https-hint/dismiss', HttpsHintDismissController::class)
+    ->name('https-hint.dismiss');
 
 // Plain (non-Livewire) route so the file streams instead of being read fully
 // into memory and base64-encoded through the Livewire AJAX payload.

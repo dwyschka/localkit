@@ -127,6 +127,23 @@ class PetkitPanelProvider extends PanelProvider
                 </style>
                 HTML,
             )
+            /*
+             * The "you are on plain HTTP" hint. PAGE_START puts it above the
+             * page content, inside the page's own column, so it pushes nothing
+             * in the top navigation around; SIMPLE_PAGE_START is the same spot
+             * on the login page, where the credentials it warns about are
+             * actually typed. HttpsUpgrade decides whether there is anything to
+             * render - over https, on a loopback address and with the hint
+             * switched off it is nothing at all.
+             */
+            ->renderHook(
+                \Filament\View\PanelsRenderHook::PAGE_START,
+                fn (): string => view('filament.partials.https-hint')->render(),
+            )
+            ->renderHook(
+                \Filament\View\PanelsRenderHook::SIMPLE_PAGE_START,
+                fn (): string => view('filament.partials.https-hint')->render(),
+            )
             ->authMiddleware([
                 Authenticate::class,
             ]);

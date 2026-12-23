@@ -2,6 +2,37 @@
 
 return [
     'firmware_proxy' => env('LOCALKIT_FIRMWARE_PROXY', false),
+
+    /*
+    |--------------------------------------------------------------------------
+    | HTTPS Hint
+    |--------------------------------------------------------------------------
+    |
+    | The panel offers a link to the same page over https whenever it is opened
+    | over plain http (App\Localkit\HttpsUpgrade). The container serves both,
+    | with the self-signed certificate at /etc/ssl/private/self-signed-web.*,
+    | but the two are published on different ports - 8080:80 and 8081:443 in
+    | docker-compose.yml - so a plain scheme swap would link to a port that only
+    | speaks http.
+    |
+    | `port` is the https port that link should carry. docker-compose.yml sets
+    | it to 8081 because that file is the one that knows the mapping; 0 turns
+    | the hint off entirely, for a deployment with no https side. Unset, the
+    | request's own port is kept when it is non-standard.
+    |
+    | `trusted_proxies` is for a panel behind a reverse proxy that terminates
+    | TLS: without it `$request->isSecure()` never sees the proxy's
+    | X-Forwarded-Proto, so the panel thinks it is on http when it is not and
+    | offers a link it should not. Comma-separated addresses, or * to trust the
+    | calling address. Leave unset to trust no proxy - the shipped image
+    | terminates TLS itself and sets HTTPS itself.
+    |
+    */
+    'https' => [
+        'port' => env('LOCALKIT_HTTPS_PORT'),
+        'trusted_proxies' => env('LOCALKIT_TRUSTED_PROXIES'),
+    ],
+
     'ota_repository' => env('OTA_REPOSITORY', 'https://tool.localkit.io'),
 
     /*
