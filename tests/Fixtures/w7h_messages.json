@@ -1,0 +1,376 @@
+{
+ "property_ok": {
+  "topic": "event/property/post",
+  "message": {
+   "id": "1",
+   "version": "1.0",
+   "params": {
+    "device": {
+     "sw": 1,
+     "drink_time": 0,
+     "pet_time": 0,
+     "pet_close_time": 0
+    },
+    "wifi": {
+     "ssid": "wifi",
+     "rsq": -65,
+     "bssid": "000000000000"
+    },
+    "hardware": 1,
+    "firmware": "409",
+    "locale": "Europe/Zurich",
+    "timezone": "0.0",
+    "sensor": {
+     "hall_CH": 1,
+     "hall_CL": 1,
+     "hall_CKL": 1,
+     "hall_CKR": 1,
+     "hall_DH": 1,
+     "hall_DKL": 1,
+     "hall_DKR": 0,
+     "hall_LTU": 1,
+     "hall_LTD": 0,
+     "hall_TY": 1
+    },
+    "runtime": 748807,
+    "mem": 0,
+    "cpu": 0,
+    "ble_adv": 0,
+    "serial_comm": 0,
+    "ble_os_run_ms": 748792,
+    "reboot_reason": 0,
+    "err": {
+     "DC": 0,
+     "mcu": 0,
+     "rtc": 0,
+     "cameraL": 0,
+     "cameraE": 0,
+     "taryD": 0,
+     "taryL": 0,
+     "taryF": 0,
+     "taryO": 0,
+     "ptcL": 0,
+     "ptcM": 0,
+     "valveL": 0,
+     "valveE": 0,
+     "valveN": 0,
+     "cycL": 0,
+     "cycM": 0,
+     "repL": 0,
+     "repM": 0
+    },
+    "cameraStatus": 1,
+    "ota": 0,
+    "heatState": 0,
+    "liftValveState": 0,
+    "pumpState": 0,
+    "waterPumpState": 0,
+    "cwtState": 0,
+    "wtState": 1,
+    "addWaterState": 0,
+    "flushState": 0,
+    "liftResetState": 0,
+    "liftLiveState": 0,
+    "stgInstall": 1,
+    "stgFullState": 1,
+    "cwtInstall": 1,
+    "wtInstall": 1,
+    "heatInstall": 0,
+    "disinfectTime": 0,
+    "heatLeftTime": 0,
+    "heatStatusTime": 0,
+    "heatRealTemp": 0,
+    "disinfectState": 0,
+    "addWaterFrequent": 0,
+    "discernPic": [
+     3,
+     4,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     21,
+     22
+    ],
+    "other": "PowerSRC:0,CloudUseAcceDomain:0,DnsList:\"NotGot\",Ip:\"192.0.2.10\",pos_info:0_0"
+   }
+  }
+ },
+ "property_low": {
+  "topic": "event/property/post",
+  "message": {
+   "id": "1",
+   "version": "1.0",
+   "params": {
+    "device": {
+     "sw": 1,
+     "drink_time": 0,
+     "pet_time": 0,
+     "pet_close_time": 0
+    },
+    "wifi": {
+     "ssid": "wifi",
+     "rsq": -72,
+     "bssid": "000000000000"
+    },
+    "hardware": 1,
+    "firmware": "409",
+    "locale": "Europe/Zurich",
+    "timezone": "0.0",
+    "workState": {
+     "workMode": 5,
+     "workReason": 1,
+     "safeWarn": -1,
+     "workProcess": 12
+    },
+    "sensor": {
+     "hall_CH": 1,
+     "hall_CL": 0,
+     "hall_CKL": 1,
+     "hall_CKR": 1,
+     "hall_DH": 1,
+     "hall_DKL": 1,
+     "hall_DKR": 0,
+     "hall_LTU": 1,
+     "hall_LTD": 0,
+     "hall_TY": 1
+    },
+    "runtime": 1046488,
+    "mem": 0,
+    "cpu": 0,
+    "ble_adv": 0,
+    "serial_comm": 0,
+    "ble_os_run_ms": 1046468,
+    "reboot_reason": 0,
+    "err": {
+     "DC": 0,
+     "mcu": 0,
+     "rtc": 0,
+     "cameraL": 0,
+     "cameraE": 0,
+     "taryD": 0,
+     "taryL": 0,
+     "taryF": 0,
+     "taryO": 0,
+     "ptcL": 0,
+     "ptcM": 0,
+     "valveL": 0,
+     "valveE": 0,
+     "valveN": 0,
+     "cycL": 0,
+     "cycM": 0,
+     "repL": 0,
+     "repM": 0
+    },
+    "cameraStatus": 1,
+    "ota": 0,
+    "heatState": 0,
+    "liftValveState": 0,
+    "pumpState": 0,
+    "waterPumpState": 0,
+    "cwtState": 3,
+    "wtState": 1,
+    "addWaterState": 0,
+    "flushState": 0,
+    "liftResetState": 0,
+    "liftLiveState": 0,
+    "stgInstall": 1,
+    "stgFullState": 0,
+    "cwtInstall": 1,
+    "wtInstall": 1,
+    "heatInstall": 0,
+    "disinfectTime": 0,
+    "heatLeftTime": 0,
+    "heatStatusTime": 0,
+    "heatRealTemp": 0,
+    "disinfectState": 0,
+    "addWaterFrequent": 0,
+    "discernPic": [
+     3,
+     4,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     21,
+     22
+    ],
+    "other": "PowerSRC:0,CloudUseAcceDomain:0,DnsList:\"NotGot\",Ip:\"192.0.2.10\",pos_info:0_0"
+   }
+  }
+ },
+ "property_empty": {
+  "topic": "event/property/post",
+  "message": {
+   "id": "1",
+   "version": "1.0",
+   "params": {
+    "device": {
+     "sw": 1,
+     "drink_time": 0,
+     "pet_time": 0,
+     "pet_close_time": 0
+    },
+    "wifi": {
+     "ssid": "wifi",
+     "rsq": -61,
+     "bssid": "000000000000"
+    },
+    "hardware": 1,
+    "firmware": "409",
+    "locale": "Europe/Zurich",
+    "timezone": "1.0",
+    "sensor": {
+     "hall_CH": 1,
+     "hall_CL": 0,
+     "hall_CKL": 1,
+     "hall_CKR": 1,
+     "hall_DH": 1,
+     "hall_DKL": 1,
+     "hall_DKR": 0,
+     "hall_LTU": 1,
+     "hall_LTD": 0,
+     "hall_TY": 1
+    },
+    "runtime": 1298527,
+    "mem": 0,
+    "cpu": 0,
+    "ble_adv": 0,
+    "serial_comm": 0,
+    "ble_os_run_ms": 1298501,
+    "reboot_reason": 0,
+    "err": {
+     "DC": 0,
+     "mcu": 0,
+     "rtc": 0,
+     "cameraL": 0,
+     "cameraE": 0,
+     "taryD": 0,
+     "taryL": 0,
+     "taryF": 0,
+     "taryO": 1,
+     "ptcL": 0,
+     "ptcM": 0,
+     "valveL": 0,
+     "valveE": 0,
+     "valveN": 0,
+     "cycL": 0,
+     "cycM": 0,
+     "repL": 0,
+     "repM": 0
+    },
+    "cameraStatus": 1,
+    "ota": 0,
+    "heatState": 0,
+    "liftValveState": 0,
+    "pumpState": 0,
+    "waterPumpState": 0,
+    "cwtState": 2,
+    "wtState": 1,
+    "addWaterState": 0,
+    "flushState": 0,
+    "liftResetState": 0,
+    "liftLiveState": 0,
+    "stgInstall": 1,
+    "stgFullState": 0,
+    "cwtInstall": 1,
+    "wtInstall": 1,
+    "heatInstall": 0,
+    "disinfectTime": 0,
+    "heatLeftTime": 0,
+    "heatStatusTime": 0,
+    "heatRealTemp": 0,
+    "disinfectState": 0,
+    "addWaterFrequent": 0,
+    "discernPic": [
+     3,
+     4,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     21,
+     22
+    ],
+    "other": "PowerSRC:0,CloudUseAcceDomain:0,DnsList:\"NotGot\",Ip:\"192.0.2.10\",pos_info:0_0"
+   }
+  }
+ },
+ "work_start": {
+  "topic": "event/work_start/post",
+  "message": {
+   "id": "1",
+   "version": "1.0",
+   "params": {
+    "event_id": "10000000_1797158512",
+    "timestamp": 1797158514,
+    "content": "{\"pos\": 0, \"reason\": 0, \"item_id\": 0, \"action\": 2}",
+    "state": "{\"device\": {\"sw\": 1, \"drink_time\": 0, \"pet_time\": 0, \"pet_close_time\": 0}, \"wifi\": {\"ssid\": \"wifi\", \"rsq\": -74, \"bssid\": \"000000000000\"}, \"hardware\": 1, \"firmware\": \"409\", \"locale\": \"Europe/Zurich\", \"timezone\": \"0.0\", \"workState\": {\"workMode\": 2, \"workReason\": 0, \"safeWarn\": -1, \"workProcess\": 13}, \"sensor\": {\"hall_CH\": 1, \"hall_CL\": 1, \"hall_CKL\": 1, \"hall_CKR\": 1, \"hall_DH\": 1, \"hall_DKL\": 1, \"hall_DKR\": 0, \"hall_LTU\": 1, \"hall_LTD\": 0, \"hall_TY\": 1}, \"runtime\": 768142, \"mem\": 0, \"cpu\": 0, \"ble_adv\": 0, \"serial_comm\": 0, \"ble_os_run_ms\": 768127, \"reboot_reason\": 0, \"err\": {\"DC\": 0, \"mcu\": 0, \"rtc\": 0, \"cameraL\": 0, \"cameraE\": 0, \"taryD\": 0, \"taryL\": 0, \"taryF\": 0, \"taryO\": 0, \"ptcL\": 0, \"ptcM\": 0, \"valveL\": 0, \"valveE\": 0, \"valveN\": 0, \"cycL\": 0, \"cycM\": 0, \"repL\": 0, \"repM\": 0}, \"cameraStatus\": 1, \"ota\": 0, \"heatState\": 0, \"liftValveState\": 0, \"pumpState\": 0, \"waterPumpState\": 0, \"cwtState\": 0, \"wtState\": 1, \"addWaterState\": 1, \"flushState\": 0, \"liftResetState\": 0, \"liftLiveState\": 0, \"stgInstall\": 1, \"stgFullState\": 0, \"cwtInstall\": 1, \"wtInstall\": 1, \"heatInstall\": 0, \"disinfectTime\": 0, \"heatLeftTime\": 0, \"heatStatusTime\": 0, \"heatRealTemp\": 0, \"disinfectState\": 0, \"addWaterFrequent\": 0, \"discernPic\": [3, 4, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22], \"other\": \"PowerSRC:0,CloudUseAcceDomain:0,DnsList:\\\"NotGot\\\",Ip:\\\"192.0.2.10\\\",pos_info:0_0\"}"
+   }
+  }
+ },
+ "flush_ok": {
+  "topic": "event/flush_over/post",
+  "message": {
+   "id": "1",
+   "version": "1.0",
+   "params": {
+    "event_id": "10000000_1797415235",
+    "timestamp": 1797415256,
+    "content": "{\"mark\": 1797415235, \"upload\": 1, \"media\": 1, \"event_end\": 1797415256, \"event_start\": 1797415235, \"start_time\": 1797415235, \"start_reason\": 1, \"result\": 0, \"err\": \"\"}",
+    "state": "{\"device\": {\"sw\": 1, \"drink_time\": 0, \"pet_time\": 1797415248, \"pet_close_time\": 1797415248}, \"wifi\": {\"ssid\": \"wifi\", \"rsq\": -68, \"bssid\": \"000000000000\"}, \"hardware\": 1, \"firmware\": \"409\", \"locale\": \"Europe/Zurich\", \"timezone\": \"0.0\", \"sensor\": {\"hall_CH\": 1, \"hall_CL\": 1, \"hall_CKL\": 1, \"hall_CKR\": 1, \"hall_DH\": 1, \"hall_DKL\": 1, \"hall_DKR\": 0, \"hall_LTU\": 1, \"hall_LTD\": 1, \"hall_TY\": 1}, \"runtime\": 1024884, \"mem\": 0, \"cpu\": 0, \"ble_adv\": 0, \"serial_comm\": 0, \"ble_os_run_ms\": 1024864, \"reboot_reason\": 0, \"err\": {\"DC\": 0, \"mcu\": 0, \"rtc\": 0, \"cameraL\": 0, \"cameraE\": 0, \"taryD\": 0, \"taryL\": 0, \"taryF\": 0, \"taryO\": 0, \"ptcL\": 0, \"ptcM\": 0, \"valveL\": 0, \"valveE\": 0, \"valveN\": 0, \"cycL\": 0, \"cycM\": 0, \"repL\": 0, \"repM\": 0}, \"cameraStatus\": 1, \"ota\": 0, \"heatState\": 0, \"liftValveState\": 0, \"pumpState\": 0, \"waterPumpState\": 0, \"cwtState\": 0, \"wtState\": 1, \"addWaterState\": 0, \"flushState\": 0, \"liftResetState\": 0, \"liftLiveState\": 1, \"stgInstall\": 1, \"stgFullState\": 0, \"cwtInstall\": 1, \"wtInstall\": 1, \"heatInstall\": 0, \"disinfectTime\": 0, \"heatLeftTime\": 0, \"heatStatusTime\": 0, \"heatRealTemp\": 0, \"disinfectState\": 0, \"addWaterFrequent\": 0, \"discernPic\": [3, 4, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22], \"other\": \"PowerSRC:0,CloudUseAcceDomain:0,DnsList:\\\"NotGot\\\",Ip:\\\"192.0.2.10\\\",pos_info:0_0\"}"
+   }
+  }
+ },
+ "flush_failed": {
+  "topic": "event/flush_over/post",
+  "message": {
+   "id": "1",
+   "version": "1.0",
+   "params": {
+    "event_id": "10000000_1798288235",
+    "timestamp": 1798288235,
+    "content": "{\"mark\": 1798288235, \"upload\": 1, \"media\": 1, \"event_end\": 1798288235, \"event_start\": 1798288235, \"start_time\": 1798288235, \"start_reason\": 1, \"result\": 17, \"err\": \"tankL\"}",
+    "state": "{\"device\": {\"sw\": 1, \"drink_time\": 0, \"pet_time\": 0, \"pet_close_time\": 0}, \"wifi\": {\"ssid\": \"wifi\", \"rsq\": -43, \"bssid\": \"000000000000\"}, \"hardware\": 1, \"firmware\": \"409\", \"locale\": \"Europe/Zurich\", \"timezone\": \"0.0\", \"sensor\": {\"hall_CH\": 1, \"hall_CL\": 0, \"hall_CKL\": 1, \"hall_CKR\": 1, \"hall_DH\": 1, \"hall_DKL\": 1, \"hall_DKR\": 0, \"hall_LTU\": 1, \"hall_LTD\": 0, \"hall_TY\": 1}, \"runtime\": 305989, \"mem\": 0, \"cpu\": 0, \"ble_adv\": 0, \"serial_comm\": 0, \"ble_os_run_ms\": 305984, \"reboot_reason\": 0, \"err\": {\"DC\": 0, \"mcu\": 0, \"rtc\": 0, \"cameraL\": 0, \"cameraE\": 0, \"taryD\": 0, \"taryL\": 0, \"taryF\": 0, \"taryO\": 0, \"ptcL\": 0, \"ptcM\": 0, \"valveL\": 0, \"valveE\": 0, \"valveN\": 0, \"cycL\": 0, \"cycM\": 0, \"repL\": 0, \"repM\": 0}, \"cameraStatus\": 1, \"ota\": 0, \"heatState\": 0, \"liftValveState\": 0, \"pumpState\": 0, \"waterPumpState\": 0, \"cwtState\": 3, \"wtState\": 1, \"addWaterState\": 0, \"flushState\": 0, \"liftResetState\": 0, \"liftLiveState\": 0, \"stgInstall\": 1, \"stgFullState\": 1, \"cwtInstall\": 1, \"wtInstall\": 1, \"heatInstall\": 0, \"disinfectTime\": 0, \"heatLeftTime\": 0, \"heatStatusTime\": 0, \"heatRealTemp\": 0, \"disinfectState\": 0, \"addWaterFrequent\": 0, \"discernPic\": [3, 4, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22], \"other\": \"PowerSRC:0,CloudUseAcceDomain:0,DnsList:\\\"NotGot\\\",Ip:\\\"192.0.2.10\\\",pos_info:0_0\"}"
+   }
+  }
+ },
+ "err_tankDU": {
+  "topic": "event/error_start/post",
+  "message": {
+   "id": "1",
+   "version": "1.0",
+   "params": {
+    "event_id": "10000000_1797724769",
+    "timestamp": 1797724769,
+    "content": "{\"err\": \"tankDU\", \"msg\": \"\", \"detail\": \"\"}",
+    "state": "{\"device\": {\"sw\": 1, \"drink_time\": 0, \"pet_time\": 0, \"pet_close_time\": 0}, \"wifi\": {\"ssid\": \"wifi\", \"rsq\": -61, \"bssid\": \"000000000000\"}, \"hardware\": 1, \"firmware\": \"409\", \"locale\": \"Europe/Zurich\", \"timezone\": \"0.0\", \"sensor\": {\"hall_CH\": 1, \"hall_CL\": 0, \"hall_CKL\": 1, \"hall_CKR\": 0, \"hall_DH\": 1, \"hall_DKL\": 1, \"hall_DKR\": 1, \"hall_LTU\": 0, \"hall_LTD\": 1, \"hall_TY\": 1}, \"runtime\": 1334413, \"mem\": 0, \"cpu\": 0, \"ble_adv\": 0, \"serial_comm\": 0, \"ble_os_run_ms\": 1334387, \"reboot_reason\": 0, \"err\": {\"DC\": 0, \"mcu\": 0, \"rtc\": 0, \"cameraL\": 0, \"cameraE\": 0, \"taryD\": 0, \"taryL\": 0, \"taryF\": 0, \"taryO\": 0, \"ptcL\": 0, \"ptcM\": 0, \"valveL\": 0, \"valveE\": 0, \"valveN\": 0, \"cycL\": 0, \"cycM\": 0, \"repL\": 0, \"repM\": 0}, \"cameraStatus\": 1, \"ota\": 0, \"heatState\": 0, \"liftValveState\": 0, \"pumpState\": 0, \"waterPumpState\": 0, \"cwtState\": 2, \"wtState\": 1, \"addWaterState\": 0, \"flushState\": 0, \"liftResetState\": 0, \"liftLiveState\": 1, \"stgInstall\": 1, \"stgFullState\": 0, \"cwtInstall\": 1, \"wtInstall\": 0, \"heatInstall\": 0, \"disinfectTime\": 0, \"heatLeftTime\": 0, \"heatStatusTime\": 0, \"heatRealTemp\": 0, \"disinfectState\": 0, \"addWaterFrequent\": 0, \"discernPic\": [3, 4, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22], \"other\": \"PowerSRC:0,CloudUseAcceDomain:0,DnsList:\\\"NotGot\\\",Ip:\\\"192.0.2.10\\\",pos_info:0_0\"}"
+   }
+  }
+ },
+ "err_taryD": {
+  "topic": "event/error_start/post",
+  "message": {
+   "id": "1",
+   "version": "1.0",
+   "params": {
+    "event_id": "10000000_1797724880",
+    "timestamp": 1797724880,
+    "content": "{\"err\": \"taryD\", \"msg\": \"\", \"detail\": \"\"}",
+    "state": "{\"device\": {\"sw\": 1, \"drink_time\": 1797724866, \"pet_time\": 1797724861, \"pet_close_time\": 1797724866}, \"wifi\": {\"ssid\": \"wifi\", \"rsq\": -69, \"bssid\": \"000000000000\"}, \"hardware\": 1, \"firmware\": \"409\", \"locale\": \"Europe/Zurich\", \"timezone\": \"0.0\", \"sensor\": {\"hall_CH\": 1, \"hall_CL\": 1, \"hall_CKL\": 1, \"hall_CKR\": 1, \"hall_DH\": 1, \"hall_DKL\": 1, \"hall_DKR\": 1, \"hall_LTU\": 0, \"hall_LTD\": 1, \"hall_TY\": 1}, \"runtime\": 1334524, \"mem\": 0, \"cpu\": 0, \"ble_adv\": 0, \"serial_comm\": 0, \"ble_os_run_ms\": 1334497, \"reboot_reason\": 0, \"err\": {\"DC\": 0, \"mcu\": 0, \"rtc\": 0, \"cameraL\": 0, \"cameraE\": 0, \"taryD\": 1, \"taryL\": 0, \"taryF\": 0, \"taryO\": 0, \"ptcL\": 0, \"ptcM\": 0, \"valveL\": 0, \"valveE\": 0, \"valveN\": 0, \"cycL\": 0, \"cycM\": 0, \"repL\": 0, \"repM\": 0}, \"cameraStatus\": 1, \"ota\": 0, \"heatState\": 0, \"liftValveState\": 0, \"pumpState\": 0, \"waterPumpState\": 0, \"cwtState\": 0, \"wtState\": 1, \"addWaterState\": 0, \"flushState\": 0, \"liftResetState\": 0, \"liftLiveState\": 1, \"stgInstall\": 0, \"stgFullState\": 0, \"cwtInstall\": 1, \"wtInstall\": 0, \"heatInstall\": 0, \"disinfectTime\": 0, \"heatLeftTime\": 0, \"heatStatusTime\": 0, \"heatRealTemp\": 0, \"disinfectState\": 0, \"addWaterFrequent\": 0, \"discernPic\": [3, 4, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22], \"other\": \"PowerSRC:0,CloudUseAcceDomain:0,DnsList:\\\"NotGot\\\",Ip:\\\"192.0.2.10\\\",pos_info:0_0\"}"
+   }
+  }
+ }
+}
