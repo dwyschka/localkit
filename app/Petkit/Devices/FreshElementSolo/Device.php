@@ -18,8 +18,9 @@ use App\Models\Pet;
 use App\MQTT\GenericReply;
 use App\MQTT\OtaMessage;
 use App\MQTT\UserGet;
-use App\Petkit\BluetoothDevices\BluetoothProxyInterface;
 use App\Petkit\BluetoothDevices\Message;
+use App\Petkit\BluetoothDevices\RelayConnection;
+use App\Petkit\BluetoothDevices\ReportsBleRelayInterface;
 use App\Petkit\DeviceActions;
 use App\Petkit\DeviceDefinition;
 use App\Petkit\Devices\Concerns\HandlesFeederSchedule;
@@ -30,7 +31,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Log;
 use PhpMqtt\Client\Facades\MQTT;
 
-class Device implements DeviceDefinition, BluetoothProxyInterface
+class Device implements DeviceDefinition, ReportsBleRelayInterface
 {
     use HandlesFeederSchedule;
 
@@ -70,6 +71,14 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
 
                 $this->reply($topic, $message);
             },
+            sprintf('/sys/%s/%s/thing/event/ble_relay_over/post', $this->device->productKey(), $this->device->deviceName()) => function (DeviceModel $device, string $topic, stdClass|null $message) {
+                $content = json_decode($message?->params?->content ?? 'null', false);
+                if ($content instanceof stdClass) {
+                    RelayConnection::relayOver($content, $this);
+                }
+
+                $this->reply($topic, $message);
+            },
             sprintf('/sys/%s/%s/thing/event/feed_stop/post', $this->device->productKey(), $this->device->deviceName()) => function (DeviceModel $device, string $topic, stdClass|null $message) {
                 $device->update([
                     'working_state' => DeviceStates::IDLE->value
@@ -82,7 +91,8 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
                 $this->publishDispenseEvent($device, $message?->params?->content ?? null);
 
                 $device->update([
-                    'working_state' => DeviceStates::IDLE->value
+                    'working_state' => DeviceStates::IDLE->value,
+                    ...$this->foodStateChanges($device, $message),
                 ]);
                 $this->reply($topic, $message);
 
@@ -99,7 +109,8 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
                 ]);
 
                 $device->update([
-                    'working_state' => DeviceStates::WORKING->value
+                    'working_state' => DeviceStates::WORKING->value,
+                    ...$this->foodStateChanges($device, $message),
                 ]);
 
                 $this->reply($topic, $message);
@@ -279,6 +290,9 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
             case 'feed':
                 $this->startFeeding($this->getDevice());
                 break;
+            case 'reset_desiccant':
+                $this->resetDesiccant($this->getDevice());
+                break;
         }
     }
 
@@ -332,6 +346,32 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
             'typeCode' => $config['typeCode'] ?? 1,
             'userId' => "1"
         ];
+    }
+
+    /**
+     * feed_start/feed_over carry a `state` block with only the fields that
+     * changed since the device last reported - `food` is there when the
+     * hopper has just run empty or been refilled, and absent otherwise, so
+     * a missing `food` must not be read as 0. Without this, food_empty only
+     * cleared on the next full property/post, which can be hours after a
+     * refill. Only food_empty is cleared, never another device error.
+     */
+    private function foodStateChanges(DeviceModel $device, ?stdClass $message): array
+    {
+        $state = $message?->params?->state ?? null;
+        if (is_string($state)) {
+            $state = json_decode($state, false);
+        }
+
+        if (!isset($state->food)) {
+            return [];
+        }
+
+        if ((int) $state->food === 0) {
+            return ['error' => 'food_empty'];
+        }
+
+        return $device->error === 'food_empty' ? ['error' => null] : [];
     }
 
     private function updateDevice(?stdClass $message)

@@ -1,6 +1,9 @@
 <?php
 
+use App\Http\Controllers\CameraLiveController;
+use App\Http\Controllers\CameraPtzController;
 use App\Http\Controllers\CameraThumbnailController;
+use App\Http\Controllers\HttpsHintDismissController;
 use App\Http\Controllers\LogDownloadController;
 use App\Http\Controllers\MediaDownloadController;
 use App\Http\Controllers\MediaFileController;
@@ -13,6 +16,12 @@ use Illuminate\Support\Facades\Route;
 if (config('localkit.firmware_proxy')) {
     Route::any('repository/{path}', RepositoryController::class)->where('path', '.*');
 }
+
+// Dismiss the "you are on plain HTTP" hint for this session. A plain POST
+// rather than a Livewire call: the hint also greets the login page, which has
+// no Livewire component of its own to ask.
+Route::post('https-hint/dismiss', HttpsHintDismissController::class)
+    ->name('https-hint.dismiss');
 
 // Plain (non-Livewire) route so the file streams instead of being read fully
 // into memory and base64-encoded through the Livewire AJAX payload.
@@ -34,8 +43,21 @@ Route::get('media/file/{fileId}', MediaFileController::class)
     ->name('media.file');
 
 // Cached still-frame thumbnail (ffmpeg) for a device's camera stream.
-Route::get('camera/{device}/thumbnail/{stream?}', CameraThumbnailController::class)
+Route::get('camera/{device}/thumbnail', CameraThumbnailController::class)
+    ->middleware('auth')
     ->name('camera.thumbnail');
+
+// Live view: the device's RTSP stream remuxed to MPEG-TS for mpegts.js. Not a
+// Livewire route, so the bytes stream out instead of being buffered.
+Route::get('camera/{device}/live.ts', CameraLiveController::class)
+    ->middleware('auth')
+    ->name('camera.live');
+
+// Pan motor (devices implementing HasPtz): relays one command to the device's
+// rptz server, so neither the device nor its password is exposed to the browser.
+Route::post('camera/{device}/ptz', CameraPtzController::class)
+    ->middleware('auth')
+    ->name('camera.ptz');
 
 // Pet discern reference photo, fetched directly by the device (see
 // DevDiscernPicResource) - no auth, extensionless on purpose.

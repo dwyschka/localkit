@@ -130,7 +130,7 @@ class UI
                                 ->columns(4)
                                 ->required()
                                 ->stateCast(new IdentityStateCast())
-                                ->formatStateUsing(fn(string|array $state) => is_array($state) ? $state : explode(',', $state))
+                                ->formatStateUsing(fn(string|array|null $state) => is_array($state) ? $state : ($state === null || $state === '' ? [] : explode(',', $state)))
                                 // Kept as an array here, not joined into a comma string - Filament
                                 // validates the *dehydrated* value against the options list, and a
                                 // joined string ("1,2,3,4,5,6,7") never matches a single option key,
@@ -276,8 +276,16 @@ class UI
                     ->numeric()
                     ->label('Num Limit'),
             ]),
-
-
+            Section::make('Network')->schema([
+                TextInput::make('configuration.states.ipAddress')
+                    ->label('IP Address')
+                    // The firmware never reports its address in a state
+                    // payload, so the broker's source address is the only
+                    // automatic source (see MQTT\Localkit).
+                    ->helperText('Learned from the broker when the device connects. Set it by hand if it stays empty or wrong - the next connect with a known address wins.')
+                    ->ip()
+                    ->placeholder('192.168.1.42'),
+            ]),
         ];
     }
 

@@ -21,12 +21,20 @@ use App\Petkit\Devices\YumshareDual\Configuration as YumshareDualConfiguration;
 use App\Petkit\Devices\PurobotCrystal\Device as PurobotCrystalDevice;
 use App\Petkit\Devices\PurobotCrystal\UI as PurobotCrystalUI;
 use App\Petkit\Devices\PurobotCrystal\Configuration as PurobotCrystalConfiguration;
+use App\Petkit\Devices\PurobotMax\Device as PurobotMaxDevice;
+use App\Petkit\Devices\PurobotMax\UI as PurobotMaxUI;
+use App\Petkit\Devices\PurobotMax\Configuration as PurobotMaxConfiguration;
+use App\Petkit\Devices\PurobotUltra\Device as PurobotUltraDevice;
+use App\Petkit\Devices\PurobotUltra\UI as PurobotUltraUI;
+use App\Petkit\Devices\PurobotUltra\Configuration as PurobotUltraConfiguration;
 use App\Petkit\Devices\EversweetUltra\Device as EversweetUltraDevice;
 use App\Petkit\Devices\EversweetUltra\UI as EversweetUltraUI;
 use App\Petkit\Devices\EversweetUltra\Configuration as EversweetUltraConfiguration;
+use App\Petkit\Devices\Unknown\Device as UnknownDevice;
+use App\Petkit\Devices\Unknown\UI as UnknownUI;
+use App\Petkit\Devices\Unknown\Configuration as UnknownConfiguration;
 use App\Helpers\HomeassistantHelper;
 use App\Helpers\JsonHelper;
-use App\Homeassistant\Interfaces\Snapshot;
 use App\Jobs\SetProperty;
 use App\Petkit\DeviceDefinition;
 use App\Petkit\Interfaces\HasCamera;
@@ -47,6 +55,14 @@ class Device extends Model
         self::creating(function ($device) {
             if (empty($device->name)) {
                 $device->name = $device->serial_number;
+            }
+
+            // A device provisioned over BLE has never met PetKit's cloud, so it
+            // signs up without an id and expects to be handed one here. That id
+            // is its identity from then on: it comes back in every X-Device
+            // header, so it has to exist before the row does.
+            if (empty($device->petkit_id)) {
+                $device->petkit_id = self::allocatePetkitId();
             }
         });
 
@@ -79,15 +95,6 @@ class Device extends Model
                 MQTT::connection('homeassistant-publisher')
                     ->publish(HomeassistantHelper::deviceTopic($device), $definition->toHomeassistant(), 0, true);
             }
-            if ($definition instanceof Snapshot) {
-                $snapshotMessage = $definition->toSnapshot();
-                if (!is_null($snapshotMessage)) {
-                    if (config('app.enable.homeassistant')) {
-                        MQTT::connection('homeassistant-publisher')
-                            ->publish(HomeassistantHelper::snapshotTopic($device), $snapshotMessage, 0, true);
-                    }
-                }
-            }
 
             if (config('app.enable.homeassistant')) {
 
@@ -108,13 +115,29 @@ class Device extends Model
         });
     }
 
+    /**
+     * Hand out a device id for a device that arrived without one.
+     *
+     * One past the highest id in use, floored at a configurable base
+     * (LOCALKIT_DEVICE_ID_BASE) so the first assigned id has the same shape as
+     * the ids PetKit hands out rather than being a bare 1. Nothing reads meaning
+     * into the number - it only has to be an integer no other device holds.
+     */
+    public static function allocatePetkitId(): int
+    {
+        $base = (int) config('localkit.provisioning.device_id_base', 10000000);
+
+        return max($base, (int) self::max('petkit_id') + 1);
+    }
+
     protected $casts = [
         'configuration' => 'array',
         'debug_mode' => 'boolean',
+        'provisioning' => 'boolean',
     ];
 
     protected $fillable = [
-        'ota_state', 'ota_available', 'available_version', 'name', 'debug_mode', 'device_type', 'firmware', 'mac', 'timezone', 'locale', 'petkit_id', 'serial_number', 'bt_mac', 'ap_mac', 'chip_id', 'mqtt_subdomain', 'last_heartbeat', 'working_state', 'error', 'mqtt_connected', 'configuration', 'secret', 'link_with'
+        'ota_state', 'ota_available', 'available_version', 'name', 'debug_mode', 'provisioning', 'device_type', 'firmware', 'mac', 'timezone', 'locale', 'petkit_id', 'serial_number', 'bt_mac', 'ap_mac', 'chip_id', 'mqtt_subdomain', 'last_heartbeat', 'working_state', 'error', 'mqtt_connected', 'configuration', 'secret', 'link_with'
     ];
 
     public function histories(): HasMany
@@ -216,7 +239,13 @@ class Device extends Model
             'd4h' => new YumshareSoloDevice($this),
             'd4sh' => new YumshareDualDevice($this),
             't7' => new PurobotCrystalDevice($this),
+            't6' => new PurobotUltraDevice($this),
+            't5' => new PurobotMaxDevice($this),
             'w7h' => new EversweetUltraDevice($this),
+            // Provisioning does not get to pick what signs up: a device is
+            // matched on the type it reports, and an unrecognised one still
+            // has to be answered. See Devices/Unknown/Device.php.
+            default => new UnknownDevice($this),
         };
     }
 
@@ -230,7 +259,10 @@ class Device extends Model
             'd4h' => YumshareSoloConfiguration::fromDevice($this),
             'd4sh' => YumshareDualConfiguration::fromDevice($this),
             't7' => PurobotCrystalConfiguration::fromDevice($this),
+            't6' => PurobotUltraConfiguration::fromDevice($this),
+            't5' => PurobotMaxConfiguration::fromDevice($this),
             'w7h' => EversweetUltraConfiguration::fromDevice($this),
+            default => UnknownConfiguration::fromDevice($this),
         };
     }
 
@@ -244,8 +276,22 @@ class Device extends Model
             'd4h' => new YumshareSoloUI($this),
             'd4sh' => new YumshareDualUI($this),
             't7' => new PurobotCrystalUI($this),
+            't6' => new PurobotUltraUI($this),
+            't5' => new PurobotMaxUI($this),
             'w7h' => new EversweetUltraUI($this),
+            default => new UnknownUI($this),
         };
+    }
+
+    /**
+     * Whether Localkit has a real implementation for this device's type -
+     * false for anything that falls through to the Unknown definition, which
+     * answers the protocol but cannot control the device. The match in
+     * definition() stays the single source of truth for that.
+     */
+    public function isSupported(): bool
+    {
+        return ! $this->definition() instanceof UnknownDevice;
     }
 
     public function isNextGen(): ?bool

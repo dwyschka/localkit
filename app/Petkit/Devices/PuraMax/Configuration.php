@@ -7,54 +7,34 @@ use App\DTOs\MultiRangeDTO;
 use App\DTOs\SandFullWeightDTO;
 use App\Homeassistant\BinarySensor;
 use App\Homeassistant\Button;
-use App\Homeassistant\HASwitch;
+use App\Homeassistant\Attributes\SettingSwitch;
 use App\Homeassistant\Number;
 use App\Homeassistant\Select;
 use App\Homeassistant\Sensor;
 use App\Models\BluetoothDevice;
 use App\Models\Device;
+use App\Petkit\Devices\Concerns\DelayedCleaningOptions;
+use App\Petkit\Devices\Concerns\CleaningIntervalOptions;
+use App\Petkit\Devices\Concerns\HasIpAddress;
+use App\Petkit\Devices\Concerns\HasLitterBoxCleaning;
 use App\Petkit\Devices\Configuration\ConfigurationInterface;
 use WendellAdriel\ValidatedDTO\Casting\BooleanCast;
 use WendellAdriel\ValidatedDTO\Casting\DTOCast;
 use WendellAdriel\ValidatedDTO\Casting\IntegerCast;
 use WendellAdriel\ValidatedDTO\Casting\StringCast;
 use WendellAdriel\ValidatedDTO\Casting\ArrayCast;
+use App\Petkit\Devices\Concerns\HasDeviceStatus;
 
 class Configuration extends DeviceConfigurationDTO implements ConfigurationInterface
 {
-
-    #[Sensor(
-        technicalName: 'error',
-        name: 'Error',
-        icon: 'mdi:alert-circle',
-        valueTemplate: "{{ 'Ok' if value_json.states.error is none else value_json.states.error }}",
-        entityCategory: 'diagnostic'
-    )]
-    public ?string $error;
-
-    #[Sensor(
-        technicalName: 'device_status',
-        name: 'Device Status',
-        icon: 'mdi:information-outline',
-        valueTemplate: '{{ value_json.states.state }}',
-        entityCategory: 'diagnostic'
-    )]
-    public ?string $workingState;
+    use HasIpAddress;
+    use HasLitterBoxCleaning;
+    use HasDeviceStatus;
 
     // Internal only - not published to Home Assistant itself, but resolved
     // to a name for lastUsedByName below whenever the weight sensor
     // matches a pet on pet_out (see setLastUsedBy()).
     public ?int $lastUsedByPetId;
-
-    #[Sensor(
-        technicalName: 'last_used_by',
-        name: 'Last Used By',
-        icon: 'mdi:paw',
-        valueTemplate: '{{ value_json.states.lastUsedByName }}',
-        entityCategory: 'diagnostic'
-    )]
-    public ?string $lastUsedByName;
-
     #[Sensor(
         technicalName: 'litter_weight',
         name: 'Litter Weight',
@@ -84,29 +64,15 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     )]
     public int $litterPercent;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'share_open',
         name: 'Share Open',
-        commandTopic: 'setting/set',
         icon: 'mdi:toggle-switch',
         valueTemplate: '{{ value_json.settings.shareOpen }}',
-        commandTemplate: '{"shareOpen":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"shareOpen":{{ value }}}'
     )]
     public bool $shareOpen;
 
-    #[Sensor(
-        technicalName: 'type_code',
-        name: 'Type Code',
-        icon: 'mdi:identifier',
-        entityCategory: 'diagnostic',
-        valueTemplate: '{{ value_json.settings.typeCode }}'
-    )]
-    public int $typeCode;
 
     #[Select(
         technicalName: 'sand_type',
@@ -140,87 +106,49 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     )]
     public int $sandType;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'manual_lock',
         name: 'Child lock',
-        commandTopic: 'setting/set',
         icon: 'mdi:lock',
         valueTemplate: '{{ value_json.settings.manualLock }}',
-        commandTemplate: '{"manualLock":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"manualLock":{{ value }}}'
     )]
     public bool $manualLock;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'click_ok_enable',
         name: 'Click OK Enable',
-        commandTopic: 'setting/set',
         icon: 'mdi:toggle-switch',
         valueTemplate: '{{ value_json.settings.clickOkEnable }}',
-        commandTemplate: '{"clickOkEnable":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"clickOkEnable":{{ value }}}'
     )]
     public bool $clickOkEnable;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'display',
         name: 'Set Screen Display',
-        commandTopic: 'setting/set',
         icon: 'mdi:monitor',
         valueTemplate: '{{ value_json.settings.lightMode }}',
-        commandTemplate: '{"lightMode":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"lightMode":{{ value }}}'
     )]
     public bool $lightMode;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'auto_work',
         name: 'Auto Cleaning',
-        commandTopic: 'setting/set',
         icon: 'mdi:broom',
         valueTemplate: '{{ value_json.settings.autoWork }}',
-        commandTemplate: '{"autoWork":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"autoWork":{{ value }}}'
     )]
     public bool $autoWork;
 
-    #[Sensor(
-        technicalName: 'fixed_time_clear',
-        name: 'Scheduled Cleaning',
-        icon: 'mdi:calendar-clock',
-        entityCategory: 'diagnostic',
-        valueTemplate: '{{ value_json.settings.fixedTimeClear }}'
-    )]
-    public int $fixedTimeClear;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'downpos',
         name: 'Uninterrupted Rotation',
-        commandTopic: 'setting/set',
         icon: 'mdi:cached',
         valueTemplate: '{{ value_json.settings.downpos }}',
-        commandTemplate: '{"downpos":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"downpos":{{ value }}}'
     )]
     public bool $downpos;
     #[BinarySensor(
@@ -234,29 +162,7 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     )]
     public bool $deepRefresh;
 
-    #[Select(
-        technicalName: 'auto_interval_min',
-        name: 'Time Interval Of Each Cleaning',
-        options: ['0', '30', '60', '300', '600', '900', '1800', '3600'],
-        commandTopic: 'setting/set',
-        icon: 'mdi:timer-outline',
-        valueTemplate: '{{ value_json.settings.autoIntervalMin }}',
-        commandTemplate: '{"autoIntervalMin": {{value}}}',
-        entityCategory: 'config'
-    )]
-    public int $autoIntervalMin;
 
-    #[Select(
-        technicalName: 'still_time',
-        name: 'Delayed Cleaning',
-        options: ['0', '30', '60', '300', '600', '900', '1800', '3600'],
-        commandTopic: 'setting/set',
-        icon: 'mdi:timer-outline',
-        valueTemplate: '{{ value_json.settings.stillTime }}',
-        commandTemplate: '{"stillTime": {{value}}}',
-        entityCategory: 'config'
-    )]
-    public int $stillTime;
 
     #[Select(
         technicalName: 'unit',
@@ -276,9 +182,9 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
         ',
         commandTemplate: '
                 {% if value == "Pound" %}
-                  {"unit": 0}
-                {% else %}
                   {"unit": 1}
+                {% else %}
+                  {"unit": 0}
                 {% endif %}
         ',
         entityCategory: 'config'
@@ -335,7 +241,7 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
 {% elif value == "Chinese" %}
     {"language": "zh_CN"}
 {% elif value == "Japanese" %}
-    {"language": "js_JP"}
+    {"language": "ja_JP"}
 {% elif value == "Italiano" %}
     {"language": "it_IT"}
 {% elif value == "Portuguese" %}
@@ -352,70 +258,32 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     )]
     public string $language;
 
-    #[HASwitch(
-        technicalName: 'avoid_repeat',
-        name: 'Avoid Repeated Cleaning',
-        commandTopic: 'setting/set',
-        icon: 'mdi:repeat',
-        valueTemplate: '{{ value_json.settings.avoidRepeat }}',
-        commandTemplate: '{"avoidRepeat":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
-    )]
-    public bool $avoidRepeat;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'underweight',
         name: 'Disable auto cleaning for light weight',
-        commandTopic: 'setting/set',
         icon: 'mdi:feather',
         valueTemplate: '{{ value_json.settings.underweight }}',
-        commandTemplate: '{"underweight":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"underweight":{{ value }}}'
     )]
     public bool $underweight;
 
-    #[HASwitch(
-        technicalName: 'kitten',
-        name: 'Kitten Protection',
-        commandTopic: 'setting/set',
-        icon: 'mdi:cat',
-        valueTemplate: '{{ value_json.settings.kitten }}',
-        commandTemplate: '{"kitten":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
-    )]
-    public bool $kitten;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'sand_saving',
         name: 'Litter-saving Mode',
-        commandTopic: 'setting/set',
         icon: 'mdi:content-save',
         valueTemplate: '{{ value_json.settings.sandSaving }}',
-        commandTemplate: '{"sandSaving":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"sandSaving":{{ value }}}'
     )]
     public bool $sandSaving;
 
     #[Select(
         technicalName: 'stop_time',
         name: 'Stop Time',
-        options: ['0', '30', '60', '300', '600', '900', '1800', '3600'],
+        // Same value set as auto_interval_min; what stopTime means on the
+        // device is still unknown, so this is a value list, not a semantic.
+        options: CleaningIntervalOptions::VALUES,
         commandTopic: 'setting/set',
         icon: 'mdi:timer-outline',
         valueTemplate: '{{ value_json.settings.stopTime }}',
@@ -426,18 +294,12 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
 
     public SandFullWeightDTO $sandFullWeight;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'disturb_mode',
         name: 'Do not disturb',
-        commandTopic: 'setting/set',
         icon: 'mdi:bell',
         valueTemplate: '{{ value_json.settings.disturbMode }}',
-        commandTemplate: '{"disturbMode":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"disturbMode":{{ value }}}'
     )]
     public bool $disturbMode;
 
@@ -446,61 +308,29 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
 
 
     public array $sandSetUseConfig;
-    #[Number(
-        technicalName: 'lightest',
-        name: 'Minimum Weight',
-        commandTopic: 'setting/set',
-        icon: 'mdi:scale',
-        valueTemplate: '{{ value_json.settings.lightest }}',
-        commandTemplate: '{"lightest":{{ value }}}',
-        entityCategory: 'config',
-        min: 0,
-        max: 10000,
-        step: 1
-    )]
-    public int $lightest;
-
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'deep_clean',
         name: 'Deep Cleaning',
-        commandTopic: 'setting/set',
         icon: 'mdi:broom',
         valueTemplate: '{{ value_json.settings.deepClean }}',
-        commandTemplate: '{"deepClean":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"deepClean":{{ value }}}'
     )]
     public bool $deepClean;
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'remove_sand',
         name: 'Remove Sand',
-        commandTopic: 'setting/set',
         icon: 'mdi:broom',
         valueTemplate: '{{ value_json.settings.removeSand }}',
-        commandTemplate: '{"removeSand":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"removeSand":{{ value }}}'
     )]
     public bool $removeSand;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'bury',
         name: 'Waste Covering',
-        commandTopic: 'setting/set',
         icon: 'mdi:broom',
         valueTemplate: '{{ value_json.settings.bury }}',
-        commandTemplate: '{"bury":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"bury":{{ value }}}'
     )]
     public bool $bury;
     #[Number(
@@ -625,6 +455,7 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     protected function rules(): array
     {
         return [
+            'ipAddress' => ['nullable', 'string'],
             'error' => ['nullable', 'string'],
             'workingState' => ['nullable', 'string'],
             'lastUsedByPetId' => ['nullable', 'integer'],
@@ -670,6 +501,7 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     protected function defaults(): array
     {
         return [
+            'ipAddress' => null,
             'error' => null,
             'workingState' => 'IDLE',
             'lastUsedByPetId' => null,
@@ -729,6 +561,7 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     protected function casts(): array
     {
         return [
+            'ipAddress' => new StringCast(),
             'error' => new StringCast(),
             'workingState' => new StringCast(),
             'lastUsedByPetId' => new IntegerCast(),
@@ -781,6 +614,7 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
 
         $data['workingState'] = $device->working_state;
         $data['error'] = $device->error;
+        $data['ipAddress'] = $config['states']['ipAddress'] ?? null;
         $data['lastUsedByPetId'] = $config['states']['lastUsedByPetId'] ?? null;
         $data['lastUsedByName'] = $config['states']['lastUsedByName'] ?? null;
 
@@ -842,6 +676,7 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
             'states' => [
                 'error' => $this->error,
                 'state' => $this->workingState,
+                'ipAddress' => $this->ipAddress,
                 'lastUsedByPetId' => $this->lastUsedByPetId,
                 'lastUsedByName' => $this->lastUsedByName,
             ],
