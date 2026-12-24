@@ -2,6 +2,7 @@
 
 namespace App\Homeassistant;
 
+use App\Helpers\HomeassistantHelper;
 use App\Models\Device;
 use ReflectionClass;
 use ReflectionAttribute;
@@ -40,6 +41,14 @@ class AutoDiscoveryService
             }
         }
 
+        // Discovery configs are retained, so an entity that changed type
+        // (say sensor -> number) would otherwise linger in Home Assistant
+        // under its old topic. An empty retained payload removes it there.
+        if (method_exists($configuration, 'retiredDiscoveryEntities')) {
+            foreach ($configuration->retiredDiscoveryEntities() as [$entity, $technicalName]) {
+                $this->mqttClient->publish(HomeassistantHelper::configTopic($technicalName, $entity, $device), '', 0, true);
+            }
+        }
     }
 
 

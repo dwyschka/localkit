@@ -60,7 +60,7 @@ class UI
                     ->helperText('Grams per portion. The feeder only dispenses whole portions (amount / factor, rounded down) and reports each one as this many grams, so set it to your measured portion weight.')
                     ->numeric()
                     ->integer()
-                    ->minValue(1)
+                    ->minValue(0)
                     ->maxValue(100),
             ]),
             Section::make('Settings')->columns(1)->schema([

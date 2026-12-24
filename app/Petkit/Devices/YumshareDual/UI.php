@@ -75,12 +75,12 @@ class UI
                     ->minValue(0),
                 TextInput::make('configuration.settings.factor1')
                     ->label('Hopper 1 Calibration Factor')
-                    ->helperText('Calibration factor for the first hopper')
+                    ->helperText('Grams per portion for the first hopper. The feeder only dispenses whole portions (amount / factor, rounded down) and reports each one as this many grams, so set it to your measured portion weight.')
                     ->numeric()
                     ->minValue(0),
                 TextInput::make('configuration.settings.factor2')
                     ->label('Hopper 2 Calibration Factor')
-                    ->helperText('Calibration factor for the second hopper')
+                    ->helperText('Grams per portion for the second hopper. The feeder only dispenses whole portions (amount / factor, rounded down) and reports each one as this many grams, so set it to your measured portion weight.')
                     ->numeric()
                     ->minValue(0),
             ]),

@@ -31,12 +31,20 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
 
     use HasFeedersDesiccant;
 
-    #[Sensor(
+    // Grams per portion: the feeder dispenses floor(amount / factor) whole
+    // portions and reports each as this many grams. min 0 like the Yumshare
+    // Dual's factor1/factor2.
+    #[Number(
         technicalName: 'factor',
         name: 'Calibration Factor',
+        commandTopic: 'setting/set',
         icon: 'mdi:tune-variant',
-        entityCategory: 'diagnostic',
-        valueTemplate: '{{ value_json.settings.factor }}'
+        valueTemplate: '{{ value_json.settings.factor }}',
+        commandTemplate: '{"factor":{{ value }}}',
+        entityCategory: 'config',
+        min: 0,
+        max: 100,
+        step: 1
     )]
     public int $factor;
     // Internal only - not published to Home Assistant itself. This device
@@ -131,7 +139,7 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     {
         return [
             'ipAddress' => ['nullable', 'string'],
-            'factor' => ['integer', 'min:1', 'max:100'],
+            'factor' => ['integer', 'min:0', 'max:100'],
             'error' => ['nullable', 'string'],
             'workingState' => ['nullable', 'string'],
             'lastUsedByPetId' => ['nullable', 'integer'],
@@ -271,4 +279,15 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
         ];
     }
 
+    /**
+     * Discovery entries this device no longer publishes, cleared from Home
+     * Assistant on the next discovery (see AutoDiscoveryService::discover()).
+     * factor used to be a read-only sensor; it is a number now.
+     *
+     * @return array<int, array{0: string, 1: string}>
+     */
+    public function retiredDiscoveryEntities(): array
+    {
+        return [['sensor', 'factor']];
+    }
 }
