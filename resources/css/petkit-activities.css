@@ -1,3 +1,15 @@
+/* ==========================================================================
+   Petkit Activities & Panel Layout Stylesheet
+   ========================================================================== */
+
+:root {
+    --petkit-video-controls-min-size: 13rem;
+}
+
+/* --------------------------------------------------------------------------
+   1. Filament Admin Panel Layout Overrides
+   -------------------------------------------------------------------------- */
+
 /* Lay the per-card control buttons out as a tidy 2-per-row grid. */
 .fi-ta-content-ctn .fi-ta-actions {
     display: grid;
@@ -5,8 +17,15 @@
     gap: 0.5rem;
     width: 100%;
 }
-.fi-ta-content-ctn .fi-ta-actions > * { width: 100%; }
-.fi-ta-content-ctn .fi-ta-actions .fi-btn { width: 100%; justify-content: center; }
+
+.fi-ta-content-ctn .fi-ta-actions > * {
+    width: 100%;
+}
+
+.fi-ta-content-ctn .fi-ta-actions .fi-btn {
+    width: 100%;
+    justify-content: center;
+}
 
 /* Center the top navigation between the logo and the user menu. */
 .fi-topbar-nav-groups {
@@ -14,17 +33,382 @@
     justify-content: center;
 }
 
-/* Redundant with the top navigation right above it - keep the
-   header's action buttons (Create/Save/...), drop the heading. */
+/* Redundant with the top navigation right above it - keep the header's
+   action buttons (Create/Save/...), drop the heading. */
 .fi-header-heading {
     display: none;
 }
 
-/* The image editor modal sizes itself to the source image - a
-   tall portrait photo can push the Save/Cancel toolbar off
-   screen on a phone. Cap the window height and let it scroll
-   instead of overflowing past the viewport. */
+/* The image editor modal sizes itself to the source image - a tall portrait
+   photo can push the Save/Cancel toolbar off screen on a phone. Cap the
+   window height and let it scroll instead of overflowing past the viewport. */
 .fi-fo-file-upload-editor-window {
     max-height: 90dvh;
     overflow-y: auto;
+}
+
+/* --------------------------------------------------------------------------
+   2. Badges & Button Elements
+   -------------------------------------------------------------------------- */
+/* Activity filter toolbar. Each filter is one pill: inactive it names the
+   filter, active it shows the selected value in the primary color with its
+   own clear (x) segment - the toolbar is the only place filters are shown. */
+.petkit-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 1.25rem;
+}
+
+.petkit-filter {
+    display: inline-flex;
+    align-items: stretch;
+    max-width: 100%;
+    border-radius: 0.5rem;
+    background: #ffffff;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+    outline: 1px solid color-mix(in oklch, var(--gray-950) 10%, transparent);
+    outline-offset: -1px;
+    color: var(--gray-700);
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.25rem;
+}
+
+.dark .petkit-filter {
+    background: color-mix(in oklch, #ffffff 5%, transparent);
+    outline-color: color-mix(in oklch, #ffffff 20%, transparent);
+    color: var(--gray-200);
+}
+
+.petkit-filter.is-active {
+    background: color-mix(in oklch, var(--primary-500) 12%, transparent);
+    outline-color: color-mix(in oklch, var(--primary-500) 55%, transparent);
+    color: var(--primary-700);
+}
+
+.dark .petkit-filter.is-active {
+    background: color-mix(in oklch, var(--primary-400) 14%, transparent);
+    outline-color: color-mix(in oklch, var(--primary-400) 50%, transparent);
+    color: var(--primary-300);
+}
+
+.petkit-filter__trigger,
+.petkit-filter__clear {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-width: 0;
+    padding: 0.375rem 0.625rem;
+    border-radius: inherit;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+}
+
+.petkit-filter__trigger:hover,
+.petkit-filter__clear:hover {
+    background: color-mix(in oklch, currentColor 8%, transparent);
+}
+
+.petkit-filter__trigger:focus-visible,
+.petkit-filter__clear:focus-visible,
+.petkit-filter-reset:focus-visible {
+    outline: 2px solid var(--primary-500);
+    outline-offset: 1px;
+}
+
+.petkit-filter.is-active .petkit-filter__trigger {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+.petkit-filter__clear {
+    padding-inline: 0.4375rem;
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+    border-left: 1px solid color-mix(in oklch, currentColor 25%, transparent);
+}
+
+.petkit-filter__label {
+    overflow: hidden;
+    max-width: 16rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.petkit-filter__icon {
+    flex-shrink: 0;
+    width: 1rem;
+    height: 1rem;
+    opacity: 0.8;
+}
+
+.petkit-filter__chevron {
+    flex-shrink: 0;
+    width: 0.875rem;
+    height: 0.875rem;
+    opacity: 0.5;
+}
+
+.petkit-filter-reset {
+    padding: 0.375rem 0.25rem;
+    border-radius: 0.375rem;
+    background: none;
+    color: var(--gray-500);
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.petkit-filter-reset:hover {
+    color: var(--gray-900);
+    text-decoration: underline;
+}
+
+.dark .petkit-filter-reset:hover {
+    color: var(--gray-100);
+}
+
+/* Filter dropdown panels. */
+.petkit-filter-dropdown {
+    position: relative;
+}
+
+.petkit-filter-panel {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-width: 14rem;
+    max-height: 22rem;
+    margin-top: 0.375rem;
+    padding: 0.375rem;
+    overflow-y: auto;
+    border-radius: 0.75rem;
+    background: #ffffff;
+    box-shadow:
+        0 0 0 1px color-mix(in oklch, var(--gray-950) 8%, transparent),
+        0 10px 24px -6px rgb(0 0 0 / 0.18);
+    color: var(--gray-700);
+    font-size: 0.875rem;
+}
+
+.dark .petkit-filter-panel {
+    background: var(--gray-900);
+    box-shadow:
+        0 0 0 1px color-mix(in oklch, #ffffff 10%, transparent),
+        0 12px 28px -6px rgb(0 0 0 / 0.6);
+    color: var(--gray-200);
+}
+
+.petkit-filter-panel--wide {
+    min-width: 17rem;
+    max-height: 30rem;
+}
+
+.petkit-filter-heading {
+    padding: 0.375rem 0.5rem 0.25rem;
+    color: var(--gray-500);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.petkit-filter-divider {
+    height: 1px;
+    margin: 0.375rem 0.25rem;
+    background: color-mix(in oklch, var(--gray-950) 8%, transparent);
+}
+
+.dark .petkit-filter-divider {
+    background: color-mix(in oklch, #ffffff 8%, transparent);
+}
+
+.petkit-filter-empty {
+    padding: 0.5rem;
+    color: var(--gray-500);
+}
+
+/* Checkbox rows (devices, pets, types, media). */
+.petkit-filter-option {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0.4375rem 0.5rem;
+    border-radius: 0.5rem;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.petkit-filter-option:hover,
+.petkit-filter-preset:hover {
+    background: color-mix(in oklch, var(--gray-950) 5%, transparent);
+}
+
+.dark .petkit-filter-option:hover,
+.dark .petkit-filter-preset:hover {
+    background: color-mix(in oklch, #ffffff 6%, transparent);
+}
+
+.petkit-filter-option input[type='checkbox'] {
+    flex-shrink: 0;
+    width: 1rem;
+    height: 1rem;
+    margin: 0;
+    accent-color: var(--primary-500);
+    cursor: pointer;
+}
+
+.petkit-filter-option__icon {
+    flex-shrink: 0;
+    width: 1rem;
+    height: 1rem;
+    color: var(--gray-400);
+}
+
+.petkit-filter-option__muted {
+    color: var(--gray-500);
+    font-style: italic;
+}
+
+/* Single-choice rows (date/time presets, limits) - a check marks the current one. */
+.petkit-filter-preset {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    padding: 0.4375rem 0.5rem;
+    border-radius: 0.5rem;
+    background: none;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.petkit-filter-preset > span:first-child {
+    flex: 1;
+}
+
+.petkit-filter-preset__hint {
+    color: var(--gray-500);
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.petkit-filter-preset__check {
+    flex-shrink: 0;
+    width: 1rem;
+    height: 1rem;
+    visibility: hidden;
+}
+
+.petkit-filter-preset.is-selected {
+    color: var(--primary-600);
+    font-weight: 600;
+}
+
+.dark .petkit-filter-preset.is-selected {
+    color: var(--primary-400);
+}
+
+.petkit-filter-preset.is-selected .petkit-filter-preset__check {
+    visibility: visible;
+}
+
+/* Custom range / limit inputs. */
+.petkit-filter-range {
+    display: flex;
+    gap: 0.5rem;
+    padding: 0 0.5rem 0.375rem;
+}
+
+.petkit-filter-range > label {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+    color: var(--gray-500);
+    font-size: 0.75rem;
+}
+
+.petkit-filter-input {
+    width: 100%;
+    min-width: 0;
+    padding: 0.375rem 0.5rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: #ffffff;
+    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--gray-950) 12%, transparent);
+    color: var(--gray-900);
+    font-size: 0.8125rem;
+    color-scheme: light;
+}
+
+.dark .petkit-filter-input {
+    background: color-mix(in oklch, #ffffff 5%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in oklch, #ffffff 15%, transparent);
+    color: var(--gray-100);
+    color-scheme: dark;
+}
+
+.petkit-filter-input:focus {
+    outline: none;
+    box-shadow: inset 0 0 0 2px var(--primary-500);
+}
+
+.petkit-player-btn-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-left: 0.375rem;
+    padding: 0.125rem 0.375rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.25);
+    color: white;
+}
+
+/* --------------------------------------------------------------------------
+   3. Global Native Video Fullscreen Containment
+   -------------------------------------------------------------------------- */
+video:fullscreen {
+    width: 100vw !important;
+    height: 100vh !important;
+    max-width: 100vw !important;
+    max-height: 100vh !important;
+    aspect-ratio: auto !important;
+    object-fit: contain !important;
+    border-radius: 0 !important;
+    background: #000000 !important;
+}
+
+video:-webkit-full-screen {
+    width: 100vw !important;
+    height: 100vh !important;
+    max-width: 100vw !important;
+    max-height: 100vh !important;
+    aspect-ratio: auto !important;
+    object-fit: contain !important;
+    border-radius: 0 !important;
+    background: #000000 !important;
+}
+
+video:-moz-full-screen {
+    width: 100vw !important;
+    height: 100vh !important;
+    max-width: 100vw !important;
+    max-height: 100vh !important;
+    aspect-ratio: auto !important;
+    object-fit: contain !important;
+    border-radius: 0 !important;
+    background: #000000 !important;
 }

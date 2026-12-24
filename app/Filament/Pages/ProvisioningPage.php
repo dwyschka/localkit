@@ -23,7 +23,7 @@ class ProvisioningPage extends Page
 
     protected static ?string $slug = 'provisioning';
 
-    protected static ?int $navigationSort = 4;
+    protected static ?int $navigationSort = 5;
 
     protected static ?string $title = 'Provisioning';
 

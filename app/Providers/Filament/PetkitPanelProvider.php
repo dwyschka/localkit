@@ -29,10 +29,8 @@ class PetkitPanelProvider extends PanelProvider
         $assetFiles = [
             'css/petkit-activities.css',
             'css/petkit-timeline.css',
-            'css/petkit-pet-activities.css',
             'css/petkit-activity-detail.css',
             'css/petkit-event-counts.css',
-            'css/petkit-recent-activity.css',
             'js/petkit-activities.js',
         ];
         FilamentAsset::appVersion(hash('sha256', implode('', array_map(
@@ -47,6 +45,9 @@ class PetkitPanelProvider extends PanelProvider
             ->login()
             ->topNavigation()
             ->breadcrumbs(false)
+            ->navigationGroups([
+                'System',
+            ])
             ->colors([
                 'primary' => Color::Amber,
                 'purple' => Color::Purple,
@@ -72,10 +73,8 @@ class PetkitPanelProvider extends PanelProvider
             ->assets([
                 Css::make('petkit-activities', resource_path('css/petkit-activities.css')),
                 Css::make('petkit-timeline', resource_path('css/petkit-timeline.css'))->loadedOnRequest(),
-                Css::make('petkit-pet-activities', resource_path('css/petkit-pet-activities.css'))->loadedOnRequest(),
                 Css::make('petkit-activity-detail', resource_path('css/petkit-activity-detail.css'))->loadedOnRequest(),
                 Css::make('petkit-event-counts', resource_path('css/petkit-event-counts.css'))->loadedOnRequest(),
-                Css::make('petkit-recent-activity', resource_path('css/petkit-recent-activity.css'))->loadedOnRequest(),
                 Js::make('petkit-activities', resource_path('js/petkit-activities.js')),
             ])
             /*
