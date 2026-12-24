@@ -31,6 +31,29 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     // has no weight sensor or pet_discern topic, so nothing currently
     // resolves a real pet_id here; stays null until it does.
     public ?int $lastUsedByPetId;
+
+    #[Sensor(
+        technicalName: 'bowl_weight',
+        name: 'Bowl Weight',
+        icon: 'mdi:scale',
+        unitOfMeasurement: 'g',
+        valueTemplate: '{{ value_json.states.weight }}',
+        entityCategory: 'diagnostic'
+    )]
+    public ?int $weight;
+
+    // The D3 hopper sensor reports 2 (enough), 1 (running low) or 0 (empty).
+    // Kept as its own state so alerts can use the level itself - states.error
+    // is cleared again as soon as the hopper is refilled.
+    #[Sensor(
+        technicalName: 'food_level',
+        name: 'Food Level',
+        icon: 'mdi:food-drumstick',
+        valueTemplate: "{{ 'Empty' if value_json.states.food == 0 else ('Low' if value_json.states.food == 1 else ('Ok' if value_json.states.food == 2 else 'Unknown')) }}",
+        entityCategory: 'diagnostic'
+    )]
+    public ?int $food;
+
     #[SettingSwitch(
         technicalName: 'manual_lock',
         name: 'Child lock',
@@ -122,7 +145,7 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
         commandTemplate: '{"surplus":{{ value }}}',
         entityCategory: 'config',
         min: 0,
-        max: 100,
+        max: 500,
         step: 10
     )]
     public int $surplus;
@@ -182,6 +205,8 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
             'workingState' => ['nullable', 'string'],
             'lastUsedByPetId' => ['nullable', 'integer'],
             'lastUsedByName' => ['nullable', 'string'],
+            'weight' => ['nullable', 'integer'],
+            'food' => ['nullable', 'integer', 'min:0', 'max:2'],
             'manualLock' => ['bool'],
             'lightMode' => ['bool'],
             'lightRange' => [],
@@ -211,6 +236,8 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
             'workingState' => 'IDLE',
             'lastUsedByPetId' => null,
             'lastUsedByName' => null,
+            'weight' => null,
+            'food' => null,
             'manualLock' => false,
             'lightMode' => true,
             'soundEnable' => false,
@@ -275,6 +302,8 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
         $data['error'] = $config['states']['error'] ?? null;
         $data['lastUsedByPetId'] = $config['states']['lastUsedByPetId'] ?? null;
         $data['lastUsedByName'] = $config['states']['lastUsedByName'] ?? null;
+        $data['weight'] = $config['states']['weight'] ?? null;
+        $data['food'] = $config['states']['food'] ?? null;
 
         // Load settings
         $data['manualLock'] = $config['settings']['manualLock'] ?? null;
@@ -313,6 +342,8 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
                 'ipAddress' => $this->ipAddress,
                 'lastUsedByPetId' => $this->lastUsedByPetId,
                 'lastUsedByName' => $this->lastUsedByName,
+                'weight' => $this->weight,
+                'food' => $this->food,
             ],
             'settings' => [
                 'manualLock' => $this->manualLock,
