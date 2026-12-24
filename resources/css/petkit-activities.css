@@ -171,6 +171,198 @@
     color: var(--gray-100);
 }
 
+/* Filter dropdown panels. */
+.petkit-filter-dropdown {
+    position: relative;
+}
+
+.petkit-filter-panel {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-width: 14rem;
+    max-height: 22rem;
+    margin-top: 0.375rem;
+    padding: 0.375rem;
+    overflow-y: auto;
+    border-radius: 0.75rem;
+    background: #ffffff;
+    box-shadow:
+        0 0 0 1px color-mix(in oklch, var(--gray-950) 8%, transparent),
+        0 10px 24px -6px rgb(0 0 0 / 0.18);
+    color: var(--gray-700);
+    font-size: 0.875rem;
+}
+
+.dark .petkit-filter-panel {
+    background: var(--gray-900);
+    box-shadow:
+        0 0 0 1px color-mix(in oklch, #ffffff 10%, transparent),
+        0 12px 28px -6px rgb(0 0 0 / 0.6);
+    color: var(--gray-200);
+}
+
+.petkit-filter-panel--wide {
+    min-width: 17rem;
+    max-height: 30rem;
+}
+
+.petkit-filter-heading {
+    padding: 0.375rem 0.5rem 0.25rem;
+    color: var(--gray-500);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.petkit-filter-divider {
+    height: 1px;
+    margin: 0.375rem 0.25rem;
+    background: color-mix(in oklch, var(--gray-950) 8%, transparent);
+}
+
+.dark .petkit-filter-divider {
+    background: color-mix(in oklch, #ffffff 8%, transparent);
+}
+
+.petkit-filter-empty {
+    padding: 0.5rem;
+    color: var(--gray-500);
+}
+
+/* Checkbox rows (devices, pets, types, media). */
+.petkit-filter-option {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0.4375rem 0.5rem;
+    border-radius: 0.5rem;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.petkit-filter-option:hover,
+.petkit-filter-preset:hover {
+    background: color-mix(in oklch, var(--gray-950) 5%, transparent);
+}
+
+.dark .petkit-filter-option:hover,
+.dark .petkit-filter-preset:hover {
+    background: color-mix(in oklch, #ffffff 6%, transparent);
+}
+
+.petkit-filter-option input[type='checkbox'] {
+    flex-shrink: 0;
+    width: 1rem;
+    height: 1rem;
+    margin: 0;
+    accent-color: var(--primary-500);
+    cursor: pointer;
+}
+
+.petkit-filter-option__icon {
+    flex-shrink: 0;
+    width: 1rem;
+    height: 1rem;
+    color: var(--gray-400);
+}
+
+.petkit-filter-option__muted {
+    color: var(--gray-500);
+    font-style: italic;
+}
+
+/* Single-choice rows (date/time presets, limits) - a check marks the current one. */
+.petkit-filter-preset {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    padding: 0.4375rem 0.5rem;
+    border-radius: 0.5rem;
+    background: none;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.petkit-filter-preset > span:first-child {
+    flex: 1;
+}
+
+.petkit-filter-preset__hint {
+    color: var(--gray-500);
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.petkit-filter-preset__check {
+    flex-shrink: 0;
+    width: 1rem;
+    height: 1rem;
+    visibility: hidden;
+}
+
+.petkit-filter-preset.is-selected {
+    color: var(--primary-600);
+    font-weight: 600;
+}
+
+.dark .petkit-filter-preset.is-selected {
+    color: var(--primary-400);
+}
+
+.petkit-filter-preset.is-selected .petkit-filter-preset__check {
+    visibility: visible;
+}
+
+/* Custom range / limit inputs. */
+.petkit-filter-range {
+    display: flex;
+    gap: 0.5rem;
+    padding: 0 0.5rem 0.375rem;
+}
+
+.petkit-filter-range > label {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+    color: var(--gray-500);
+    font-size: 0.75rem;
+}
+
+.petkit-filter-input {
+    width: 100%;
+    min-width: 0;
+    padding: 0.375rem 0.5rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: #ffffff;
+    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--gray-950) 12%, transparent);
+    color: var(--gray-900);
+    font-size: 0.8125rem;
+    color-scheme: light;
+}
+
+.dark .petkit-filter-input {
+    background: color-mix(in oklch, #ffffff 5%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in oklch, #ffffff 15%, transparent);
+    color: var(--gray-100);
+    color-scheme: dark;
+}
+
+.petkit-filter-input:focus {
+    outline: none;
+    box-shadow: inset 0 0 0 2px var(--primary-500);
+}
+
 .petkit-player-btn-badge {
     display: inline-flex;
     align-items: center;

@@ -1,13 +1,31 @@
-{{-- Shared Activity Filter Toolbar across Activities and Timeline Scrubber pages --}}
+{{--
+    Shared activity filter toolbar. Styled by the .petkit-filter* rules in
+    petkit-activities.css rather than Tailwind utilities: the panel has no
+    custom Filament theme, so utilities Filament itself doesn't use are never
+    compiled and silently do nothing.
+--}}
+@php
+    $timePresets = [
+        $this::PRESET_TIME_EARLY_MORNING => [__('Early Morning'), '05:00', '08:00'],
+        $this::PRESET_TIME_MORNING => [__('Morning'), '08:00', '12:00'],
+        $this::PRESET_TIME_AFTERNOON => [__('Afternoon'), '12:00', '17:00'],
+        $this::PRESET_TIME_EVENING => [__('Evening'), '17:00', '21:00'],
+        $this::PRESET_TIME_NIGHT => [__('Night'), '21:00', '06:00'],
+    ];
+    $datePresets = [
+        $this::PRESET_TODAY => __('Today'),
+        $this::PRESET_YESTERDAY => __('Yesterday'),
+        $this::PRESET_LAST_7_DAYS => __('Last 7 days'),
+        $this::PRESET_LAST_30_DAYS => __('Last 30 days'),
+    ];
+    $hasDate = (bool) ($this->dateFrom || $this->dateTo);
+    $hasTime = (bool) ($this->timeFrom || $this->timeTo);
+@endphp
+
 <div class="petkit-filter-bar">
-    {{-- Device Multi-Select Dropdown --}}
-    <div
-        wire:key="filter-dropdown-devices"
-        x-data="{ open: false }"
-        style="position:relative;"
-        x-on:keydown.escape.stop="open = false"
-        x-on:pointerdown.outside="open = false"
-    >
+    {{-- Devices --}}
+    <div wire:key="filter-dropdown-devices" x-data="{ open: false }" class="petkit-filter-dropdown"
+         x-on:keydown.escape.stop="open = false" x-on:pointerdown.outside="open = false">
         <x-petkit-filter-trigger
             icon="heroicon-m-rectangle-stack"
             :label="count($this->deviceIds) > 0 ? $this::filterSummary($this->activeDeviceFilters(), count($this->deviceIds), __('Devices')) : __('Devices')"
@@ -15,41 +33,21 @@
             clear="clearDeviceFilter"
             :clear-title="__('Clear device filter')"
         />
-
-        <div
-            x-show="open"
-            x-cloak
-            x-transition:enter="transition ease-out duration-75 motion-reduce:transition-none"
-            x-transition:enter-start="opacity-0 -translate-y-1 scale-[0.98]"
-            x-transition:enter-end="opacity-100 translate-y-0 scale-100"
-            x-transition:leave="transition ease-in duration-50 motion-reduce:transition-none"
-            x-transition:leave-start="opacity-100 translate-y-0 scale-100"
-            x-transition:leave-end="opacity-0 -translate-y-1 scale-[0.98]"
-            class="fi-dropdown-panel origin-top-left max-h-64 overflow-y-auto rounded-lg bg-white p-2 shadow-xl ring-1 ring-gray-950/10 dark:bg-gray-900 dark:ring-white/10"
-            style="position:absolute;top:100%;left:0;margin-top:0.75rem;min-width:14rem;max-height:16rem;z-index:30;"
-        >
-            @foreach ($this->availableDevices() as $device)
-                <label style="display:flex;align-items:center;gap:0.5rem;padding:0.375rem 0.5rem;font-size:0.875rem;cursor:pointer;border-radius:0.375rem;transition:background 0.1s;" class="hover:bg-gray-100 dark:hover:bg-gray-800">
-                    <input
-                        type="checkbox"
-                        value="{{ $device->id }}"
-                        wire:model.live="deviceIds"
-                        class="fi-checkbox-input rounded border-none bg-white shadow-sm ring-1 ring-gray-950/10 transition duration-75 checked:ring-0 focus:ring-2 focus:ring-offset-0 disabled:pointer-events-none disabled:opacity-70 dark:bg-white/5 dark:ring-white/20 text-primary-600 focus:ring-primary-600 dark:text-primary-500"
-                    />
+        <div x-show="open" x-cloak x-transition.opacity.duration.75ms class="petkit-filter-panel">
+            @forelse ($this->availableDevices() as $device)
+                <label class="petkit-filter-option">
+                    <input type="checkbox" value="{{ $device->id }}" wire:model.live="deviceIds" />
                     <span>{{ $device->name ?? $device->serial_number }}</span>
                 </label>
-            @endforeach
+            @empty
+                <p class="petkit-filter-empty">{{ __('No devices yet') }}</p>
+            @endforelse
         </div>
     </div>
 
-    {{-- Pet Multi-Select Dropdown --}}
-    <div
-        wire:key="filter-dropdown-pets"
-        x-data="{ open: false }"
-        style="position:relative;"
-        x-on:keydown.escape.stop="open = false"
-        x-on:pointerdown.outside="open = false"
-    >
+    {{-- Pets --}}
+    <div wire:key="filter-dropdown-pets" x-data="{ open: false }" class="petkit-filter-dropdown"
+         x-on:keydown.escape.stop="open = false" x-on:pointerdown.outside="open = false">
         <x-petkit-filter-trigger
             icon="heroicon-m-heart"
             :label="count($this->petIds) > 0 ? $this::filterSummary($this->activePetFilters(), count($this->petIds), __('Pets')) : __('Pets')"
@@ -57,50 +55,23 @@
             clear="clearPetFilter"
             :clear-title="__('Clear pet filter')"
         />
-
-        <div
-            x-show="open"
-            x-cloak
-            x-transition:enter="transition ease-out duration-75 motion-reduce:transition-none"
-            x-transition:enter-start="opacity-0 -translate-y-1 scale-[0.98]"
-            x-transition:enter-end="opacity-100 translate-y-0 scale-100"
-            x-transition:leave="transition ease-in duration-50 motion-reduce:transition-none"
-            x-transition:leave-start="opacity-100 translate-y-0 scale-100"
-            x-transition:leave-end="opacity-0 -translate-y-1 scale-[0.98]"
-            class="fi-dropdown-panel origin-top-left max-h-64 overflow-y-auto rounded-lg bg-white p-2 shadow-xl ring-1 ring-gray-950/10 dark:bg-gray-900 dark:ring-white/10"
-            style="position:absolute;top:100%;left:0;margin-top:0.75rem;min-width:14rem;max-height:16rem;z-index:30;"
-        >
-            <label style="display:flex;align-items:center;gap:0.5rem;padding:0.375rem 0.5rem;font-size:0.875rem;cursor:pointer;border-radius:0.375rem;transition:background 0.1s;" class="hover:bg-gray-100 dark:hover:bg-gray-800">
-                <input
-                    type="checkbox"
-                    value="{{ $this::UNKNOWN_PET }}"
-                    wire:model.live="petIds"
-                    class="fi-checkbox-input rounded border-none bg-white shadow-sm ring-1 ring-gray-950/10 transition duration-75 checked:ring-0 focus:ring-2 focus:ring-offset-0 disabled:pointer-events-none disabled:opacity-70 dark:bg-white/5 dark:ring-white/20 text-primary-600 focus:ring-primary-600 dark:text-primary-500"
-                />
-                <span>{{ __('Unknown') }}</span>
-            </label>
+        <div x-show="open" x-cloak x-transition.opacity.duration.75ms class="petkit-filter-panel">
             @foreach ($this->availablePets() as $pet)
-                <label style="display:flex;align-items:center;gap:0.5rem;padding:0.375rem 0.5rem;font-size:0.875rem;cursor:pointer;border-radius:0.375rem;transition:background 0.1s;" class="hover:bg-gray-100 dark:hover:bg-gray-800">
-                    <input
-                        type="checkbox"
-                        value="{{ $pet->id }}"
-                        wire:model.live="petIds"
-                        class="fi-checkbox-input rounded border-none bg-white shadow-sm ring-1 ring-gray-950/10 transition duration-75 checked:ring-0 focus:ring-2 focus:ring-offset-0 disabled:pointer-events-none disabled:opacity-70 dark:bg-white/5 dark:ring-white/20 text-primary-600 focus:ring-primary-600 dark:text-primary-500"
-                    />
+                <label class="petkit-filter-option">
+                    <input type="checkbox" value="{{ $pet->id }}" wire:model.live="petIds" />
                     <span>{{ $pet->name }}</span>
                 </label>
             @endforeach
+            <label class="petkit-filter-option">
+                <input type="checkbox" value="{{ $this::UNKNOWN_PET }}" wire:model.live="petIds" />
+                <span class="petkit-filter-option__muted">{{ __('Unknown') }}</span>
+            </label>
         </div>
     </div>
 
-    {{-- Type Multi-Select Dropdown --}}
-    <div
-        wire:key="filter-dropdown-types"
-        x-data="{ open: false }"
-        style="position:relative;"
-        x-on:keydown.escape.stop="open = false"
-        x-on:pointerdown.outside="open = false"
-    >
+    {{-- Event types --}}
+    <div wire:key="filter-dropdown-types" x-data="{ open: false }" class="petkit-filter-dropdown"
+         x-on:keydown.escape.stop="open = false" x-on:pointerdown.outside="open = false">
         <x-petkit-filter-trigger
             icon="heroicon-m-tag"
             :label="count($this->types) > 0 ? $this::filterSummary($this->activeTypeFilters(), count($this->types), __('Types')) : __('Types')"
@@ -108,46 +79,25 @@
             clear="clearTypeFilter"
             :clear-title="__('Clear type filter')"
         />
-
-        <div
-            x-show="open"
-            x-cloak
-            x-transition:enter="transition ease-out duration-75 motion-reduce:transition-none"
-            x-transition:enter-start="opacity-0 -translate-y-1 scale-[0.98]"
-            x-transition:enter-end="opacity-100 translate-y-0 scale-100"
-            x-transition:leave="transition ease-in duration-50 motion-reduce:transition-none"
-            x-transition:leave-start="opacity-100 translate-y-0 scale-100"
-            x-transition:leave-end="opacity-0 -translate-y-1 scale-[0.98]"
-            class="fi-dropdown-panel origin-top-left max-h-64 overflow-y-auto rounded-lg bg-white p-2 shadow-xl ring-1 ring-gray-950/10 dark:bg-gray-900 dark:ring-white/10"
-            style="position:absolute;top:100%;left:0;margin-top:0.75rem;min-width:14rem;max-height:16rem;z-index:30;"
-        >
-            @foreach ($this->availableTypes() as $key => $label)
-                @php
-                    $typeMeta = \App\Filament\Resources\DeviceResource\Pages\PetkitActivities::typeMeta($key);
-                    $typeIcon = $typeMeta['icon'];
-                @endphp
-                <label style="display:flex;align-items:center;gap:0.5rem;padding:0.375rem 0.5rem;font-size:0.875rem;cursor:pointer;border-radius:0.375rem;transition:background 0.1s;" class="hover:bg-gray-100 dark:hover:bg-gray-800">
-                    <input
-                        type="checkbox"
-                        value="{{ $key }}"
-                        wire:model.live="types"
-                        class="fi-checkbox-input rounded border-none bg-white shadow-sm ring-1 ring-gray-950/10 transition duration-75 checked:ring-0 focus:ring-2 focus:ring-offset-0 disabled:pointer-events-none disabled:opacity-70 dark:bg-white/5 dark:ring-white/20 text-primary-600 focus:ring-primary-600 dark:text-primary-500"
+        <div x-show="open" x-cloak x-transition.opacity.duration.75ms class="petkit-filter-panel">
+            @forelse ($this->availableTypes() as $key => $label)
+                <label class="petkit-filter-option">
+                    <input type="checkbox" value="{{ $key }}" wire:model.live="types" />
+                    <x-filament::icon
+                        :icon="\App\Filament\Resources\DeviceResource\Pages\PetkitActivities::typeMeta($key)['icon']"
+                        class="petkit-filter-option__icon"
                     />
-                    <x-filament::icon :icon="$typeIcon" style="width:1rem;height:1rem;color:var(--gray-400);" />
-                    <span class="text-gray-900 dark:text-gray-100">{{ $label }}</span>
+                    <span>{{ $label }}</span>
                 </label>
-            @endforeach
+            @empty
+                <p class="petkit-filter-empty">{{ __('No activities yet') }}</p>
+            @endforelse
         </div>
     </div>
 
-    {{-- Media Type Multi-Select Dropdown --}}
-    <div
-        wire:key="filter-dropdown-media"
-        x-data="{ open: false }"
-        style="position:relative;"
-        x-on:keydown.escape.stop="open = false"
-        x-on:pointerdown.outside="open = false"
-    >
+    {{-- Media --}}
+    <div wire:key="filter-dropdown-media" x-data="{ open: false }" class="petkit-filter-dropdown"
+         x-on:keydown.escape.stop="open = false" x-on:pointerdown.outside="open = false">
         <x-petkit-filter-trigger
             icon="heroicon-m-photo"
             :label="count($this->mediaTypes) > 0 ? $this::filterSummary($this->activeMediaFilters(), count($this->mediaTypes), __('Media')) : __('Media')"
@@ -155,310 +105,102 @@
             clear="clearMediaFilter"
             :clear-title="__('Clear media filter')"
         />
-
-        <div
-            x-show="open"
-            x-cloak
-            x-transition:enter="transition ease-out duration-75 motion-reduce:transition-none"
-            x-transition:enter-start="opacity-0 -translate-y-1 scale-[0.98]"
-            x-transition:enter-end="opacity-100 translate-y-0 scale-100"
-            x-transition:leave="transition ease-in duration-50 motion-reduce:transition-none"
-            x-transition:leave-start="opacity-100 translate-y-0 scale-100"
-            x-transition:leave-end="opacity-0 -translate-y-1 scale-[0.98]"
-            class="fi-dropdown-panel origin-top-left max-h-64 overflow-y-auto rounded-lg bg-white p-2 shadow-xl ring-1 ring-gray-950/10 dark:bg-gray-900 dark:ring-white/10"
-            style="position:absolute;top:100%;left:0;margin-top:0.75rem;min-width:14rem;max-height:16rem;z-index:30;"
-        >
+        <div x-show="open" x-cloak x-transition.opacity.duration.75ms class="petkit-filter-panel">
             @foreach ($this->availableMediaTypes() as $key => $label)
-                <label style="display:flex;align-items:center;gap:0.5rem;padding:0.375rem 0.5rem;font-size:0.875rem;cursor:pointer;border-radius:0.375rem;transition:background 0.1s;" class="hover:bg-gray-100 dark:hover:bg-gray-800">
-                    <input
-                        type="checkbox"
-                        value="{{ $key }}"
-                        wire:model.live="mediaTypes"
-                        class="fi-checkbox-input rounded border-none bg-white shadow-sm ring-1 ring-gray-950/10 transition duration-75 checked:ring-0 focus:ring-2 focus:ring-offset-0 disabled:pointer-events-none disabled:opacity-70 dark:bg-white/5 dark:ring-white/20 text-primary-600 focus:ring-primary-600 dark:text-primary-500"
-                    />
+                <label class="petkit-filter-option">
+                    <input type="checkbox" value="{{ $key }}" wire:model.live="mediaTypes" />
                     <span>{{ $label }}</span>
                 </label>
             @endforeach
         </div>
     </div>
 
-    {{-- Date Filter Dropdown (Presets & Custom Range) --}}
-    <div
-        wire:key="filter-dropdown-date"
-        x-data="{ open: false }"
-        style="position:relative;"
-        x-on:keydown.escape.stop="open = false"
-        x-on:pointerdown.outside="open = false"
-    >
+    {{-- Date --}}
+    <div wire:key="filter-dropdown-date" x-data="{ open: false }" class="petkit-filter-dropdown"
+         x-on:keydown.escape.stop="open = false" x-on:pointerdown.outside="open = false">
         <x-petkit-filter-trigger
             icon="heroicon-m-calendar"
             :label="$this->activeDateFilterLabel() ?? __('Date')"
-            :active="(bool) ($this->dateFrom || $this->dateTo)"
+            :active="$hasDate"
             clear="removeDateFilter"
             :clear-title="__('Clear date filter')"
         />
+        <div x-show="open" x-cloak x-transition.opacity.duration.75ms class="petkit-filter-panel petkit-filter-panel--wide">
+            <div class="petkit-filter-heading">{{ __('Date') }}</div>
+            <button type="button" wire:click="removeDateFilter" x-on:click="open = false"
+                    @class(['petkit-filter-preset', 'is-selected' => ! $hasDate])>
+                <span>{{ __('Any date') }}</span>
+                <x-filament::icon icon="heroicon-m-check" class="petkit-filter-preset__check" />
+            </button>
+            @foreach ($datePresets as $presetKey => $presetLabel)
+                <button type="button" wire:click="setDatePreset('{{ $presetKey }}')" x-on:click="open = false"
+                        @class(['petkit-filter-preset', 'is-selected' => $this->isDatePresetActive($presetKey)])>
+                    <span>{{ $presetLabel }}</span>
+                    <x-filament::icon icon="heroicon-m-check" class="petkit-filter-preset__check" />
+                </button>
+            @endforeach
 
-        <div
-            x-show="open"
-            x-cloak
-            x-transition:enter="transition ease-out duration-75 motion-reduce:transition-none"
-            x-transition:enter-start="opacity-0 -translate-y-1 scale-[0.98]"
-            x-transition:enter-end="opacity-100 translate-y-0 scale-100"
-            x-transition:leave="transition ease-in duration-50 motion-reduce:transition-none"
-            x-transition:leave-start="opacity-100 translate-y-0 scale-100"
-            x-transition:leave-end="opacity-0 -translate-y-1 scale-[0.98]"
-            class="fi-dropdown-panel origin-top-left max-h-[30rem] overflow-y-auto rounded-lg bg-white p-3 shadow-xl ring-1 ring-gray-950/10 dark:bg-gray-900 dark:ring-white/10"
-            style="position:absolute;top:100%;left:0;margin-top:0.75rem;min-width:20rem;max-height:30rem;z-index:30;"
-        >
-            {{-- Quick Presets --}}
-            <div style="margin-bottom:0.75rem;padding-bottom:0.75rem;border-bottom:1px solid var(--gray-200);" class="dark:border-gray-800">
-                <div style="font-size:0.75rem;font-weight:600;color:var(--gray-400);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:0.375rem;">
-                    {{ __('Quick Presets') }}
-                </div>
-                <div style="display:flex;flex-direction:column;gap:0.375rem;">
-                    <button
-                        type="button"
-                        wire:click="removeDateFilter"
-                        x-on:click="open = false"
-                        style="display:flex;align-items:center;width:100%;text-align:left;padding:0.375rem 0.625rem;font-size:0.8125rem;font-weight:500;border-radius:0.375rem;cursor:pointer;"
-                        class="border {{ (! $this->dateFrom && ! $this->dateTo) ? 'bg-primary-500 text-white border-primary-500' : 'border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700' }}"
-                    >
-                        {{ __('All Dates (Any Date)') }}
-                    </button>
-                    <button
-                        type="button"
-                        wire:click="setDatePreset('{{ $this::PRESET_TODAY }}')"
-                        style="display:flex;align-items:center;width:100%;text-align:left;padding:0.375rem 0.625rem;font-size:0.8125rem;font-weight:500;border-radius:0.375rem;cursor:pointer;"
-                        class="border {{ $this->isDatePresetActive($this::PRESET_TODAY) ? 'bg-primary-500 text-white border-primary-500' : 'border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700' }}"
-                    >
-                        {{ __('Today') }}
-                    </button>
-                    <button
-                        type="button"
-                        wire:click="setDatePreset('{{ $this::PRESET_YESTERDAY }}')"
-                        style="display:flex;align-items:center;width:100%;text-align:left;padding:0.375rem 0.625rem;font-size:0.8125rem;font-weight:500;border-radius:0.375rem;cursor:pointer;"
-                        class="border {{ $this->isDatePresetActive($this::PRESET_YESTERDAY) ? 'bg-primary-500 text-white border-primary-500' : 'border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700' }}"
-                    >
-                        {{ __('Yesterday') }}
-                    </button>
-                    <button
-                        type="button"
-                        wire:click="setDatePreset('{{ $this::PRESET_LAST_7_DAYS }}')"
-                        style="display:flex;align-items:center;width:100%;text-align:left;padding:0.375rem 0.625rem;font-size:0.8125rem;font-weight:500;border-radius:0.375rem;cursor:pointer;"
-                        class="border {{ $this->isDatePresetActive($this::PRESET_LAST_7_DAYS) ? 'bg-primary-500 text-white border-primary-500' : 'border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700' }}"
-                    >
-                        {{ __('Last 7 Days') }}
-                    </button>
-                    <button
-                        type="button"
-                        wire:click="setDatePreset('{{ $this::PRESET_LAST_30_DAYS }}')"
-                        style="display:flex;align-items:center;width:100%;text-align:left;padding:0.375rem 0.625rem;font-size:0.8125rem;font-weight:500;border-radius:0.375rem;cursor:pointer;"
-                        class="border {{ $this->isDatePresetActive($this::PRESET_LAST_30_DAYS) ? 'bg-primary-500 text-white border-primary-500' : 'border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700' }}"
-                    >
-                        {{ __('Last 30 Days') }}
-                    </button>
-                </div>
-            </div>
-
-            {{-- Custom Date Range --}}
-            <div>
-                <div style="font-size:0.75rem;font-weight:600;color:var(--gray-400);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:0.5rem;">
-                    {{ __('Custom Range') }}
-                </div>
-                <div style="display:flex;gap:0.5rem;align-items:center;">
-                    <div style="flex:1;">
-                        <label style="font-size:0.75rem;color:var(--gray-500);display:block;margin-bottom:0.125rem;">{{ __('From') }}</label>
-                        <input
-                            type="date"
-                            value="{{ $this->customDateFrom }}"
-                            wire:change="setCustomDateFrom($event.target.value)"
-                            class="fi-input block w-full rounded-lg border-none bg-white py-1.5 px-2 text-xs text-gray-950 shadow-sm ring-1 ring-gray-950/10 focus:ring-2 focus:ring-primary-600 dark:bg-white/5 dark:text-white dark:ring-white/20"
-                        />
-                    </div>
-                    <div style="flex:1;">
-                        <label style="font-size:0.75rem;color:var(--gray-500);display:block;margin-bottom:0.125rem;">{{ __('To') }}</label>
-                        <input
-                            type="date"
-                            value="{{ $this->customDateTo }}"
-                            wire:change="setCustomDateTo($event.target.value)"
-                            class="fi-input block w-full rounded-lg border-none bg-white py-1.5 px-2 text-xs text-gray-950 shadow-sm ring-1 ring-gray-950/10 focus:ring-2 focus:ring-primary-600 dark:bg-white/5 dark:text-white dark:ring-white/20"
-                        />
-                    </div>
-                </div>
-                @if ($this->dateFrom || $this->dateTo)
-                    <div style="margin-top:0.5rem;padding-top:0.5rem;border-top:1px solid var(--gray-200);display:flex;gap:0.375rem;align-items:center;justify-content:flex-end;" class="dark:border-gray-800">
-                        <button
-                            type="button"
-                            wire:click="removeDateFilter"
-                            x-on:click="open = false"
-                            style="padding:0.375rem 0.5rem;font-size:0.75rem;font-weight:500;border-radius:0.375rem;border:1px solid var(--gray-300);background:var(--gray-100);cursor:pointer;white-space:nowrap;"
-                            class="dark:border-gray-700 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700"
-                            title="{{ __('Clear date range') }}"
-                        >
-                            {{ __('Clear Date') }}
-                        </button>
-                        @if ($this->timeFrom || $this->timeTo)
-                            <button
-                                type="button"
-                                wire:click="removeDateTimeFilter"
-                                x-on:click="open = false"
-                                style="padding:0.375rem 0.5rem;font-size:0.75rem;font-weight:500;border-radius:0.375rem;border:1px solid var(--gray-300);background:var(--gray-100);cursor:pointer;white-space:nowrap;"
-                                class="dark:border-gray-700 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700"
-                                title="{{ __('Clear both date and time filters') }}"
-                            >
-                                {{ __('Clear Date & Time') }}
-                            </button>
-                        @endif
-                    </div>
-                @endif
+            <div class="petkit-filter-divider"></div>
+            <div class="petkit-filter-heading">{{ __('Custom range') }}</div>
+            <div class="petkit-filter-range">
+                <label>
+                    <span>{{ __('From') }}</span>
+                    <input type="date" class="petkit-filter-input" value="{{ $this->customDateFrom }}"
+                           wire:change="setCustomDateFrom($event.target.value)" />
+                </label>
+                <label>
+                    <span>{{ __('To') }}</span>
+                    <input type="date" class="petkit-filter-input" value="{{ $this->customDateTo }}"
+                           wire:change="setCustomDateTo($event.target.value)" />
+                </label>
             </div>
         </div>
     </div>
 
-    {{-- Time-of-Day Filter Dropdown --}}
-    <div
-        wire:key="filter-dropdown-time"
-        x-data="{ open: false }"
-        style="position:relative;"
-        x-on:keydown.escape.stop="open = false"
-        x-on:pointerdown.outside="open = false"
-    >
+    {{-- Time of day --}}
+    <div wire:key="filter-dropdown-time" x-data="{ open: false }" class="petkit-filter-dropdown"
+         x-on:keydown.escape.stop="open = false" x-on:pointerdown.outside="open = false">
         <x-petkit-filter-trigger
             icon="heroicon-m-clock"
             :label="$this->activeTimeFilterLabel() ?? __('Time')"
-            :active="(bool) ($this->timeFrom || $this->timeTo)"
+            :active="$hasTime"
             clear="removeTimeFilter"
             :clear-title="__('Clear time filter')"
         />
+        <div x-show="open" x-cloak x-transition.opacity.duration.75ms class="petkit-filter-panel petkit-filter-panel--wide">
+            <div class="petkit-filter-heading">{{ __('Time of day') }}</div>
+            <button type="button" wire:click="removeTimeFilter" x-on:click="open = false"
+                    @class(['petkit-filter-preset', 'is-selected' => ! $hasTime])>
+                <span>{{ __('Any time') }}</span>
+                <x-filament::icon icon="heroicon-m-check" class="petkit-filter-preset__check" />
+            </button>
+            @foreach ($timePresets as $presetKey => [$presetLabel, $from, $to])
+                <button type="button" wire:click="setTimePreset('{{ $presetKey }}')" x-on:click="open = false"
+                        @class(['petkit-filter-preset', 'is-selected' => $this->isTimePresetActive($presetKey)])>
+                    <span>{{ $presetLabel }}</span>
+                    <span class="petkit-filter-preset__hint">{{ $from }} – {{ $to }}</span>
+                    <x-filament::icon icon="heroicon-m-check" class="petkit-filter-preset__check" />
+                </button>
+            @endforeach
 
-        <div
-            x-show="open"
-            x-cloak
-            x-transition:enter="transition ease-out duration-75 motion-reduce:transition-none"
-            x-transition:enter-start="opacity-0 -translate-y-1 scale-[0.98]"
-            x-transition:enter-end="opacity-100 translate-y-0 scale-100"
-            x-transition:leave="transition ease-in duration-50 motion-reduce:transition-none"
-            x-transition:leave-start="opacity-100 translate-y-0 scale-100"
-            x-transition:leave-end="opacity-0 -translate-y-1 scale-[0.98]"
-            class="fi-dropdown-panel origin-top-left max-h-[30rem] overflow-y-auto rounded-lg bg-white p-3 shadow-xl ring-1 ring-gray-950/10 dark:bg-gray-900 dark:ring-white/10"
-            style="position:absolute;top:100%;left:0;margin-top:0.75rem;min-width:18rem;max-height:30rem;z-index:30;"
-        >
-            {{-- Time of Day Presets --}}
-            <div style="margin-bottom:0.75rem;padding-bottom:0.75rem;border-bottom:1px solid var(--gray-200);" class="dark:border-gray-800">
-                <div style="font-size:0.75rem;font-weight:600;color:var(--gray-400);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:0.375rem;">
-                    {{ __('Time of Day') }}
-                </div>
-                <div style="display:flex;flex-direction:column;gap:0.375rem;">
-                    <button
-                        type="button"
-                        wire:click="removeTimeFilter"
-                        x-on:click="open = false"
-                        style="display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;padding:0.375rem 0.625rem;font-size:0.8125rem;font-weight:500;border-radius:0.375rem;cursor:pointer;"
-                        class="border {{ (! $this->timeFrom && ! $this->timeTo) ? 'bg-primary-500 text-white border-primary-500' : 'border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700' }}"
-                    >
-                        <span>{{ __('All Day (Any Time)') }}</span>
-                        <span style="font-size:0.75rem;opacity:0.85;font-family:ui-monospace, monospace;">00:00 – 23:59</span>
-                    </button>
-                    @php
-                        $timePresets = [
-                            $this::PRESET_TIME_EARLY_MORNING => ['title' => __('Early Morning'), 'from' => '05:00', 'to' => '08:00'],
-                            $this::PRESET_TIME_MORNING => ['title' => __('Morning'), 'from' => '08:00', 'to' => '12:00'],
-                            $this::PRESET_TIME_AFTERNOON => ['title' => __('Afternoon'), 'from' => '12:00', 'to' => '17:00'],
-                            $this::PRESET_TIME_EVENING => ['title' => __('Evening'), 'from' => '17:00', 'to' => '21:00'],
-                            $this::PRESET_TIME_NIGHT => ['title' => __('Night'), 'from' => '21:00', 'to' => '06:00'],
-                        ];
-                    @endphp
-                    @foreach ($timePresets as $presetKey => $presetData)
-                        @php
-                            $presetTitle = $presetData['title'];
-                            $fromTime = $presetData['from'];
-                            $toTime = $presetData['to'];
-                        @endphp
-                        <button
-                            type="button"
-                            wire:click="setTimePreset('{{ $presetKey }}')"
-                            style="display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;padding:0.375rem 0.625rem;font-size:0.8125rem;font-weight:500;border-radius:0.375rem;cursor:pointer;"
-                            class="border {{ $this->isTimePresetActive($presetKey) ? 'bg-primary-500 text-white border-primary-500' : 'border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700' }}"
-                        >
-                            <span>{{ $presetTitle }}</span>
-                            <span
-                                style="font-size:0.75rem;opacity:0.85;font-family:ui-monospace, monospace;"
-                                x-data="{ from: '{{ $fromTime }}', to: '{{ $toTime }}' }"
-                                x-text="(() => {
-                                    const fmt = (t) => {
-                                        const [h, m] = t.split(':').map(Number);
-                                        const d = new Date(); d.setHours(h, m, 0, 0);
-                                        return d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-                                    };
-                                    return fmt(from) + ' – ' + fmt(to);
-                                })()"
-                            >{{ $fromTime }} – {{ $toTime }}</span>
-                        </button>
-                    @endforeach
-                </div>
-            </div>
-
-            {{-- Custom Time Range --}}
-            <div>
-                <div style="font-size:0.75rem;font-weight:600;color:var(--gray-400);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:0.5rem;">
-                    {{ __('Custom Time Window') }}
-                </div>
-                <div style="display:flex;gap:0.5rem;align-items:center;">
-                    <div style="flex:1;">
-                        <label style="font-size:0.75rem;color:var(--gray-500);display:block;margin-bottom:0.125rem;">{{ __('From') }}</label>
-                        <input
-                            type="time"
-                            wire:model.live="timeFrom"
-                            class="fi-input block w-full rounded-lg border-none bg-white py-1.5 px-2.5 text-xs text-gray-950 shadow-sm ring-1 ring-gray-950/10 focus:ring-2 focus:ring-primary-600 dark:bg-white/5 dark:text-white dark:ring-white/20"
-                        />
-                    </div>
-                    <div style="flex:1;">
-                        <label style="font-size:0.75rem;color:var(--gray-500);display:block;margin-bottom:0.125rem;">{{ __('To') }}</label>
-                        <input
-                            type="time"
-                            wire:model.live="timeTo"
-                            class="fi-input block w-full rounded-lg border-none bg-white py-1.5 px-2.5 text-xs text-gray-950 shadow-sm ring-1 ring-gray-950/10 focus:ring-2 focus:ring-primary-600 dark:bg-white/5 dark:text-white dark:ring-white/20"
-                        />
-                    </div>
-                </div>
-                @if ($this->timeFrom || $this->timeTo)
-                    <div style="margin-top:0.5rem;padding-top:0.5rem;border-top:1px solid var(--gray-200);display:flex;gap:0.375rem;align-items:center;justify-content:flex-end;" class="dark:border-gray-800">
-                        <button
-                            type="button"
-                            wire:click="removeTimeFilter"
-                            x-on:click="open = false"
-                            style="padding:0.375rem 0.5rem;font-size:0.75rem;font-weight:500;border-radius:0.375rem;border:1px solid var(--gray-300);background:var(--gray-100);cursor:pointer;white-space:nowrap;"
-                            class="dark:border-gray-700 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700"
-                            title="{{ __('Clear time window') }}"
-                        >
-                            {{ __('Clear Time') }}
-                        </button>
-                        @if ($this->dateFrom || $this->dateTo)
-                            <button
-                                type="button"
-                                wire:click="removeDateTimeFilter"
-                                x-on:click="open = false"
-                                style="padding:0.375rem 0.5rem;font-size:0.75rem;font-weight:500;border-radius:0.375rem;border:1px solid var(--gray-300);background:var(--gray-100);cursor:pointer;white-space:nowrap;"
-                                class="dark:border-gray-700 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700"
-                                title="{{ __('Clear both date and time filters') }}"
-                            >
-                                {{ __('Clear Date & Time') }}
-                            </button>
-                        @endif
-                    </div>
-                @endif
+            <div class="petkit-filter-divider"></div>
+            <div class="petkit-filter-heading">{{ __('Custom window') }}</div>
+            <div class="petkit-filter-range">
+                <label>
+                    <span>{{ __('From') }}</span>
+                    <input type="time" class="petkit-filter-input" wire:model.live="timeFrom" />
+                </label>
+                <label>
+                    <span>{{ __('To') }}</span>
+                    <input type="time" class="petkit-filter-input" wire:model.live="timeTo" />
+                </label>
             </div>
         </div>
     </div>
 
-    {{-- Max Events Capping Dropdown --}}
-    <div
-        wire:key="filter-dropdown-max"
-        x-data="{ open: false }"
-        style="position:relative;"
-        x-on:keydown.escape.stop="open = false"
-        x-on:pointerdown.outside="open = false"
-    >
+    {{-- Max events --}}
+    <div wire:key="filter-dropdown-max" x-data="{ open: false }" class="petkit-filter-dropdown"
+         x-on:keydown.escape.stop="open = false" x-on:pointerdown.outside="open = false">
         <x-petkit-filter-trigger
             icon="heroicon-m-numbered-list"
             :label="__('Max Events: ') . ($this->maxResults > 0 ? $this->maxResults : '∞')"
@@ -466,75 +208,29 @@
             clear="removeMaxResultsFilter"
             :clear-title="__('Reset max events limit to default (:count)', ['count' => $this::DEFAULT_MAX_RESULTS])"
         />
-
-        <div
-            x-show="open"
-            x-cloak
-            x-transition:enter="transition ease-out duration-75 motion-reduce:transition-none"
-            x-transition:enter-start="opacity-0 -translate-y-1 scale-[0.98]"
-            x-transition:enter-end="opacity-100 translate-y-0 scale-100"
-            x-transition:leave="transition ease-in duration-50 motion-reduce:transition-none"
-            x-transition:leave-start="opacity-100 translate-y-0 scale-100"
-            x-transition:leave-end="opacity-0 -translate-y-1 scale-[0.98]"
-            class="fi-dropdown-panel origin-top-left max-h-80 overflow-y-auto rounded-lg bg-white p-3 shadow-xl ring-1 ring-gray-950/10 dark:bg-gray-900 dark:ring-white/10"
-            style="position:absolute;top:100%;left:0;margin-top:0.75rem;min-width:14rem;max-height:18rem;z-index:30;"
-        >
-            <div style="font-size:0.75rem;font-weight:600;color:var(--gray-400);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:0.5rem;">
-                {{ __('Limit Total Events') }}
-            </div>
-            <div style="display:flex;flex-direction:column;gap:0.375rem;">
-                <button
-                    type="button"
-                    wire:click="setMaxResults(0)"
-                    x-on:click="open = false"
-                    style="display:flex;align-items:center;width:100%;text-align:left;padding:0.375rem 0.625rem;font-size:0.8125rem;font-weight:500;border-radius:0.375rem;cursor:pointer;"
-                    class="border {{ empty($this->maxResults) ? 'bg-primary-500 text-white border-primary-500' : 'border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700' }}"
-                >
-                    {{ __('∞ (All Events)') }}
+        <div x-show="open" x-cloak x-transition.opacity.duration.75ms class="petkit-filter-panel petkit-filter-panel--wide">
+            <div class="petkit-filter-heading">{{ __('Limit total events') }}</div>
+            @foreach ($this::MAX_RESULTS_OPTIONS as $limitOption)
+                <button type="button" wire:click="setMaxResults({{ $limitOption }})" x-on:click="open = false"
+                        @class(['petkit-filter-preset', 'is-selected' => $this->maxResults === $limitOption])>
+                    <span>{{ __(':count events', ['count' => $limitOption]) }}</span>
+                    <x-filament::icon icon="heroicon-m-check" class="petkit-filter-preset__check" />
                 </button>
-                @foreach ($this::MAX_RESULTS_OPTIONS as $limitOption)
-                    <button
-                        type="button"
-                        wire:click="setMaxResults({{ $limitOption }})"
-                        x-on:click="open = false"
-                        style="display:flex;align-items:center;width:100%;text-align:left;padding:0.375rem 0.625rem;font-size:0.8125rem;font-weight:500;border-radius:0.375rem;cursor:pointer;"
-                        class="border {{ $this->maxResults == $limitOption ? 'bg-primary-500 text-white border-primary-500' : 'border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700' }}"
-                    >
-                        {{ __(':count Events', ['count' => $limitOption]) }}
-                    </button>
-                @endforeach
-            </div>
+            @endforeach
+            <button type="button" wire:click="setMaxResults(0)" x-on:click="open = false"
+                    @class(['petkit-filter-preset', 'is-selected' => $this->maxResults === 0])>
+                <span>{{ __('All events') }}</span>
+                <x-filament::icon icon="heroicon-m-check" class="petkit-filter-preset__check" />
+            </button>
 
-            {{-- Custom Limit Number Input --}}
-            <div style="margin-top:0.75rem;padding-top:0.75rem;border-top:1px solid var(--gray-200);" class="dark:border-gray-800">
-                <label style="font-size:0.75rem;font-weight:600;color:var(--gray-400);text-transform:uppercase;letter-spacing:0.04em;display:block;margin-bottom:0.375rem;">
-                    {{ __('Custom Event Limit') }}
-                </label>
-                <div style="display:flex;gap:0.375rem;align-items:center;">
-                    <input
-                        type="number"
-                        min="1"
-                        step="1"
-                        placeholder="e.g. 75"
-                        wire:model.live.debounce.400ms="customMaxResults"
-                        class="fi-input block w-full rounded-lg border-none bg-white py-1.5 px-2.5 text-xs text-gray-950 shadow-sm ring-1 ring-gray-950/10 focus:ring-2 focus:ring-primary-600 dark:bg-white/5 dark:text-white dark:ring-white/20"
-                    />
-                    @if ($this->maxResults > 0)
-                        <button
-                            type="button"
-                            wire:click="setMaxResults(0)"
-                            style="padding:0.375rem 0.5rem;font-size:0.75rem;font-weight:500;border-radius:0.375rem;border:1px solid var(--gray-300);background:var(--gray-100);cursor:pointer;white-space:nowrap;"
-                            class="dark:border-gray-700 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700"
-                            title="{{ __('Clear limit (set to all)') }}"
-                        >
-                            {{ __('Clear') }}
-                        </button>
-                    @endif
-                </div>
+            <div class="petkit-filter-divider"></div>
+            <div class="petkit-filter-heading">{{ __('Custom limit') }}</div>
+            <div class="petkit-filter-range">
+                <input type="number" min="1" step="1" placeholder="e.g. 75" class="petkit-filter-input"
+                       wire:model.live.debounce.400ms="customMaxResults" />
             </div>
         </div>
     </div>
 
-    {{-- Trailing Action Slot --}}
     {{ $slot ?? '' }}
 </div>
