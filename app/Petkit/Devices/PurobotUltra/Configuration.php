@@ -6,285 +6,103 @@ use App\DTOs\DeviceConfigurationDTO;
 use App\DTOs\MultiRangeDTO;
 use App\DTOs\UserHomeModeDTO;
 use App\Homeassistant\BinarySensor;
+use App\Homeassistant\Attributes\SettingSwitch;
 use App\Homeassistant\HASwitch;
-use App\Homeassistant\Image;
 use App\Homeassistant\Number;
 use App\Homeassistant\Select;
 use App\Homeassistant\Sensor;
-use App\Management\Rtsp;
 use App\Models\BluetoothDevice;
 use App\Models\Device;
+use App\Petkit\Devices\Concerns\DelayedCleaningOptions;
+use App\Petkit\Devices\Concerns\HasLitterBoxCleaning;
+use App\Petkit\Devices\Concerns\HasPurobotCamera;
+use App\Petkit\Devices\Concerns\HasPurobotDeviceMeta;
+use App\Petkit\Devices\Concerns\HasStateFragments;
 use App\Petkit\Devices\Configuration\ConfigurationInterface;
 use App\Petkit\Interfaces\HasCamera;
-use App\Homeassistant\Interfaces\Snapshot;
+use App\Petkit\Interfaces\HasPtz;
 use App\Homeassistant\Interfaces\Video;
-use Illuminate\Support\Facades\Storage;
 use WendellAdriel\ValidatedDTO\Casting\ArrayCast;
 use WendellAdriel\ValidatedDTO\Casting\BooleanCast;
 use WendellAdriel\ValidatedDTO\Casting\DTOCast;
 use WendellAdriel\ValidatedDTO\Casting\IntegerCast;
 use WendellAdriel\ValidatedDTO\Casting\StringCast;
+use App\Petkit\Devices\Concerns\HasCameraEntities;
+use App\Petkit\Devices\Concerns\HasCameraStream;
+use App\Petkit\Devices\Concerns\HasIpAddress;
+use App\Petkit\Devices\Concerns\HasDeviceStatus;
 
-class Configuration extends DeviceConfigurationDTO implements ConfigurationInterface, Video, Snapshot, HasCamera
+class Configuration extends DeviceConfigurationDTO implements ConfigurationInterface, Video, HasCamera, HasPtz
 {
+    use HasLitterBoxCleaning;
+    use HasPurobotCamera;
+    use HasPurobotDeviceMeta;
+    use HasStateFragments;
+    use HasCameraStream;
+    use HasIpAddress;
+    use HasDeviceStatus;
+
+    use HasCameraEntities;
     public array $schedule;
 
     // States
-    #[Sensor(
-        technicalName: 'ip_address',
-        name: 'IP Address',
-        icon: 'mdi:information-outline',
-        valueTemplate: '{{ value_json.states.ipAddress }}',
-        entityCategory: 'diagnostic'
-    )]
-    public string $ipAddress;
-
     public ?int $lastUsedByPetId;
 
-    #[Sensor(
-        technicalName: 'last_used_by',
-        name: 'Last Used By',
-        icon: 'mdi:paw',
-        valueTemplate: '{{ value_json.states.lastUsedByName }}',
-        entityCategory: 'diagnostic'
-    )]
-    public ?string $lastUsedByName;
-
-    #[Sensor(
-        technicalName: 'device_status',
-        name: 'Device Status',
-        icon: 'mdi:information-outline',
-        valueTemplate: '{{ value_json.states.state }}',
-        entityCategory: 'diagnostic'
-    )]
-    public ?string $workingState;
-
-    #[Sensor(
-        technicalName: 'error',
-        name: 'Error',
-        icon: 'mdi:alert-circle',
-        valueTemplate: "{{ 'Ok' if value_json.states.error is none else value_json.states.error }}",
-        entityCategory: 'diagnostic'
-    )]
-    public ?string $error;
-
-    #[BinarySensor(
-        technicalName: 'lightning',
-        name: 'Light',
-        icon: 'mdi:lightbulb',
-        deviceClass: 'light',
-        valueTemplate: '{{ value_json.states.lightning }}',
-        entityCategory: 'diagnostic',
-        payloadOn: '1',
-        payloadOff: '0'
-    )]
-    public bool $lightning;
-
-    #[Image(
-        technicalName: 'last_snapshot',
-        name: 'Snapshot',
-    )]
-    public ?string $lastSnapshot;
-
-    /*
-     * The device's RTSP URL. Home Assistant's MQTT discovery has no RTSP
-     * camera platform, so this cannot become a camera entity on its own - it is
-     * published as a diagnostic sensor so the URL can be pasted into a
-     * generic/ffmpeg camera. Derived from $ipAddress in toArray(), never stored
-     * by the device.
-     */
-    #[Sensor(
-        technicalName: 'stream_url',
-        name: 'Stream URL',
-        icon: 'mdi:video-wireless',
-        valueTemplate: '{{ value_json.states.stream }}',
-        entityCategory: 'diagnostic'
-    )]
-    public ?string $stream;
-
-
-    // Meta
-    // Device meta (kept for signup / device info payloads)
-    #[BinarySensor(
-        technicalName: 'share_open',
-        name: 'Share Open',
-        icon: 'mdi:toggle-switch',
-        entityCategory: 'diagnostic',
-        valueTemplate: '{{ value_json.settings.shareOpen }}',
-        payloadOn: true,
-        payloadOff: false
-    )]
-    public bool $shareOpen;
-
-    #[BinarySensor(
-        technicalName: 'multi_config',
-        name: 'Multi Config',
-        icon: 'mdi:toggle-switch',
-        entityCategory: 'diagnostic',
-        valueTemplate: '{{ value_json.settings.multiConfig }}',
-        payloadOn: true,
-        payloadOff: false
-    )]
-    public bool $multiConfig;
-
-    #[BinarySensor(
-        technicalName: 'auto_upgrade',
-        name: 'Auto Upgrade',
-        icon: 'mdi:cloud-download',
-        entityCategory: 'diagnostic',
-        valueTemplate: '{{ value_json.settings.autoUpgrade }}',
-        payloadOn: true,
-        payloadOff: false
-    )]
-    public bool $autoUpgrade;
-
-    #[Sensor(
-        technicalName: 'type_code',
-        name: 'Type Code',
-        icon: 'mdi:identifier',
-        entityCategory: 'diagnostic',
-        valueTemplate: '{{ value_json.settings.typeCode }}'
-    )]
-    public int $typeCode;
-
-    #[Sensor(
-        technicalName: 'service_status',
-        name: 'Service Status',
-        icon: 'mdi:information-outline',
-        entityCategory: 'diagnostic',
-        valueTemplate: '{{ value_json.settings.serviceStatus }}'
-    )]
-    public int $serviceStatus;
-
-    #[Sensor(
-        technicalName: 'hertz',
-        name: 'Hertz',
-        icon: 'mdi:repeat',
-        entityCategory: 'diagnostic',
-        valueTemplate: '{{ value_json.settings.hertz }}'
-    )]
-    public int $hertz;
-
+    // Not published to Home Assistant - internal bookkeeping only, read by
+    // Device::pauseClean()/continueClean()/terminateClean() to echo back
+    // whichever start_action code is currently running as a stop/continue/
+    // end_action. See Device.php's class docblock for the known codes.
+    public ?int $workMode;
 
     // Display / camera
     // The OSD clock burned into the video. The T7 calls the same thing
     // 'timeDisplay'; this firmware's wire key is 'timestamp_enable', and the
     // property name has to be the wire key - propertyChange() forwards it
     // straight to the device.
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'timestamp_enable',
         name: 'Timestamp Overlay',
-        commandTopic: 'setting/set',
         icon: 'mdi:clock-digital',
         valueTemplate: '{{ value_json.settings.timestamp_enable }}',
-        commandTemplate: '{"timestamp_enable":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"timestamp_enable":{{ value }}}'
     )]
     public bool $timestamp_enable;
 
-    #[HASwitch(
-        technicalName: 'camera',
-        name: 'Camera Switch',
-        commandTopic: 'setting/set',
-        icon: 'mdi:camera',
-        valueTemplate: '{{ value_json.settings.camera }}',
-        commandTemplate: '{"camera":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
-    )]
-    public bool $camera;
 
     public MultiRangeDTO $cameraMultiRange;
-
-    #[HASwitch(
-        technicalName: 'microphone',
-        name: 'Microphone',
-        commandTopic: 'setting/set',
-        icon: 'mdi:microphone',
-        valueTemplate: '{{ value_json.settings.microphone }}',
-        commandTemplate: '{"microphone":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
-    )]
-    public bool $microphone;
-
-    #[HASwitch(
-        technicalName: 'night',
-        name: 'Night Vision',
-        commandTopic: 'setting/set',
-        icon: 'mdi:moon-new',
-        valueTemplate: '{{ value_json.settings.night }}',
-        commandTemplate: '{"night":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
-    )]
-    public bool $night;
-
-    #[HASwitch(
-        technicalName: 'camera_light',
-        name: 'Camera Light',
-        commandTopic: 'setting/set',
-        icon: 'mdi:track-light',
-        valueTemplate: '{{ value_json.settings.cameraLight }}',
-        commandTemplate: '{"cameraLight":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
-    )]
-    public bool $cameraLight;
-
     public bool $preLive;
 
 
     // Lights
     // Indicator / assist lights
-    // Not in Localkit UI - not exposed to HA
-    public bool $lightMode;
-
-    public MultiRangeDTO $lightMultiRange;
-
+    // App string "Set_screen" = "Set Screen Display" (T6SettingActivity's
+    // t6_screen_checkbox).
     #[HASwitch(
-        technicalName: 'light_assist',
-        name: 'Light Assist for Cleaning',
+        technicalName: 'light_mode',
+        name: 'Set Screen Display',
         commandTopic: 'setting/set',
-        icon: 'mdi:lightbulb-auto',
-        valueTemplate: '{{ value_json.settings.lightAssist }}',
-        commandTemplate: '{"lightAssist":{{ value }}}',
+        icon: 'mdi:brightness-6',
+        valueTemplate: '{{ value_json.settings.lightMode }}',
+        commandTemplate: '{"lightMode":{{ value }}}',
         payloadOn: true,
         payloadOff: false,
         stateOn: true,
         stateOff: false,
         entityCategory: 'config'
     )]
-    public bool $lightAssist;
+    public bool $lightMode;
 
-    #[HASwitch(
+    // Active-time schedule for the screen display above - app screen
+    // "Choose_light_screen_title" / "Screen_light_time" = "Screen Period".
+    public MultiRangeDTO $lightMultiRange;
+
+
+    #[SettingSwitch(
         technicalName: 'toilet_light',
         name: 'Toilet Light',
-        commandTopic: 'setting/set',
         icon: 'mdi:lightbulb',
         valueTemplate: '{{ value_json.settings.toiletLight }}',
-        commandTemplate: '{"toiletLight":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"toiletLight":{{ value }}}'
     )]
     public bool $toiletLight;
 
@@ -292,184 +110,177 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
 
 
     // Do not disturb
-    // Do not disturb / tone - not in Localkit UI - not exposed to HA
-    public bool $toneMode;
-
-    public MultiRangeDTO $toneMultiRange;
-
-    public bool $disturbMode;
-
-    public MultiRangeDTO $distrubMultiRange;
-
-
-    // Lock and buttons
-    // Lock
+    // Do not disturb / tone. App screen "Speech_settings" ("Voice Settings"),
+    // cb_tone_switch labeled "Dont_disturb" = "Do Not Disturb", helper
+    // "The device is muted within the following period." - named
+    // differently here from $disturbMode below because the app shows them
+    // on two separate screens but this admin form needs one label each.
     #[HASwitch(
-        technicalName: 'manual_lock',
-        name: 'Child Lock',
+        technicalName: 'tone_mode',
+        name: 'Do Not Disturb (Voice)',
         commandTopic: 'setting/set',
-        icon: 'mdi:lock',
-        valueTemplate: '{{ value_json.settings.manualLock }}',
-        commandTemplate: '{"manualLock":{{ value }}}',
+        icon: 'mdi:volume-off',
+        valueTemplate: '{{ value_json.settings.toneMode }}',
+        commandTemplate: '{"toneMode":{{ value }}}',
         payloadOn: true,
         payloadOff: false,
         stateOn: true,
         stateOff: false,
         entityCategory: 'config'
     )]
-    public bool $manualLock;
+    public bool $toneMode;
 
+    // App string "Dont_disturb_time" = "Undisturbed Period".
+    public MultiRangeDTO $toneMultiRange;
+
+    // App screen "Set_clean" ("Cleaning Settings"), checkbox labeled
+    // "Do_not_disturb" = "Do Not Disturb", helper
+    // "Stop_cleaning_during_the_undisturbed_period" = "The device doesn't
+    // work during the do-not-disturb period".
     #[HASwitch(
-        technicalName: 'click_ok_enable',
-        name: 'OK Button',
+        technicalName: 'disturb_mode',
+        name: 'Do Not Disturb',
         commandTopic: 'setting/set',
-        icon: 'mdi:gesture-tap-button',
-        valueTemplate: '{{ value_json.settings.clickOkEnable }}',
-        commandTemplate: '{"clickOkEnable":{{ value }}}',
+        icon: 'mdi:bell-off',
+        valueTemplate: '{{ value_json.settings.disturbMode }}',
+        commandTemplate: '{"disturbMode":{{ value }}}',
         payloadOn: true,
         payloadOff: false,
         stateOn: true,
         stateOff: false,
         entityCategory: 'config'
+    )]
+    public bool $disturbMode;
+
+    // App screen "Choose_do_not_disturb_title" = "Undisturbed Period".
+    public MultiRangeDTO $distrubMultiRange;
+
+
+    // Lock and buttons
+    // Lock
+    #[SettingSwitch(
+        technicalName: 'manual_lock',
+        name: 'Child Lock',
+        icon: 'mdi:lock',
+        valueTemplate: '{{ value_json.settings.manualLock }}',
+        commandTemplate: '{"manualLock":{{ value }}}'
+    )]
+    public bool $manualLock;
+
+    #[SettingSwitch(
+        technicalName: 'click_ok_enable',
+        name: 'OK Button',
+        icon: 'mdi:gesture-tap-button',
+        valueTemplate: '{{ value_json.settings.clickOkEnable }}',
+        commandTemplate: '{"clickOkEnable":{{ value }}}'
     )]
     public bool $clickOkEnable;
 
 
     // Cleaning
     // Cleaning behaviour
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'auto_work',
         name: 'Auto Cleaning',
-        commandTopic: 'setting/set',
         icon: 'mdi:broom',
         valueTemplate: '{{ value_json.settings.autoWork }}',
-        commandTemplate: '{"autoWork":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"autoWork":{{ value }}}'
     )]
     public bool $autoWork;
 
-    #[Select(
-        technicalName: 'auto_interval_min',
-        name: 'Time Interval Of Each Cleaning',
-        options: ['0', '30', '60', '300', '600', '900', '1800', '3600'],
-        commandTopic: 'setting/set',
-        icon: 'mdi:timer-outline',
-        valueTemplate: '{{ value_json.settings.autoIntervalMin }}',
-        commandTemplate: '{"autoIntervalMin": {{value}}}',
-        entityCategory: 'config'
-    )]
-    public int $autoIntervalMin;
 
-    #[Sensor(
-        technicalName: 'fixed_time_clear',
-        name: 'Scheduled Cleaning',
-        icon: 'mdi:calendar-clock',
-        entityCategory: 'diagnostic',
-        valueTemplate: '{{ value_json.settings.fixedTimeClear }}'
-    )]
-    public int $fixedTimeClear;
 
+
+    // App string "Underweight_not_clean_up" = "Disable auto cleaning for
+    // light weight".
     #[HASwitch(
-        technicalName: 'avoid_repeat',
-        name: 'Avoid Repeated Cleaning',
-        commandTopic: 'setting/set',
-        icon: 'mdi:repeat',
-        valueTemplate: '{{ value_json.settings.avoidRepeat }}',
-        commandTemplate: '{"avoidRepeat":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
-    )]
-    public bool $avoidRepeat;
-
-    // Not in Localkit UI - not exposed to HA
-    public bool $underweight;
-
-    #[HASwitch(
-        technicalName: 'kitten',
-        name: 'Kitten Protection',
-        commandTopic: 'setting/set',
-        icon: 'mdi:cat',
-        valueTemplate: '{{ value_json.settings.kitten }}',
-        commandTemplate: '{"kitten":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
-    )]
-    public bool $kitten;
-
-    // Not in Localkit UI - not exposed to HA
-    public bool $bury;
-
-    public bool $deepClean;
-
-    #[HASwitch(
-        technicalName: 'tumbling',
-        name: 'Tumbling',
-        commandTopic: 'setting/set',
-        icon: 'mdi:rotate-3d-variant',
-        valueTemplate: '{{ value_json.settings.tumbling }}',
-        commandTemplate: '{"tumbling":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
-    )]
-    public bool $tumbling;
-
-    #[Number(
-        technicalName: 'lightest',
-        name: 'Minimum Weight',
+        technicalName: 'underweight',
+        name: 'Disable Auto Cleaning For Light Weight',
         commandTopic: 'setting/set',
         icon: 'mdi:scale',
-        valueTemplate: '{{ value_json.settings.lightest }}',
-        commandTemplate: '{"lightest":{{ value }}}',
-        entityCategory: 'config',
-        min: 0,
-        max: 10000,
-        step: 1
-    )]
-    public int $lightest;
-
-    #[Select(
-        technicalName: 'still_time',
-        name: 'Delayed Cleaning',
-        options: ['0', '30', '60', '300', '600', '900', '1800', '3600'],
-        commandTopic: 'setting/set',
-        icon: 'mdi:timer-outline',
-        valueTemplate: '{{ value_json.settings.stillTime }}',
-        commandTemplate: '{"stillTime": {{value}}}',
-        entityCategory: 'config'
-    )]
-    public int $stillTime;
-
-    // Litter Type - not exposed to HA
-    public int $sandType;
-
-    // No weight sensor on this device - not exposed to HA
-    public int $unit;
-
-    #[HASwitch(
-        technicalName: 'sand_saving',
-        name: 'Litter Saving',
-        commandTopic: 'setting/set',
-        icon: 'mdi:leaf',
-        valueTemplate: '{{ value_json.settings.sandSaving }}',
-        commandTemplate: '{"sandSaving":{{ value }}}',
+        valueTemplate: '{{ value_json.settings.underweight }}',
+        commandTemplate: '{"underweight":{{ value }}}',
         payloadOn: true,
         payloadOff: false,
         stateOn: true,
         stateOff: false,
         entityCategory: 'config'
+    )]
+    public bool $underweight;
+
+
+    // App string "Auxiliary_burial" = "Waste Covering".
+    #[HASwitch(
+        technicalName: 'bury',
+        name: 'Waste Covering',
+        commandTopic: 'setting/set',
+        icon: 'mdi:broom',
+        valueTemplate: '{{ value_json.settings.bury }}',
+        commandTemplate: '{"bury":{{ value }}}',
+        payloadOn: true,
+        payloadOff: false,
+        stateOn: true,
+        stateOff: false,
+        entityCategory: 'config'
+    )]
+    public bool $bury;
+
+    // App string "Toilet_deep_clean" = "Deep Cleaning".
+    #[HASwitch(
+        technicalName: 'deep_clean',
+        name: 'Deep Cleaning',
+        commandTopic: 'setting/set',
+        icon: 'mdi:broom',
+        valueTemplate: '{{ value_json.settings.deepClean }}',
+        commandTemplate: '{"deepClean":{{ value }}}',
+        payloadOn: true,
+        payloadOff: false,
+        stateOn: true,
+        stateOff: false,
+        entityCategory: 'config'
+    )]
+    public bool $deepClean;
+
+
+
+
+    // Litter type - resolved against OverseaToiletLitterSettingFragment
+    // (shared with T4/T5/T6), which calls selectCatLitterStatus(sandType-1):
+    // the app is 1-based, 0 = not set yet, panels declared in the order
+    // Bentonite(1), Tofu(2), Mixed(3).
+    #[Select(
+        technicalName: 'sand_type',
+        name: 'Litter Type',
+        options: ['0', '1', '2', '3'],
+        commandTopic: 'setting/set',
+        icon: 'mdi:grain',
+        valueTemplate: '{{ value_json.settings.sandType }}',
+        commandTemplate: '{"sandType": {{value}}}',
+        entityCategory: 'config'
+    )]
+    public int $sandType;
+
+    // kg/lb display unit - T6SettingActivity's ll_t6_weight_switch opens a
+    // unit picker, same as every other device in this family.
+    #[Select(
+        technicalName: 'unit',
+        name: 'Weight Unit',
+        options: ['0', '1'],
+        commandTopic: 'setting/set',
+        icon: 'mdi:scale-balance',
+        valueTemplate: '{{ value_json.settings.unit }}',
+        commandTemplate: '{"unit": {{value}}}',
+        entityCategory: 'config'
+    )]
+    public int $unit;
+
+    // App string "Sand_saving_mode" = "Litter-saving Mode".
+    #[SettingSwitch(
+        technicalName: 'sand_saving',
+        name: 'Litter-saving Mode',
+        icon: 'mdi:leaf',
+        valueTemplate: '{{ value_json.settings.sandSaving }}',
+        commandTemplate: '{"sandSaving":{{ value }}}'
     )]
     public bool $sandSaving;
 
@@ -486,141 +297,81 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     public array $packageStandard;
 
 
-    // Toilet
-    // Toilet / spray (deodorant) settings
-    #[HASwitch(
-        technicalName: 'toilet_detection',
-        name: 'Toilet Video Recording',
-        commandTopic: 'setting/set',
-        icon: 'mdi:toilet',
-        valueTemplate: '{{ value_json.settings.toiletDetection }}',
-        commandTemplate: '{"toiletDetection":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
-    )]
-    public bool $toiletDetection;
 
-    #[HASwitch(
+    // App string "Soft_mode" = "Loose Stool Mode".
+    #[SettingSwitch(
         technicalName: 'soft_mode',
-        name: 'Loose Stool Recognition',
-        commandTopic: 'setting/set',
+        name: 'Loose Stool Mode',
         icon: 'mdi:cog',
         valueTemplate: '{{ value_json.settings.softMode }}',
-        commandTemplate: '{"softMode":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"softMode":{{ value }}}'
     )]
     public bool $softMode;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'ph_detection',
         name: 'pH Detection',
-        commandTopic: 'setting/set',
         icon: 'mdi:test-tube',
         valueTemplate: '{{ value_json.settings.phDetection }}',
-        commandTemplate: '{"phDetection":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"phDetection":{{ value }}}'
     )]
     public bool $phDetection;
 
 
     // Detection
     // Detection
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'move_detection',
         name: 'Move Detection',
-        commandTopic: 'setting/set',
         icon: 'mdi:eye-arrow-left-outline',
         valueTemplate: '{{ value_json.settings.moveDetection }}',
-        commandTemplate: '{"moveDetection":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"moveDetection":{{ value }}}'
     )]
     public bool $moveDetection;
 
-    #[Number(
-        technicalName: 'move_sensitivity',
-        name: 'Move Sensitivity',
-        commandTopic: 'setting/set',
-        icon: 'mdi:speaker',
-        valueTemplate: '{{ value_json.settings.moveSensitivity }}',
-        commandTemplate: '{"moveSensitivity":{{ value }}}',
-        entityCategory: 'config',
-        min: 0,
-        max: 9,
-        step: 1
-    )]
-    public int $moveSensitivity;
 
-    #[HASwitch(
-        technicalName: 'pet_detection',
-        name: 'Pet Appearance Detection',
-        commandTopic: 'setting/set',
-        icon: 'mdi:cat',
-        valueTemplate: '{{ value_json.settings.petDetection }}',
-        commandTemplate: '{"petDetection":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
-    )]
-    public bool $petDetection;
 
     // This firmware posts wander_over / wander events of its own (see
     // ctrl_t6's pk_event_pack_wander_* family), which the T7 does not have.
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'wander_detection',
         name: 'Wander Detection',
-        commandTopic: 'setting/set',
         icon: 'mdi:cat',
         valueTemplate: '{{ value_json.settings.wanderDetection }}',
-        commandTemplate: '{"wanderDetection":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"wanderDetection":{{ value }}}'
     )]
     public bool $wanderDetection;
 
-    #[Number(
-        technicalName: 'detect_interval',
-        name: 'Detection Interval',
-        commandTopic: 'setting/set',
-        icon: 'mdi:timer-outline',
-        unitOfMeasurement: 's',
-        valueTemplate: '{{ value_json.settings.detectInterval }}',
-        commandTemplate: '{"detectInterval":{{ value }}}',
-        entityCategory: 'config',
-        min: 0,
-        max: 300,
-        step: 1
-    )]
-    public int $detectInterval;
 
     public array $detectMultiRange;
 
 
     // Sound
-    // Sound (no speaker on this device - not exposed to HA)
-    public bool $soundEnable;
-
+    // App screen "Speech_settings" ("Voice Settings"), section "Cue_sound"
+    // ("VOICE REMINDER"), cb_system_open_voice labeled "System_voice" =
+    // "Voice Prompt".
+    #[HASwitch(
+        technicalName: 'system_sound_enable',
+        name: 'Voice Prompt',
+        commandTopic: 'setting/set',
+        icon: 'mdi:bullhorn',
+        valueTemplate: '{{ value_json.settings.systemSoundEnable }}',
+        commandTemplate: '{"systemSoundEnable":{{ value }}}',
+        payloadOn: true,
+        payloadOff: false,
+        stateOn: true,
+        stateOff: false,
+        entityCategory: 'config'
+    )]
     public bool $systemSoundEnable;
 
+    // No single app control found for a blanket sound on/off - not exposed.
+    public bool $soundEnable;
+
+    // Real UI control (sb_volume SeekBar on the "Speech_settings" screen),
+    // but the app resolves it from a server-provided discrete list
+    // (T6SpeechSettingsActivity.initVolume()) rather than a plain range, so
+    // not promoted to a HA number here.
     public int $volume;
 
     public int $selectedSound;
@@ -629,35 +380,27 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
 
 
     // Reminders
-    #[HASwitch(
+    // App string "Garbage_bags_replace_remind" = "Refill Ring Replacement
+    // Reminder".
+    #[SettingSwitch(
         technicalName: 'bag_tip',
-        name: 'Bag Reminder',
-        commandTopic: 'setting/set',
+        name: 'Refill Ring Replacement Reminder',
         icon: 'mdi:bag-personal',
         valueTemplate: '{{ value_json.settings.bag_tip_en }}',
-        commandTemplate: '{"bag_tip_en":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"bag_tip_en":{{ value }}}'
     )]
     public bool $bag_tip_en;
 
     // 'spary' is the firmware's own spelling, and the property name has to be
     // the wire key - do not correct it here.
-    #[HASwitch(
+    // App string "Deodorization_allowance_warning" = "Purifying liquid
+    // reminder".
+    #[SettingSwitch(
         technicalName: 'spray_tip',
-        name: 'Spray Reminder',
-        commandTopic: 'setting/set',
+        name: 'Purifying Liquid Reminder',
         icon: 'mdi:spray',
         valueTemplate: '{{ value_json.settings.spary_tip_en }}',
-        commandTemplate: '{"spary_tip_en":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"spary_tip_en":{{ value }}}'
     )]
     public bool $spary_tip_en;
 
@@ -702,24 +445,44 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
 
     public array $capacity;
 
+
+    // Desiccant
+    // Local bookkeeping only, same pattern as FreshElementSolo/YumshareSolo/
+    // FreshElement3 - no app screen or wire key for this was found on this
+    // device, the reset is purely a Localkit-side reminder.
+    #[Number(
+        technicalName: 'desiccant_durability',
+        name: 'Desiccant Durability',
+        commandTopic: 'setting/set',
+        icon: 'mdi:diamond-stone',
+        valueTemplate: '{{ value_json.consumables.desiccantDurability }}',
+        commandTemplate: '{"desiccantDurability":{{ value }}}',
+        entityCategory: 'config',
+        min: 0,
+        max: 90,
+        step: 1
+    )]
+    public int $desiccantDurability;
+
+    #[Sensor(
+        technicalName: 'desiccant_durability_in_days',
+        name: 'Next Desiccant Change in Days',
+        icon: 'mdi:update',
+        unitOfMeasurement: 'd',
+        valueTemplate: '{{ ((value_json.consumables.desiccantNextChange - as_timestamp(now())) / 86400) | round(1) }}',
+        entityCategory: 'diagnostic'
+    )]
+    public int $desiccantNextChange;
+
     protected function rules(): array
     {
         return [
+            ...$this->stateRules(),
+
             'schedule' => ['array'],
 
-            // States,
-
-            // States
-            'ipAddress' => ['string'],
-            'lastUsedByPetId' => ['nullable', 'integer'],
-            'lastUsedByName' => ['nullable', 'string'],
-            'workingState' => ['nullable', 'string'],
-            'error' => ['nullable', 'string'],
+            'workMode' => ['nullable', 'integer'],
             'lightning' => ['bool'],
-            'lastSnapshot' => ['nullable', 'string'],
-            'stream' => ['nullable', 'string'],
-
-            // Meta,
 
             // Meta
             'shareOpen' => ['bool'],
@@ -729,8 +492,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
             'serviceStatus' => ['integer'],
             'hertz' => ['integer', 'min:50', 'max:60'],
 
-            // Display / camera,
-
             // Display / camera
             'timestamp_enable' => ['bool'],
             'camera' => ['bool'],
@@ -739,8 +500,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
             'night' => ['bool'],
             'cameraLight' => ['bool'],
             'preLive' => ['bool'],
-
-            // Lights,
 
             // Lights
             'lightMode' => ['bool'],
@@ -755,12 +514,9 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
             'disturbMode' => ['bool'],
             'distrubMultiRange' => ['array'],
 
-            // Lock,
-
             // Lock and buttons
             'manualLock' => ['bool'],
 
-            // Cleaning,
             'clickOkEnable' => ['bool'],
 
             // Cleaning
@@ -775,7 +531,7 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
             'tumbling' => ['bool'],
             'lightest' => ['integer', 'min:0'],
             'stillTime' => ['integer', 'min:0'],
-            'sandType' => ['integer', 'in:0,1,2'],
+            'sandType' => ['integer', 'in:0,1,2,3'],
             'unit' => ['integer', 'in:0,1'],
             'sandSaving' => ['bool'],
             'sandSetUseConfig' => ['array', 'size:4'],
@@ -797,8 +553,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
             'wanderDetection' => ['bool'],
             'detectInterval' => ['integer', 'min:0'],
             'detectMultiRange' => ['array'],
-
-            // Sound,
 
             // Sound
             'soundEnable' => ['bool'],
@@ -824,27 +578,22 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
             'capacity' => ['array'],
             'log_upload' => ['bool'],
             'capacity' => ['array'],
+
+            // Desiccant
+            'desiccantDurability' => ['integer', 'min:0', 'max:90'],
+            'desiccantNextChange' => ['integer', 'min:0'],
         ];
     }
 
     protected function defaults(): array
     {
         return [
+            ...$this->stateDefaults(),
+
             'schedule' => [],
 
-            // States,
-
-            // States
-            'ipAddress' => '',
-            'lastUsedByPetId' => null,
-            'lastUsedByName' => null,
-            'workingState' => null,
-            'error' => null,
+            'workMode' => null,
             'lightning' => false,
-            'lastSnapshot' => null,
-            'stream' => null,
-
-            // Meta,
 
             // Meta
             'shareOpen' => false,
@@ -853,8 +602,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
             'typeCode' => 0,
             'serviceStatus' => 2,
             'hertz' => 50,
-
-            // Display / camera,
 
             // Display / camera
             'timestamp_enable' => true,
@@ -867,8 +614,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
             'night' => true,
             'cameraLight' => true,
             'preLive' => true,
-
-            // Lights,
 
             // Lights
             'lightMode' => true,
@@ -892,12 +637,9 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
                 'ranges' => [['from' => 40, 'till' => 520]],
             ],
 
-            // Lock,
-
             // Lock and buttons
             'manualLock' => false,
 
-            // Cleaning,
             'clickOkEnable' => true,
 
             // Cleaning
@@ -932,8 +674,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
             'detectInterval' => 0,
             'detectMultiRange' => [],
 
-            // Sound,
-
             // Sound
             'soundEnable' => true,
             'systemSoundEnable' => true,
@@ -967,27 +707,22 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
                 ['name' => 'eventImage'],
                 ['name' => 'dynamicVideo'],
             ],
+
+            // Desiccant
+            'desiccantDurability' => 30,
+            'desiccantNextChange' => 0,
         ];
     }
 
     protected function casts(): array
     {
         return [
+            ...$this->stateCasts(),
+
             'schedule' => new ArrayCast(),
 
-            // States,
-
-            // States
-            'ipAddress' => new StringCast(),
-            'lastUsedByPetId' => new IntegerCast(),
-            'lastUsedByName' => new StringCast(),
-            'workingState' => new StringCast(),
-            'error' => new StringCast(),
+            'workMode' => new IntegerCast(),
             'lightning' => new BooleanCast(),
-            'lastSnapshot' => new StringCast(),
-            'stream' => new StringCast(),
-
-            // Meta,
 
             // Meta
             'shareOpen' => new BooleanCast(),
@@ -997,8 +732,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
             'serviceStatus' => new IntegerCast(),
             'hertz' => new IntegerCast(),
 
-            // Display / camera,
-
             // Display / camera
             'timestamp_enable' => new BooleanCast(),
             'camera' => new BooleanCast(),
@@ -1007,8 +740,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
             'night' => new BooleanCast(),
             'cameraLight' => new BooleanCast(),
             'preLive' => new BooleanCast(),
-
-            // Lights,
 
             // Lights
             'lightMode' => new BooleanCast(),
@@ -1023,12 +754,9 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
             'disturbMode' => new BooleanCast(),
             'distrubMultiRange' => new DTOCast(MultiRangeDTO::class),
 
-            // Lock,
-
             // Lock and buttons
             'manualLock' => new BooleanCast(),
 
-            // Cleaning,
             'clickOkEnable' => new BooleanCast(),
 
             // Cleaning
@@ -1063,8 +791,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
             'detectInterval' => new IntegerCast(),
             'detectMultiRange' => new ArrayCast(),
 
-            // Sound,
-
             // Sound
             'soundEnable' => new BooleanCast(),
             'systemSoundEnable' => new BooleanCast(),
@@ -1085,6 +811,10 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
             'capacity' => new ArrayCast(),
             'log_upload' => new BooleanCast(),
             'capacity' => new ArrayCast(),
+
+            // Desiccant
+            'desiccantDurability' => new IntegerCast(),
+            'desiccantNextChange' => new IntegerCast(),
         ];
     }
 
@@ -1107,8 +837,8 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
             $data['ipAddress'] = $states['ipAddress'] ?? null;
             $data['lastUsedByPetId'] = $states['lastUsedByPetId'] ?? null;
             $data['lastUsedByName'] = $states['lastUsedByName'] ?? null;
+            $data['workMode'] = $states['workMode'] ?? null;
             $data['lightning'] = $states['lightning'] ?? null;
-            $data['lastSnapshot'] = $states['lastSnapshot'] ?? null;
             $data['stream'] = $states['stream'] ?? null;
         }
 
@@ -1204,6 +934,13 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
         $data['schedule'] = $config['schedule'] ?? null;
         $data['capacity'] = $config['capacity'] ?? null;
 
+        // Desiccant - local bookkeeping only, see Configuration.php's
+        // class-level notes.
+        if (isset($config['consumables'])) {
+            $data['desiccantDurability'] = $config['consumables']['desiccantDurability'] ?? null;
+            $data['desiccantNextChange'] = $config['consumables']['desiccantNextChange'] ?? null;
+        }
+
         // detectMultiRange is a legitimate empty array; keep it if present
         $filtered = array_filter($data, fn ($value) => $value !== null);
 
@@ -1219,8 +956,8 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
                 'ipAddress' => $this->ipAddress,
                 'lastUsedByPetId' => $this->lastUsedByPetId,
                 'lastUsedByName' => $this->lastUsedByName,
-                'lastSnapshot' => $this->lastSnapshot,
                 'stream' => $this->streamUrl(),
+                'workMode' => $this->workMode,
                 'lightning' => $this->lightning,
             ],
             'settings' => [
@@ -1311,28 +1048,10 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
             ],
             'schedule' => $this->schedule,
             'capacity' => $this->capacity,
+            'consumables' => [
+                'desiccantDurability' => $this->desiccantDurability,
+                'desiccantNextChange' => $this->desiccantNextChange,
+            ],
         ];
-    }
-
-    public function toSnapshot(): ?string
-    {
-        if (is_null($this->lastSnapshot)) {
-            return null;
-        }
-
-        return base64_encode(Storage::disk('snapshots')->get($this->lastSnapshot));
-    }
-
-    /**
-     * The device's RTSP URL, or null while we have not learned its IP yet.
-     * Derived rather than stored, so it follows the device across DHCP leases.
-     */
-    private function streamUrl(): ?string
-    {
-        if (empty($this->ipAddress)) {
-            return null;
-        }
-
-        return app(Rtsp::class)->urlForIp($this->ipAddress);
     }
 }

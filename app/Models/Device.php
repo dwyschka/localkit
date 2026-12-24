@@ -21,6 +21,9 @@ use App\Petkit\Devices\YumshareDual\Configuration as YumshareDualConfiguration;
 use App\Petkit\Devices\PurobotCrystal\Device as PurobotCrystalDevice;
 use App\Petkit\Devices\PurobotCrystal\UI as PurobotCrystalUI;
 use App\Petkit\Devices\PurobotCrystal\Configuration as PurobotCrystalConfiguration;
+use App\Petkit\Devices\PurobotMax\Device as PurobotMaxDevice;
+use App\Petkit\Devices\PurobotMax\UI as PurobotMaxUI;
+use App\Petkit\Devices\PurobotMax\Configuration as PurobotMaxConfiguration;
 use App\Petkit\Devices\PurobotUltra\Device as PurobotUltraDevice;
 use App\Petkit\Devices\PurobotUltra\UI as PurobotUltraUI;
 use App\Petkit\Devices\PurobotUltra\Configuration as PurobotUltraConfiguration;
@@ -32,7 +35,6 @@ use App\Petkit\Devices\Unknown\UI as UnknownUI;
 use App\Petkit\Devices\Unknown\Configuration as UnknownConfiguration;
 use App\Helpers\HomeassistantHelper;
 use App\Helpers\JsonHelper;
-use App\Homeassistant\Interfaces\Snapshot;
 use App\Jobs\SetProperty;
 use App\Petkit\DeviceDefinition;
 use App\Petkit\Interfaces\HasCamera;
@@ -92,15 +94,6 @@ class Device extends Model
 
                 MQTT::connection('homeassistant-publisher')
                     ->publish(HomeassistantHelper::deviceTopic($device), $definition->toHomeassistant(), 0, true);
-            }
-            if ($definition instanceof Snapshot) {
-                $snapshotMessage = $definition->toSnapshot();
-                if (!is_null($snapshotMessage)) {
-                    if (config('app.enable.homeassistant')) {
-                        MQTT::connection('homeassistant-publisher')
-                            ->publish(HomeassistantHelper::snapshotTopic($device), $snapshotMessage, 0, true);
-                    }
-                }
             }
 
             if (config('app.enable.homeassistant')) {
@@ -247,6 +240,7 @@ class Device extends Model
             'd4sh' => new YumshareDualDevice($this),
             't7' => new PurobotCrystalDevice($this),
             't6' => new PurobotUltraDevice($this),
+            't5' => new PurobotMaxDevice($this),
             'w7h' => new EversweetUltraDevice($this),
             // Provisioning does not get to pick what signs up: a device is
             // matched on the type it reports, and an unrecognised one still
@@ -266,6 +260,7 @@ class Device extends Model
             'd4sh' => YumshareDualConfiguration::fromDevice($this),
             't7' => PurobotCrystalConfiguration::fromDevice($this),
             't6' => PurobotUltraConfiguration::fromDevice($this),
+            't5' => PurobotMaxConfiguration::fromDevice($this),
             'w7h' => EversweetUltraConfiguration::fromDevice($this),
             default => UnknownConfiguration::fromDevice($this),
         };
@@ -282,6 +277,7 @@ class Device extends Model
             'd4sh' => new YumshareDualUI($this),
             't7' => new PurobotCrystalUI($this),
             't6' => new PurobotUltraUI($this),
+            't5' => new PurobotMaxUI($this),
             'w7h' => new EversweetUltraUI($this),
             default => new UnknownUI($this),
         };

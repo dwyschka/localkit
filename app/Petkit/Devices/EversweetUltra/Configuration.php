@@ -5,23 +5,25 @@ namespace App\Petkit\Devices\EversweetUltra;
 use App\DTOs\DeviceConfigurationDTO;
 use App\Homeassistant\BinarySensor;
 use App\Homeassistant\Button;
-use App\Homeassistant\HASwitch;
-use App\Homeassistant\Interfaces\Snapshot;
+use App\Homeassistant\Attributes\SettingSwitch;
 use App\Homeassistant\Interfaces\Video;
 use App\Homeassistant\Number;
 use App\Homeassistant\Select;
 use App\Homeassistant\Sensor;
 use App\Models\BluetoothDevice;
-use App\Management\Rtsp;
 use App\Models\Device;
 use App\Petkit\Devices\Configuration\ConfigurationInterface;
 use App\Petkit\Interfaces\HasCamera;
-use Illuminate\Support\Facades\Storage;
 use WendellAdriel\ValidatedDTO\Casting\ArrayCast;
 use WendellAdriel\ValidatedDTO\Casting\BooleanCast;
 use WendellAdriel\ValidatedDTO\Casting\FloatCast;
 use WendellAdriel\ValidatedDTO\Casting\IntegerCast;
 use WendellAdriel\ValidatedDTO\Casting\StringCast;
+use App\Petkit\Devices\Concerns\HasCameraEntities;
+use App\Petkit\Devices\Concerns\HasCameraStream;
+use App\Petkit\Devices\Concerns\HasIpAddress;
+use App\Petkit\Devices\Concerns\HasStateFragments;
+use App\Petkit\Devices\Concerns\HasDeviceStatus;
 
 /**
  * Configuration for the PetKit W7H "Eversweet Ultra" - a smart fountain
@@ -47,69 +49,19 @@ use WendellAdriel\ValidatedDTO\Casting\StringCast;
  * dead/shared-SDK leftovers from other device families (D4sh, T6, T7, AQ1S)
  * and are never exposed to W7H users.
  */
-class Configuration extends DeviceConfigurationDTO implements ConfigurationInterface, Video, Snapshot, HasCamera
+class Configuration extends DeviceConfigurationDTO implements ConfigurationInterface, Video, HasCamera
 {
-    // States
-    #[Sensor(
-        technicalName: 'ip_address',
-        name: 'IP Address',
-        icon: 'mdi:information-outline',
-        valueTemplate: '{{ value_json.states.ipAddress }}',
-        entityCategory: 'diagnostic'
-    )]
-    public string $ipAddress;
+    use HasCameraStream;
+    use HasIpAddress;
+    use HasStateFragments;
+    use HasDeviceStatus;
 
+    use HasCameraEntities;
+    // States
     // Internal only - not published to Home Assistant itself, but resolved
     // to a name for lastUsedByName below whenever a History row for this
     // device gets a real pet_id (see mergeHistory()).
     public ?int $lastUsedByPetId;
-
-    #[Sensor(
-        technicalName: 'last_used_by',
-        name: 'Last Used By',
-        icon: 'mdi:paw',
-        valueTemplate: '{{ value_json.states.lastUsedByName }}',
-        entityCategory: 'diagnostic'
-    )]
-    public ?string $lastUsedByName;
-
-    #[Sensor(
-        technicalName: 'device_status',
-        name: 'Device Status',
-        icon: 'mdi:information-outline',
-        valueTemplate: '{{ value_json.states.state }}',
-        entityCategory: 'diagnostic'
-    )]
-    public ?string $workingState;
-
-    #[Sensor(
-        technicalName: 'error',
-        name: 'Error',
-        icon: 'mdi:alert-circle',
-        valueTemplate: "{{ 'Ok' if value_json.states.error is none else value_json.states.error }}",
-        entityCategory: 'diagnostic'
-    )]
-    public ?string $error;
-
-    // Not published to Home Assistant - the DTO still needs the property for
-    // TakeSnapshot's bookkeeping and the Filament admin preview (UI.php).
-    public ?string $lastSnapshot;
-
-    /*
-     * The device's RTSP URL. Home Assistant's MQTT discovery has no RTSP
-     * camera platform, so this cannot become a camera entity on its own - it is
-     * published as a diagnostic sensor so the URL can be pasted into a
-     * generic/ffmpeg camera. Derived from $ipAddress in toArray(), never stored
-     * by the device.
-     */
-    #[Sensor(
-        technicalName: 'stream_url',
-        name: 'Stream URL',
-        icon: 'mdi:video-wireless',
-        valueTemplate: '{{ value_json.states.stream }}',
-        entityCategory: 'diagnostic'
-    )]
-    public ?string $stream;
 
     // Fault flags - IMPLEMENT/w7h_error_states.csv, nested under the wire
     // state's `err` object. Most names are inherited from shared litter-box
@@ -338,81 +290,32 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     public ?string $lastErrorDetail;
 
     // Camera settings
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'camera',
         name: 'Camera',
-        commandTopic: 'setting/set',
         icon: 'mdi:camera',
         valueTemplate: '{{ value_json.settings.camera }}',
-        commandTemplate: '{"camera":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"camera":{{ value }}}'
     )]
     public bool $camera;
 
     public array $cameraMultiRange;
     public array $cameraRangeTable;
-
-    #[HASwitch(
-        technicalName: 'microphone',
-        name: 'Microphone',
-        commandTopic: 'setting/set',
-        icon: 'mdi:microphone',
-        valueTemplate: '{{ value_json.settings.microphone }}',
-        commandTemplate: '{"microphone":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
-    )]
-    public bool $microphone;
-
-    #[HASwitch(
-        technicalName: 'night',
-        name: 'Night Vision',
-        commandTopic: 'setting/set',
-        icon: 'mdi:moon-new',
-        valueTemplate: '{{ value_json.settings.night }}',
-        commandTemplate: '{"night":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
-    )]
-    public bool $night;
-
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'camera_light',
         name: 'Camera Indicator Light',
-        commandTopic: 'setting/set',
         icon: 'mdi:led-on',
         valueTemplate: '{{ value_json.settings.cameraLight }}',
-        commandTemplate: '{"cameraLight":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"cameraLight":{{ value }}}'
     )]
     public bool $cameraLight;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'micro_light',
         name: 'Microphone Indicator Light',
-        commandTopic: 'setting/set',
         icon: 'mdi:led-outline',
         valueTemplate: '{{ value_json.settings.microLight }}',
-        commandTemplate: '{"microLight":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"microLight":{{ value }}}'
     )]
     public bool $microLight;
 
@@ -422,18 +325,12 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     public bool $log_upload;
 
     // Indicator light
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'light_mode',
         name: 'Light Mode',
-        commandTopic: 'setting/set',
         icon: 'mdi:toggle-switch',
         valueTemplate: '{{ value_json.settings.lightMode }}',
-        commandTemplate: '{"lightMode":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"lightMode":{{ value }}}'
     )]
     public bool $lightMode;
 
@@ -441,34 +338,22 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     public array $lightRangeTable;
     public array $toiletLightRangeTable;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'manual_lock',
         name: 'Child Lock',
-        commandTopic: 'setting/set',
         icon: 'mdi:toggle-switch',
         valueTemplate: '{{ value_json.settings.manualLock }}',
-        commandTemplate: '{"manualLock":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"manualLock":{{ value }}}'
     )]
     public bool $manualLock;
 
     // Water management
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'add_water_switch',
         name: 'Refill',
-        commandTopic: 'setting/set',
         icon: 'mdi:water-plus',
         valueTemplate: '{{ value_json.settings.addWaterSwitch }}',
-        commandTemplate: '{"addWaterSwitch":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"addWaterSwitch":{{ value }}}'
     )]
     public bool $addWaterSwitch;
 
@@ -486,18 +371,12 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     )]
     public int $addWaterMode;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'auto_water_change',
         name: 'Auto Drain & Refill',
-        commandTopic: 'setting/set',
         icon: 'mdi:autorenew',
         valueTemplate: '{{ value_json.settings.autoWaterChange }}',
-        commandTemplate: '{"autoWaterChange":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"autoWaterChange":{{ value }}}'
     )]
     public bool $autoWaterChange;
 
@@ -580,18 +459,12 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     )]
     public int $flushIntensity;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'auto_flush',
         name: 'Auto Drain & Flush',
-        commandTopic: 'setting/set',
         icon: 'mdi:pump',
         valueTemplate: '{{ value_json.settings.autoFlush }}',
-        commandTemplate: '{"autoFlush":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"autoFlush":{{ value }}}'
     )]
     public bool $autoFlush;
 
@@ -667,18 +540,12 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     public int $sleepTime;
 
     // Heater
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'heater_switch',
         name: 'Heater',
-        commandTopic: 'setting/set',
         icon: 'mdi:radiator',
         valueTemplate: '{{ value_json.settings.heaterSwitch }}',
-        commandTemplate: '{"heaterSwitch":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"heaterSwitch":{{ value }}}'
     )]
     public bool $heaterSwitch;
 
@@ -700,49 +567,31 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     public int $heaterTemp;
 
     // Detection
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'pet_detection',
         name: 'Pet Appearance Detection',
-        commandTopic: 'setting/set',
         icon: 'mdi:cat',
         valueTemplate: '{{ value_json.settings.petDetection }}',
-        commandTemplate: '{"petDetection":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"petDetection":{{ value }}}'
     )]
     public bool $petDetection;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'drink_detection',
         name: 'Drinking Detection',
-        commandTopic: 'setting/set',
         icon: 'mdi:cup-water',
         valueTemplate: '{{ value_json.settings.drinkDetection }}',
-        commandTemplate: '{"drinkDetection":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"drinkDetection":{{ value }}}'
     )]
     public bool $drinkDetection;
 
     // Sound / notifications
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'system_sound_enable',
         name: 'System Sound',
-        commandTopic: 'setting/set',
         icon: 'mdi:desktop-classic',
         valueTemplate: '{{ value_json.settings.systemSoundEnable }}',
-        commandTemplate: '{"systemSoundEnable":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"systemSoundEnable":{{ value }}}'
     )]
     public bool $systemSoundEnable;
 
@@ -761,87 +610,57 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     public int $volume;
 
     // Do-not-disturb windows
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'disturb_mode',
         name: 'Do Not Disturb',
-        commandTopic: 'setting/set',
         icon: 'mdi:bell-off-outline',
         valueTemplate: '{{ value_json.settings.disturbMode }}',
-        commandTemplate: '{"disturbMode":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"disturbMode":{{ value }}}'
     )]
     public bool $disturbMode;
 
     public array $distrubMultiRange;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'tone_mode',
         name: 'Prompt Tone Do Not Disturb',
-        commandTopic: 'setting/set',
         icon: 'mdi:bell-off-outline',
         valueTemplate: '{{ value_json.settings.toneMode }}',
-        commandTemplate: '{"toneMode":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"toneMode":{{ value }}}'
     )]
     public bool $toneMode;
 
     public array $toneMultiRange;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'wl_disturb_mode',
         name: 'Water Level Alert Do Not Disturb',
-        commandTopic: 'setting/set',
         icon: 'mdi:bell-off-outline',
         valueTemplate: '{{ value_json.settings.wlDisturbMode }}',
-        commandTemplate: '{"wlDisturbMode":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"wlDisturbMode":{{ value }}}'
     )]
     public bool $wlDisturbMode;
 
     public array $wlDisturbMultiRange;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'aw_disturb_mode',
         name: 'Add Water Alert Do Not Disturb',
-        commandTopic: 'setting/set',
         icon: 'mdi:bell-off-outline',
         valueTemplate: '{{ value_json.settings.awDisturbMode }}',
-        commandTemplate: '{"awDisturbMode":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"awDisturbMode":{{ value }}}'
     )]
     public bool $awDisturbMode;
 
     public array $awDisturbMultiRange;
 
     // AI and other settings
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'smart_frame',
         name: 'Pet Tracking',
-        commandTopic: 'setting/set',
         icon: 'mdi:border',
         valueTemplate: '{{ value_json.settings.smartFrame }}',
-        commandTemplate: '{"smartFrame":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"smartFrame":{{ value }}}'
     )]
     public bool $smartFrame;
 
@@ -940,18 +759,12 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     protected function rules(): array
     {
         return [
+            ...$this->stateRules(),
+
             // Consumables
             'cubeDurability' => ['integer', 'min:0', 'max:90'],
             'cubeNextChange' => ['integer', 'min:0'],
 
-            // States
-            'ipAddress' => ['string'],
-            'lastUsedByPetId' => ['nullable', 'integer'],
-            'lastUsedByName' => ['nullable', 'string'],
-            'workingState' => ['nullable', 'string'],
-            'error' => ['nullable', 'string'],
-            'lastSnapshot' => ['nullable', 'string'],
-            'stream' => ['nullable', 'string'],
 
             // Fault flags
             'taryD' => ['bool'],
@@ -1091,18 +904,12 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     protected function defaults(): array
     {
         return [
+            ...$this->stateDefaults(),
+
             // Consumables
             'cubeDurability' => 30,
             'cubeNextChange' => 0,
 
-            // States
-            'ipAddress' => '',
-            'lastUsedByPetId' => null,
-            'lastUsedByName' => null,
-            'workingState' => null,
-            'error' => null,
-            'lastSnapshot' => null,
-            'stream' => null,
 
             // Fault flags
             'taryD' => false,
@@ -1247,18 +1054,12 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     protected function casts(): array
     {
         return [
+            ...$this->stateCasts(),
+
             // Consumables
             'cubeDurability' => new IntegerCast(),
             'cubeNextChange' => new IntegerCast(),
 
-            // States
-            'ipAddress' => new StringCast(),
-            'lastUsedByPetId' => new IntegerCast(),
-            'lastUsedByName' => new StringCast(),
-            'workingState' => new StringCast(),
-            'error' => new StringCast(),
-            'lastSnapshot' => new StringCast(),
-            'stream' => new StringCast(),
 
             // Fault flags
             'taryD' => new BooleanCast(),
@@ -1413,7 +1214,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
             $data['ipAddress'] = $states['ipAddress'] ?? null;
             $data['lastUsedByPetId'] = $states['lastUsedByPetId'] ?? null;
             $data['lastUsedByName'] = $states['lastUsedByName'] ?? null;
-            $data['lastSnapshot'] = $states['lastSnapshot'] ?? null;
             $data['stream'] = $states['stream'] ?? null;
 
             // Fault flags
@@ -1574,7 +1374,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
                 'ipAddress' => $this->ipAddress,
                 'lastUsedByPetId' => $this->lastUsedByPetId,
                 'lastUsedByName' => $this->lastUsedByName,
-                'lastSnapshot' => $this->lastSnapshot,
                 'stream' => $this->streamUrl(),
 
                 // Fault flags
@@ -1714,14 +1513,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
         ];
     }
 
-    public function toSnapshot(): ?string
-    {
-        if (is_null($this->lastSnapshot)) {
-            return null;
-        }
-        return base64_encode(Storage::disk('snapshots')->get($this->lastSnapshot));
-    }
-
     private function defaultWeekdayRangeTable(array $rangeSub): array
     {
         return array_map(fn (int $wday) => ['wday' => $wday, 'rangeSub' => $rangeSub], range(0, 6));
@@ -1730,18 +1521,5 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     private function defaultScheduleSlots(): array
     {
         return array_fill(0, 20, ['id' => 0, 'type' => 0, 'time' => 0, 'repeats' => '']);
-    }
-
-    /**
-     * The device's RTSP URL, or null while we have not learned its IP yet.
-     * Derived rather than stored, so it follows the device across DHCP leases.
-     */
-    private function streamUrl(): ?string
-    {
-        if (empty($this->ipAddress)) {
-            return null;
-        }
-
-        return app(Rtsp::class)->urlForIp($this->ipAddress);
     }
 }

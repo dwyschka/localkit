@@ -17,6 +17,15 @@ return [
 
     'ffmpeg' => env('FFMPEG_BINARY', 'ffmpeg'),
 
+    // Pan control for devices with a motor (Purobot Ultra / T6). raptor's
+    // `rptz -s` serves GET /ptz?cmd=...&password=... on the device's IP; the
+    // port and password are the [ptz] http_port/password of its raptor.conf.
+    'ptz' => [
+        'port' => (int) env('CAMERA_PTZ_PORT', 8081),
+        'password' => env('CAMERA_PTZ_PASSWORD', 'localkit'),
+        'timeout' => (int) env('CAMERA_PTZ_TIMEOUT', 3),
+    ],
+
     // Camera previews (device list, Media section) are a cached still frame
     // grabbed from RTSP with ffmpeg instead of a live stream.
     'thumbnail' => [

@@ -24,8 +24,4 @@ class HomeassistantHelper
         }
         return sprintf('localkit/%s/%s', $device->productKey(), $device->deviceName());
     }
-
-    public static function snapshotTopic(Device|BluetoothDevice $device): string{
-        return sprintf('localkit/%s/%s/snapshot', $device->productKey(), $device->deviceName());
-    }
 }

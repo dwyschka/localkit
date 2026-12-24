@@ -6,9 +6,8 @@ use App\Homeassistant\Concerns\MergesExtraPayload;
 use Attribute;
 
 /**
- * Unlike Image (base64 payload over the shared "~" topic), MQTT Camera
- * expects raw binary image bytes on a dedicated topic - no image_encoding
- * key, no state_topic.
+ * MQTT Camera expects raw binary image bytes on a dedicated topic - no
+ * state_topic, and no shared "~" topic.
  */
 #[Attribute(Attribute::TARGET_CLASS | Attribute::TARGET_PROPERTY)]
 class Camera extends BaseEntity
@@ -33,7 +32,7 @@ class Camera extends BaseEntity
     public function payload(): array
     {
         $config = parent::payload();
-        unset($config['state_topic'], $config['image_topic'], $config['image_encoding']);
+        unset($config['state_topic']);
 
         $config['topic'] = $this->topic($this->topicSuffix);
 

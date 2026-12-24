@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Petkit\ProvisionServer;
 use App\Petkit\ProvisioningRegistry;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -31,9 +32,15 @@ class DevServerinfoResource extends PetkitHttpResource
          * A device provisioned over BLE has no such redirect - the whole point
          * of provisioning is not needing one - so the hostname resolved for
          * real and sent the device to the cloud, whatever address it had been
-         * given over Bluetooth. Its own address is correct in both setups.
+         * given over Bluetooth.
+         *
+         * Hence both lists carry one resolved address, from ProvisionServer -
+         * the same answer the BLE wizard opens with and the MQTT copy of this
+         * resource hands out. It defaults to PetKit's own European API, so an
+         * installation that sets nothing behaves like stock; PETKIT_LOCAL_IP or
+         * PETKIT_PROVISION_SERVER points it at this panel.
          */
-        $server = sprintf('http://%s/6/', config('petkit.local_ip'));
+        $server = ProvisionServer::resolve();
 
         // While a device is being provisioned it gets the address the operator
         // typed into the wizard, which is the one it was handed over Bluetooth.

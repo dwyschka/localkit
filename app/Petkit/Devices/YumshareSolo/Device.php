@@ -8,11 +8,9 @@ use App\Helpers\JsonHelper;
 use App\Helpers\Time;
 use App\Homeassistant\EventPublisher;
 use App\Homeassistant\HomeassistantTopic;
-use App\Homeassistant\Interfaces\Snapshot;
 use App\Jobs\ServiceBle;
 use App\Jobs\ServiceConnect;
 use App\Jobs\SetProperty;
-use App\Jobs\TakeSnapshot;
 use App\Models\BluetoothDevice;
 use App\Models\Device as DeviceModel;
 use App\Models\History;
@@ -22,15 +20,17 @@ use App\Petkit\BluetoothDevices\Message;
 use App\Petkit\DeviceActions;
 use App\Petkit\DeviceDefinition;
 use App\Petkit\Devices\Concerns\HandlesFeederSchedule;
+use App\Petkit\Devices\Concerns\HandlesSurplusControl;
 use App\Petkit\Devices\Configuration\ConfigurationInterface;
 use App\Petkit\DeviceStates;
 use Carbon\Carbon;
 use Illuminate\Support\Str;
 use PhpMqtt\Client\Facades\MQTT;
 
-class Device implements DeviceDefinition, Snapshot, BluetoothProxyInterface
+class Device implements DeviceDefinition, BluetoothProxyInterface
 {
     use HandlesFeederSchedule;
+    use HandlesSurplusControl;
 
     /** schedule.md §4e: confirmed single-hopper (only 'a', never 'a1'/'a2') at the wire-protocol level. */
     public const FEEDER_COUNT = 1;
@@ -39,7 +39,7 @@ class Device implements DeviceDefinition, Snapshot, BluetoothProxyInterface
         DeviceStates::WORKING, DeviceStates::IDLE,
     ];
     protected array $actions = [
-        DeviceActions::START_FEEDING, DeviceActions::TAKE_SNAPSHOT, DeviceActions::RESET_DESICCANT
+        DeviceActions::START_FEEDING, DeviceActions::RESET_DESICCANT
     ];
 
     public function __construct(protected DeviceModel $device)
@@ -306,11 +306,6 @@ class Device implements DeviceDefinition, Snapshot, BluetoothProxyInterface
         return $hasAction;
     }
 
-    public function takeSnapshot(DeviceModel $record): void
-    {
-        TakeSnapshot::dispatchSync($record);
-    }
-
     public function configurationDefinition(): ConfigurationInterface
     {
         return Configuration::fromDevice($this->getDevice());
@@ -381,11 +376,6 @@ class Device implements DeviceDefinition, Snapshot, BluetoothProxyInterface
         return json_encode($this->configurationDefinition()->toArray());
     }
 
-    public function toSnapshot(): ?string
-    {
-        return $this->configurationDefinition()->toSnapshot();
-    }
-
     #[HomeassistantTopic(topic: 'setting/set')]
     public function settings(stdClass $message)
     {
@@ -406,8 +396,8 @@ class Device implements DeviceDefinition, Snapshot, BluetoothProxyInterface
             case 'feed':
                 $this->startFeeding($this->getDevice());
                 break;
-            case 'snapshot':
-                $this->takeSnapshot($this->getDevice());
+            case 'reset_desiccant':
+                $this->resetDesiccant($this->getDevice());
                 break;
         }
     }
@@ -480,8 +470,8 @@ class Device implements DeviceDefinition, Snapshot, BluetoothProxyInterface
                 'volume' => (int)$config['volume'],
                 'selectedSound' => (int)$config['selectedSound'],
                 'numLimit' => (int)$config['numLimit'],
-                'surplusControl' => (int)$config['surplusControl'],
-                'surplusStandard' => (int)$config['surplusStandard'],
+                'surplusControl' => self::surplusThreshold((int)$config['surplusControl'], (int)$config['surplusStandard']),
+                'surplusStandard' => self::surplusStandardForWire((int)$config['surplusStandard']),
                 'smartFrame' => (int)$config['smartFrame'],
                 'upload' => (int)$config['upload'],
                 'attire' => $config['attire'],

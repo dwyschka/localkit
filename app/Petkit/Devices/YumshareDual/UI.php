@@ -4,7 +4,6 @@ namespace App\Petkit\Devices\YumshareDual;
 
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\View;
-use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Fieldset;
 use Filament\Forms\Components\Select;
@@ -14,6 +13,7 @@ use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\ViewField;
 use App\Filament\StateCasts\IdentityStateCast;
 use App\Helpers\Time;
+use App\Management\Ptz;
 use App\Management\Rtsp;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Repeater;
@@ -22,8 +22,6 @@ use Filament\Forms\Components\TimePicker;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\HtmlString;
 use PhpMqtt\Client\Facades\MQTT;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -77,12 +75,12 @@ class UI
                     ->minValue(0),
                 TextInput::make('configuration.settings.factor1')
                     ->label('Hopper 1 Calibration Factor')
-                    ->helperText('Calibration factor for the first hopper')
+                    ->helperText('Grams per portion for the first hopper. The feeder only dispenses whole portions (amount / factor, rounded down) and reports each one as this many grams, so set it to your measured portion weight. 0 turns the conversion off: amounts are then counted in portions.')
                     ->numeric()
                     ->minValue(0),
                 TextInput::make('configuration.settings.factor2')
                     ->label('Hopper 2 Calibration Factor')
-                    ->helperText('Calibration factor for the second hopper')
+                    ->helperText('Grams per portion for the second hopper. The feeder only dispenses whole portions (amount / factor, rounded down) and reports each one as this many grams, so set it to your measured portion weight. 0 turns the conversion off: amounts are then counted in portions.')
                     ->numeric()
                     ->minValue(0),
             ]),
@@ -91,24 +89,11 @@ class UI
                     'live' => app(Rtsp::class)->liveUrl($record),
                     'poster' => app(Rtsp::class)->thumbnailUrl($record),
                     'rtsp' => app(Rtsp::class)->url($record),
+                    'ptz' => app(Ptz::class)->controlUrl($record),
                 ])
                     ->hidden(fn($record) => !app(Rtsp::class)->available($record))
                     ->columnSpan('full'),
 
-                Placeholder::make('Snapshot')
-                    ->content(function ($record) {
-                        $image = $record->configuration()->lastSnapshot;
-                        if (is_null($image)) {
-                            return '';
-                        }
-                        $blob = Storage::disk('snapshots')->get($image);
-                        if (is_null($blob)) {
-                            return '';
-                        }
-                        $base64Blob = base64_encode($blob);
-                        return new HtmlString(sprintf('<img src="data:image/jpeg;base64,%s" />', $base64Blob));
-                    })
-                    ->hidden(fn($record) => is_null($record->configuration()->lastSnapshot))
             ])->collapsible()
                 ->hidden(fn($record) => is_null($record->configuration()->ipAddress) || !$record->mqtt_connected),
 
@@ -414,19 +399,32 @@ class UI
                     ->label('Vomit Detection')
                     ->helperText('Uses AI behavior recognition to detect signs of vomiting in cats and sends an instant notification'),
 
+                // Same values as the Petkit app's D4SH "Surplus Food Control"
+                // screen (ControlFoodMainFragment): an on/off switch plus a
+                // Low/Moderate/Full level, defaulting to Moderate when enabled.
                 Select::make('configuration.settings.surplusControl')
                     ->label('Surplus Food Control')
-                    ->helperText('Pause feeding while surplus food remains in the bowl')
+                    ->helperText('Pause scheduled feeds while the camera sees leftover food in the bowl')
                     ->options([
                         0 => 'off',
                         1 => 'on',
-                    ]),
+                    ])
+                    ->live()
+                    ->afterStateUpdated(function (Get $get, Set $set, $state) {
+                        if ((int) $state === 1 && !in_array((int) $get('configuration.settings.surplusStandard'), [1, 2, 3], true)) {
+                            $set('configuration.settings.surplusStandard', 2);
+                        }
+                    }),
 
-                TextInput::make('configuration.settings.surplusStandard')
+                Select::make('configuration.settings.surplusStandard')
                     ->label('Surplus Food Standard')
-                    ->helperText('Minimum amount of surplus food in the bowl before feeding pauses')
-                    ->numeric()
-                    ->minValue(0),
+                    ->helperText('Scheduled feeds pause once the camera sees this much leftover food in the bowl: Low = 30 %, Moderate = 60 %, Full = 80 % (same as the Petkit cloud)')
+                    ->options([
+                        1 => 'Low',
+                        2 => 'Moderate',
+                        3 => 'Full',
+                    ])
+                    ->visible(fn (Get $get) => (int) $get('configuration.settings.surplusControl') === 1),
             ]),
 
             Section::make('Unknown')->columns(3)->schema([

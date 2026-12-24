@@ -8,7 +8,6 @@ namespace App\Petkit\Interfaces;
  * carry the two camera related state properties below.
  *
  * @property ?string $ipAddress    The device's address on the LAN; without it there is no stream.
- * @property ?string $lastSnapshot Filename of the most recent still frame on the `snapshots` disk.
  * @property ?string $stream       The device's RTSP URL, published to Home Assistant. Derived from $ipAddress.
  */
 interface HasCamera

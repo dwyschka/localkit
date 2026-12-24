@@ -11,7 +11,7 @@
 @if($thumbnail)
     <img
         src="{{ $thumbnail }}"
-        alt="Camera snapshot"
+        alt="Camera thumbnail"
         style="width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border: 0;"
         class="rounded-lg shadow-lg"
     />

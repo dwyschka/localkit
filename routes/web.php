@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Controllers\CameraLiveController;
+use App\Http\Controllers\CameraPtzController;
 use App\Http\Controllers\CameraThumbnailController;
+use App\Http\Controllers\HttpsHintDismissController;
 use App\Http\Controllers\LogDownloadController;
 use App\Http\Controllers\MediaDownloadController;
 use App\Http\Controllers\MediaFileController;
@@ -14,6 +16,12 @@ use Illuminate\Support\Facades\Route;
 if (config('localkit.firmware_proxy')) {
     Route::any('repository/{path}', RepositoryController::class)->where('path', '.*');
 }
+
+// Dismiss the "you are on plain HTTP" hint for this session. A plain POST
+// rather than a Livewire call: the hint also greets the login page, which has
+// no Livewire component of its own to ask.
+Route::post('https-hint/dismiss', HttpsHintDismissController::class)
+    ->name('https-hint.dismiss');
 
 // Plain (non-Livewire) route so the file streams instead of being read fully
 // into memory and base64-encoded through the Livewire AJAX payload.
@@ -45,10 +53,23 @@ Route::get('camera/{device}/live.ts', CameraLiveController::class)
     ->middleware('auth')
     ->name('camera.live');
 
+// Pan motor (devices implementing HasPtz): relays one command to the device's
+// rptz server, so neither the device nor its password is exposed to the browser.
+Route::post('camera/{device}/ptz', CameraPtzController::class)
+    ->middleware('auth')
+    ->name('camera.ptz');
+
 // Pet discern reference photo, fetched directly by the device (see
 // DevDiscernPicResource) - no auth, extensionless on purpose.
 Route::get('pet/media/{id}', PetMediaController::class)
     ->name('pet.media');
+
+// Redirect /pets/{pet}/activities and /devices/{device}/activities to unified activities page
+Route::get('pets/{pet}/activities', fn ($pet) => redirect(\App\Filament\Pages\ActivitiesPage::getUrl(['pets' => [$pet]])))
+    ->middleware('auth');
+
+Route::get('devices/{device}/activities', fn ($device) => redirect(\App\Filament\Pages\ActivitiesPage::getUrl(['devices' => [$device]])))
+    ->middleware('auth');
 
 /*
  * OCI-compatible object storage emulation used by PetKit cameras.
