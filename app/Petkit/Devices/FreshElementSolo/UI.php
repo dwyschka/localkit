@@ -57,7 +57,7 @@ class UI
                     ->numeric(),
                 TextInput::make('configuration.settings.factor')
                     ->label('Factor')
-                    ->helperText('Grams per portion. The feeder only dispenses whole portions (amount / factor, rounded down) and reports each one as this many grams, so set it to your measured portion weight.')
+                    ->helperText('Grams per portion. The feeder only dispenses whole portions (amount / factor, rounded down) and reports each one as this many grams, so set it to your measured portion weight. 0 turns the conversion off: amounts are then counted in portions.')
                     ->numeric()
                     ->integer()
                     ->minValue(0)

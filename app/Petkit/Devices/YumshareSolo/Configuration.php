@@ -40,9 +40,11 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     use HasCameraEntities;
 
     // Basic settings
-    // Grams per portion: the feeder dispenses floor(amount / factor) whole
-    // portions and reports each as this many grams. min 0 like the Yumshare
-    // Dual's factor1/factor2.
+    // Grams per portion. Confirmed in the D4H/D4SH ctrl firmware: "factor" is
+    // an alias of "factor1", stored unchecked; a feed dispenses amount / factor
+    // whole portions (integer division) and real_amount reports portions *
+    // factor. Both steps are skipped when factor <= 0, so 0 means amounts are
+    // portion counts as-is - hence min 0, like the Yumshare Dual's factors.
     #[Number(
         technicalName: 'factor',
         name: 'Calibration Factor',
