@@ -57,9 +57,11 @@ class UI
                     ->numeric(),
                 TextInput::make('configuration.settings.factor')
                     ->label('Factor')
-                    ->helperText('Device-side calibration factor amounts are divided by before dispensing')
-                    ->readOnly()
-                    ->disabled(true),
+                    ->helperText('Grams per portion. The feeder only dispenses whole portions (amount / factor, rounded down) and reports each one as this many grams, so set it to your measured portion weight. 0 turns the conversion off: amounts are then counted in portions.')
+                    ->numeric()
+                    ->integer()
+                    ->minValue(0)
+                    ->maxValue(100),
             ]),
             Section::make('Settings')->columns(1)->schema([
                 Toggle::make('configuration.settings.foodWarn')
@@ -104,6 +106,16 @@ class UI
                 Toggle::make('configuration.settings.feedSound')
                     ->helperText('Turn on the prompt tone, it will ring when the food is dispensing')
                     ->label('Food dispense prompt tone'),
+            ]),
+            Section::make('Network')->schema([
+                TextInput::make('configuration.states.ipAddress')
+                    ->label('IP Address')
+                    // The firmware never reports its address in a state
+                    // payload, so the broker's source address is the only
+                    // automatic source (see MQTT\Localkit).
+                    ->helperText('Learned from the broker when the device connects. Set it by hand if it stays empty or wrong - the next connect with a known address wins.')
+                    ->ip()
+                    ->placeholder('192.168.1.42'),
             ]),
             Section::make('Feeding Plan')
                 ->schema([

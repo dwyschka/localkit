@@ -18,6 +18,23 @@ return Application::configure(basePath: dirname(__DIR__))
         apiPrefix: '6',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        /*
+         * Trusted only when asked for: the shipped image terminates TLS itself
+         * and sets HTTPS, so trusting forwarded headers by default would let
+         * any client claim its connection is secure. A panel behind another
+         * reverse proxy opts in with LOCALKIT_TRUSTED_PROXIES - and must, or
+         * the https hint (App\Localkit\HttpsUpgrade) never sees the proxy's
+         * X-Forwarded-Proto and cannot tell that the connection is already
+         * encrypted.
+         *
+         * Guarded because this callback also runs when the console kernel is
+         * resolved, before the config repository exists. The value only ever
+         * matters for HTTP requests, which resolve their kernel afterwards.
+         */
+        $middleware->trustProxies(at: app()->bound('config')
+            ? config('localkit.https.trusted_proxies')
+            : null);
+
         $middleware->validateCsrfTokens(except: [
            't6/*',
            'oci/*'

@@ -286,8 +286,16 @@ class UI
                     ->numeric()
                     ->label('Num Limit'),
             ]),
-
-
+            Section::make('Network')->schema([
+                TextInput::make('configuration.states.ipAddress')
+                    ->label('IP Address')
+                    // The firmware never reports its address in a state
+                    // payload, so the broker's source address is the only
+                    // automatic source (see MQTT\Localkit).
+                    ->helperText('Learned from the broker when the device connects. Set it by hand if it stays empty or wrong - the next connect with a known address wins.')
+                    ->ip()
+                    ->placeholder('192.168.1.42'),
+            ]),
         ];
     }
 

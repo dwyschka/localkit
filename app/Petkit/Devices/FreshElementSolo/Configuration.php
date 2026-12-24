@@ -8,7 +8,7 @@ use App\DTOs\MultiRangeDTO;
 use App\DTOs\RangeDTO;
 use App\DTOs\SandFullWeightDTO;
 use App\Homeassistant\Button;
-use App\Homeassistant\HASwitch;
+use App\Homeassistant\Attributes\SettingSwitch;
 use App\Homeassistant\Number;
 use App\Homeassistant\Select;
 use App\Homeassistant\Sensor;
@@ -20,93 +20,63 @@ use WendellAdriel\ValidatedDTO\Casting\DTOCast;
 use WendellAdriel\ValidatedDTO\Casting\IntegerCast;
 use WendellAdriel\ValidatedDTO\Casting\StringCast;
 use WendellAdriel\ValidatedDTO\Casting\ArrayCast;
+use App\Petkit\Devices\Concerns\HasFeedersDesiccant;
+use App\Petkit\Devices\Concerns\HasIpAddress;
+use App\Petkit\Devices\Concerns\HasDeviceStatus;
 
 class Configuration extends DeviceConfigurationDTO implements ConfigurationInterface
 {
+    use HasDeviceStatus;
+    use HasIpAddress;
 
-    #[Sensor(
+    use HasFeedersDesiccant;
+
+    // Grams per portion. Confirmed in the D4H/D4SH ctrl firmware: "factor" is
+    // an alias of "factor1", stored unchecked; a feed dispenses amount / factor
+    // whole portions (integer division) and real_amount reports portions *
+    // factor. Both steps are skipped when factor <= 0, so 0 means amounts are
+    // portion counts as-is - hence min 0, like the Yumshare Dual's factors.
+    #[Number(
         technicalName: 'factor',
         name: 'Calibration Factor',
+        commandTopic: 'setting/set',
         icon: 'mdi:tune-variant',
-        entityCategory: 'diagnostic',
-        valueTemplate: '{{ value_json.settings.factor }}'
+        valueTemplate: '{{ value_json.settings.factor }}',
+        commandTemplate: '{"factor":{{ value }}}',
+        entityCategory: 'config',
+        min: 0,
+        max: 100,
+        step: 1
     )]
     public int $factor;
-
-    #[Sensor(
-        technicalName: 'error',
-        name: 'Error',
-        icon: 'mdi:alert-circle',
-        valueTemplate: "{{ 'Ok' if value_json.states.error is none else value_json.states.error }}",
-        entityCategory: 'diagnostic'
-    )]
-    public ?string $error;
-
-    #[Sensor(
-        technicalName: 'device_status',
-        name: 'Device Status',
-        icon: 'mdi:information-outline',
-        valueTemplate: '{{ value_json.states.state }}',
-        entityCategory: 'diagnostic'
-    )]
-    public ?string $workingState;
-
     // Internal only - not published to Home Assistant itself. This device
     // has no weight sensor or pet_discern topic, so nothing currently
     // resolves a real pet_id here; stays null until it does.
     public ?int $lastUsedByPetId;
-
-    #[Sensor(
-        technicalName: 'last_used_by',
-        name: 'Last Used By',
-        icon: 'mdi:paw',
-        valueTemplate: '{{ value_json.states.lastUsedByName }}',
-        entityCategory: 'diagnostic'
-    )]
-    public ?string $lastUsedByName;
-
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'food_warn',
         name: 'Refill alarm',
-        commandTopic: 'setting/set',
         icon: 'mdi:toggle-switch',
         valueTemplate: '{{ value_json.settings.foodWarn | string }}',
-        commandTemplate: '{"foodWarn":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"foodWarn":{{ value }}}'
     )]
     public bool $foodWarn;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'feed_sound',
         name: 'Food dispense prompt tone',
-        commandTopic: 'setting/set',
         icon: 'mdi:toggle-switch',
         valueTemplate: '{{ value_json.settings.feedSound }}',
-        commandTemplate: '{"feedSound":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"feedSound":{{ value }}}'
     )]
     public bool $feedSound;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'multi_config',
         name: 'Multi Config',
-        commandTopic: 'setting/set',
         icon: 'mdi:toggle-switch',
         valueTemplate: '{{ value_json.settings.multiConfig }}',
-        commandTemplate: '{"multiConfig":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"multiConfig":{{ value }}}'
     )]
     public bool $multiConfig;
 
@@ -114,50 +84,32 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
 
     public RangeDTO $lightRange;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'share_open',
         name: 'Share Open',
-        commandTopic: 'setting/set',
         icon: 'mdi:toggle-switch',
         valueTemplate: '{{ value_json.settings.shareOpen }}',
-        commandTemplate: '{"shareOpen":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"shareOpen":{{ value }}}'
     )]
     public bool $shareOpen;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'light_mode',
         name: 'Indicator Light',
-        commandTopic: 'setting/set',
         icon: 'mdi:toggle-switch',
         valueTemplate: '{{ value_json.settings.lightMode }}',
-        commandTemplate: '{"lightMode":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"lightMode":{{ value }}}'
     )]
     public bool $lightMode;
 
     public MultiRangeDTO $lightMultiRange;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'manual_lock',
         name: 'Child lock',
-        commandTopic: 'setting/set',
         icon: 'mdi:toggle-switch',
         valueTemplate: '{{ value_json.settings.manualLock }}',
-        commandTemplate: '{"manualLock":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"manualLock":{{ value }}}'
     )]
     public bool $manualLock;
 
@@ -185,57 +137,11 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     public array $schedule;
 
 
-    #[Button(
-        technicalName: 'action_feed',
-        name: 'Feed',
-        commandTopic: 'action/start',
-        icon: 'mdi:information-outline',
-        commandTemplate: '{"action": "feed"}',
-        availabilityTemplate: 'online',
-    )]
-    private $actionFeed = 1;
-
-    #[Button(
-        technicalName: 'action_reset_desiccant',
-        name: 'Reset Desiccant',
-        commandTopic: 'action/start',
-        icon: 'mdi:diamond-stone',
-        commandTemplate: '{"action": "reset_desiccant"}',
-        availabilityTemplate: 'online',
-    )]
-    private $actionResetDesiccant = 1;
-
-    #[Number(
-        technicalName: 'desiccant_durability',
-        name: 'Desiccant Durability',
-        commandTopic: 'setting/set',
-        icon: 'mdi:diamond-stone',
-        valueTemplate: '{{ value_json.consumables.desiccantDurability }}',
-        commandTemplate: '{"desiccantDurability":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        entityCategory: 'config',
-        min: 0,
-        max: 90,
-        step: 1
-    )]
-    public int $desiccantDurability;
-
-
-    #[Sensor(
-        technicalName: 'durability_in_days',
-        name: 'Next Desiccant Change in Days',
-        icon: 'mdi:update',
-        unitOfMeasurement: 'd',
-        valueTemplate: '{{ ((value_json.consumables.desiccantNextChange - as_timestamp(now())) / 86400) | round(1) }}',
-        entityCategory: 'diagnostic'
-    )]
-    public int $desiccantNextChange;
-
     protected function rules(): array
     {
         return [
-            'factor' => ['integer', 'min:1', 'max:100'],
+            'ipAddress' => ['nullable', 'string'],
+            'factor' => ['integer', 'min:0', 'max:100'],
             'error' => ['nullable', 'string'],
             'workingState' => ['nullable', 'string'],
             'lastUsedByPetId' => ['nullable', 'integer'],
@@ -259,6 +165,7 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     protected function defaults(): array
     {
         return [
+            'ipAddress' => null,
             'factor' => 10,
             'error' => null,
             'workingState' => 'IDLE',
@@ -296,6 +203,7 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
             'manualLock' => new BooleanCast(),
             'foodWarn' => new BooleanCast(),
             'feedSound' => new BooleanCast(),
+            'ipAddress' => new StringCast(),
             'error' => new StringCast(),
             'workingState' => new StringCast(),
             'lastUsedByPetId' => new IntegerCast(),
@@ -316,6 +224,7 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
         $data['desiccantNextChange'] = $config['consumables']['desiccantNextChange'] ?? null;
 
         // Load states
+        $data['ipAddress'] = $config['states']['ipAddress'] ?? null;
         $data['workingState'] = $config['states']['state'] ?? null;
         $data['error'] = $config['states']['error'] ?? null;
         $data['lastUsedByPetId'] = $config['states']['lastUsedByPetId'] ?? null;
@@ -351,6 +260,7 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
             'states' => [
                 'state' => $this->workingState,
                 'error' => $this->error,
+                'ipAddress' => $this->ipAddress,
                 'lastUsedByPetId' => $this->lastUsedByPetId,
                 'lastUsedByName' => $this->lastUsedByName,
             ],
@@ -371,4 +281,15 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
         ];
     }
 
+    /**
+     * Discovery entries this device no longer publishes, cleared from Home
+     * Assistant on the next discovery (see AutoDiscoveryService::discover()).
+     * factor used to be a read-only sensor; it is a number now.
+     *
+     * @return array<int, array{0: string, 1: string}>
+     */
+    public function retiredDiscoveryEntities(): array
+    {
+        return [['sensor', 'factor']];
+    }
 }

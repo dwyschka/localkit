@@ -13,10 +13,21 @@ services:
         volumes:
             - ./:/var/www/html/
         environment:
+            # Where the "you are on plain HTTP" hint sends you. The panel serves
+            # both, and this file publishes them apart - HTTP on 8080, HTTPS on
+            # 8081 - so the hint cannot guess the port from the request, and is
+            # told: 8081:443 below. Set LOCALKIT_HTTPS_PORT=0 to drop the hint,
+            # or change both numbers together when remapping the ports.
+            - LOCALKIT_HTTPS_PORT=8081
             - APP_TIMEZONE=Europe/Berlin
             - DB_CONNECTION=sqlite
             - DB_DATABASE=/var/www/html/storage/localkit.sqlite
+            # Address devices are told to call. PETKIT_LOCAL_IP is the older
+            # knob (bare host, wrapped in http://<ip>/6/); PETKIT_PROVISION_SERVER
+            # takes a whole URL and wins. Leave both unset to use PetKit's own
+            # European API, http://api-eu.petkt.com/6/.
             - PETKIT_LOCAL_IP=10.10.46.105
+            # - PETKIT_PROVISION_SERVER=http://10.10.46.105/6/
             - LOCALKIT_BROKER_HOST=localkit-broker
             - LOCALKIT_BROKER_PORT=443
             - HOMEASSISTANT_PORT=1883

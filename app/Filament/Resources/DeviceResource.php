@@ -14,6 +14,7 @@ use Filament\Tables\Columns\IconColumn;
 use App\Management\Rtsp;
 use Filament\Actions\EditAction;
 use Filament\Actions\Action;
+use App\Filament\Pages\ActivitiesPage;
 use App\Filament\Resources\DeviceResource\Pages\ListDevices;
 use App\Filament\Resources\DeviceResource\Pages\EditDevice;
 use App\Filament\Resources\DeviceResource\Pages;
@@ -26,6 +27,7 @@ use App\Petkit\Devices\FreshElement3\Device as PetkitFreshElement3;
 use App\Petkit\Devices\FreshElementSolo\Device as PetkitFreshElementSolo;
 use App\Petkit\Devices\PuraMax\Device as PetkitPuraMax;
 use App\Petkit\Devices\PurobotCrystal\Device as PetkitPurobotCrystal;
+use App\Petkit\Devices\PurobotMax\Device as PetkitPurobotMax;
 use App\Petkit\Devices\PurobotUltra\Device as PetkitPurobotUltra;
 use App\Petkit\Devices\YumshareSolo\Device as PetkitYumshareSolo;
 use App\Petkit\Devices\YumshareDual\Device as PetkitYumshareDual;
@@ -79,6 +81,7 @@ class DeviceResource extends Resource
                                 'd4sh' => PetkitYumshareDual::deviceName(),
                                 't7' => PetkitPurobotCrystal::deviceName(),
                                 't6' => PetkitPurobotUltra::deviceName(),
+                                't5' => PetkitPurobotMax::deviceName(),
                                 'w7h' => PetkitEversweetUltra::deviceName(),
                                 ...($record && filled($record->device_type) && ! $record->isSupported()
                                     ? [$record->device_type => $record->definition()->deviceName()]
@@ -234,7 +237,7 @@ class DeviceResource extends Resource
                     ->color('purple')
                     ->button()
                     ->size('sm')
-                    ->url(fn($record) => DeviceResource::getUrl('activities', ['record' => $record])),
+                    ->url(fn($record) => ActivitiesPage::getUrl(['devices' => [$record->id]])),
 
                 ...array_map(
                     function (Action $action) {
@@ -264,7 +267,6 @@ class DeviceResource extends Resource
             str_contains($name, 'OTA') => 'heroicon-m-arrow-down-tray',
             str_starts_with($name, 'Start Cleaning') => 'heroicon-m-sparkles',
             str_contains($name, 'Feeding') => 'heroicon-m-cake',
-            str_contains($name, 'Snapshot') => 'heroicon-m-camera',
             str_contains($name, 'Deodorize'), str_contains($name, 'Odour') => 'heroicon-m-beaker',
             str_contains($name, 'Lightning') => 'heroicon-m-bolt',
             str_contains($name, 'Level') => 'heroicon-m-scale',
@@ -289,7 +291,6 @@ class DeviceResource extends Resource
         return [
             'index' => ListDevices::route('/'),
             'edit' => EditDevice::route('/{record}/edit'),
-            'activities' => Pages\PetkitActivities::route('/{record}/activities'),
             'activity' => Pages\PetkitActivityDetail::route('/{record}/activities/{historyId}'),
         ];
     }

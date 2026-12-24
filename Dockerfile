@@ -4,9 +4,9 @@ USER root
 RUN docker-php-serversideup-s6-init
 
 # ffmpeg is how localkit talks to the cameras: the devices only serve RTSP,
-# which no browser can play, so ffmpeg grabs the still frames for snapshots and
-# thumbnails (CameraThumbnailController, TakeSnapshot) and remuxes the stream to
-# MPEG-TS for the live view (CameraLiveController).
+# which no browser can play, so ffmpeg grabs the still frames for the panel
+# thumbnails (CameraThumbnailController) and remuxes the stream to MPEG-TS for
+# the live view (CameraLiveController).
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ffmpeg \
     && rm -rf /var/lib/apt/lists/*
