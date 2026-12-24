@@ -433,17 +433,13 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
         $action = $message->action ?? null;
         switch ($action) {
             case 'feed':
-                $amount1 = isset($message->amount1) ? (int)$message->amount1 : (isset($message->amount) ? (int)$message->amount : null);
-                $amount2 = isset($message->amount2) ? (int)$message->amount2 : (isset($message->amount) ? (int)$message->amount : null);
-                $this->startFeeding($this->getDevice(), $amount1, $amount2);
+                $this->startFeeding($this->getDevice());
                 break;
             case 'feed_hopper_1':
-                $amount1 = isset($message->amount1) ? (int)$message->amount1 : (isset($message->amount) ? (int)$message->amount : 1);
-                $this->startFeeding($this->getDevice(), $amount1, 0);
+                $this->startFeeding($this->getDevice(), null, 0);
                 break;
             case 'feed_hopper_2':
-                $amount2 = isset($message->amount2) ? (int)$message->amount2 : (isset($message->amount) ? (int)$message->amount : 1);
-                $this->startFeeding($this->getDevice(), 0, $amount2);
+                $this->startFeeding($this->getDevice(), 0, null);
                 break;
             case 'reset_desiccant':
                 $this->resetDesiccant($this->getDevice());

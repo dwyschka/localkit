@@ -423,7 +423,7 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     // Buttons
     #[Button(
         technicalName: 'action_feed_hopper_1',
-        name: 'Feed 1 Dose Hopper 1',
+        name: 'Feed Hopper 1',
         commandTopic: 'action/start',
         icon: 'mdi:numeric-1-box-outline',
         commandTemplate: '{"action": "feed_hopper_1"}',
@@ -433,7 +433,7 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
 
     #[Button(
         technicalName: 'action_feed_hopper_2',
-        name: 'Feed 1 Dose Hopper 2',
+        name: 'Feed Hopper 2',
         commandTopic: 'action/start',
         icon: 'mdi:numeric-2-box-outline',
         commandTemplate: '{"action": "feed_hopper_2"}',
