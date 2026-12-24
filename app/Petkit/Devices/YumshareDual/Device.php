@@ -430,10 +430,16 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
     #[HomeassistantTopic('action/start')]
     public function action(stdClass $message): void
     {
-        $action = $message->action;
+        $action = $message->action ?? null;
         switch ($action) {
             case 'feed':
                 $this->startFeeding($this->getDevice());
+                break;
+            case 'feed_hopper_1':
+                $this->startFeeding($this->getDevice(), null, 0);
+                break;
+            case 'feed_hopper_2':
+                $this->startFeeding($this->getDevice(), 0, null);
                 break;
             case 'reset_desiccant':
                 $this->resetDesiccant($this->getDevice());

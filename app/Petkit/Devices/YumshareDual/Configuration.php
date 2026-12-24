@@ -421,6 +421,26 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     public int $hertz;
 
     // Buttons
+    #[Button(
+        technicalName: 'action_feed_hopper_1',
+        name: 'Feed Hopper 1',
+        commandTopic: 'action/start',
+        icon: 'mdi:numeric-1-box-outline',
+        commandTemplate: '{"action": "feed_hopper_1"}',
+        availabilityTemplate: 'online',
+    )]
+    private $actionFeedHopper1 = 1;
+
+    #[Button(
+        technicalName: 'action_feed_hopper_2',
+        name: 'Feed Hopper 2',
+        commandTopic: 'action/start',
+        icon: 'mdi:numeric-2-box-outline',
+        commandTemplate: '{"action": "feed_hopper_2"}',
+        availabilityTemplate: 'online',
+    )]
+    private $actionFeedHopper2 = 1;
+
     protected function rules(): array
     {
         return [
