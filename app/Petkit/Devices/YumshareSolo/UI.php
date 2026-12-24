@@ -4,7 +4,6 @@ namespace App\Petkit\Devices\YumshareSolo;
 
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\View;
-use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Fieldset;
 use Filament\Forms\Components\Select;
@@ -14,6 +13,7 @@ use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\ViewField;
 use App\Filament\StateCasts\IdentityStateCast;
 use App\Helpers\Time;
+use App\Management\Ptz;
 use App\Management\Rtsp;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Repeater;
@@ -22,8 +22,6 @@ use Filament\Forms\Components\TimePicker;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\HtmlString;
 use PhpMqtt\Client\Facades\MQTT;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -78,24 +76,11 @@ class UI
                     'live' => app(Rtsp::class)->liveUrl($record),
                     'poster' => app(Rtsp::class)->thumbnailUrl($record),
                     'rtsp' => app(Rtsp::class)->url($record),
+                    'ptz' => app(Ptz::class)->controlUrl($record),
                 ])
                     ->hidden(fn($record) => !app(Rtsp::class)->available($record))
                     ->columnSpan('full'),
 
-                Placeholder::make('Snapshot')
-                    ->content(function ($record) {
-                        $image = $record->configuration()->lastSnapshot;
-                        if (is_null($image)) {
-                            return '';
-                        }
-                        $blob = Storage::disk('snapshots')->get($image);
-                        if (is_null($blob)) {
-                            return '';
-                        }
-                        $base64Blob = base64_encode($blob);
-                        return new HtmlString(sprintf('<img src="data:image/jpeg;base64,%s" />', $base64Blob));
-                    })
-                    ->hidden(fn($record) => is_null($record->configuration()->lastSnapshot))
             ])->collapsible()
                 ->hidden(fn($record) => is_null($record->configuration()->ipAddress) || !$record->mqtt_connected),
 
@@ -379,11 +364,36 @@ class UI
                     ),
 
             ]),
-            Section::make('AI LAB')->schema([
-                Select::make('configuration.settings.surplusControl')->options([
-                    0 => 'off',
-                    1 => 'on',
-                ])
+            Section::make('AI LAB')->columns(2)->schema([
+                // Same values as the Petkit app's "Surplus Food Control"
+                // screen: an on/off switch plus a Low/Moderate/Full level,
+                // defaulting to Moderate when enabled. Device::toDeviceInfo()
+                // turns them into the percentage the firmware expects.
+                Select::make('configuration.settings.surplusControl')
+                    ->label('Surplus Food Control')
+                    ->helperText('Pause scheduled feeds while the camera sees leftover food in the bowl')
+                    ->options([
+                        0 => 'off',
+                        1 => 'on',
+                    ])
+                    // Older configs stored a percentage here (default 60) - any non-zero value is "on".
+                    ->formatStateUsing(fn ($state) => (int) $state > 0 ? 1 : 0)
+                    ->live()
+                    ->afterStateUpdated(function (Get $get, Set $set, $state) {
+                        if ((int) $state === 1 && !in_array((int) $get('configuration.settings.surplusStandard'), [1, 2, 3], true)) {
+                            $set('configuration.settings.surplusStandard', 2);
+                        }
+                    }),
+
+                Select::make('configuration.settings.surplusStandard')
+                    ->label('Surplus Food Standard')
+                    ->helperText('Scheduled feeds pause once the camera sees this much leftover food in the bowl: Low = 30 %, Moderate = 60 %, Full = 80 % (same as the Petkit cloud)')
+                    ->options([
+                        1 => 'Low',
+                        2 => 'Moderate',
+                        3 => 'Full',
+                    ])
+                    ->visible(fn (Get $get) => (int) $get('configuration.settings.surplusControl') > 0),
             ]),
 
             Section::make('Unknown')->columns(3)->schema([

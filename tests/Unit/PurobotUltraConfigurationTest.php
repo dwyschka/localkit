@@ -4,6 +4,7 @@ namespace Tests\Unit;
 
 use App\DTOs\PetkitDTOInterface;
 use App\DTOs\UserHomeModeDTO;
+use App\Petkit\Devices\Concerns\DelayedCleaningOptions;
 use App\Petkit\Devices\PurobotUltra\Configuration;
 use App\Petkit\Devices\PurobotUltra\Device;
 use PHPUnit\Framework\TestCase;
@@ -216,5 +217,50 @@ class PurobotUltraConfigurationTest extends TestCase
     public function test_device_name(): void
     {
         $this->assertSame('Purobot Ultra', Device::deviceName());
+    }
+
+    /**
+     * The T6 must not start capturing snapshots again. The cross-device rule
+     * lives in NoSnapshotCaptureTest; this keeps the device-local assertion of
+     * the `actions` list, which is where a copy would most likely reappear.
+     */
+    public function test_the_device_captures_no_snapshots(): void
+    {
+        $r = new ReflectionClass(Device::class);
+
+        $this->assertNotContains(
+            'take_snapshot',
+            $r->getProperty('actions')->getDefaultValue()
+        );
+
+        $this->assertFalse($r->hasMethod('takeSnapshot'));
+    }
+
+    /**
+     * The Delayed Cleaning list lives in DelayedCleaningOptions now, so the
+     * form reads it instead of carrying its own copy. #89 added the shorter
+     * intervals; they have to survive in the shared definition.
+     */
+    public function test_delayed_cleaning_ui_options_include_short_intervals(): void
+    {
+        $ui = file_get_contents(
+            dirname(__DIR__, 2) . '/app/Petkit/Devices/PurobotUltra/UI.php'
+        );
+
+        $this->assertStringContainsString(
+            "->options(DelayedCleaningOptions::options())",
+            $ui,
+            'the Delayed Cleaning Select has to read the shared definition'
+        );
+
+        $options = DelayedCleaningOptions::options();
+
+        foreach ([0, 30, 60, 300, 600, 900, 1200, 1800, 2400, 3000, 3600] as $seconds) {
+            $this->assertArrayHasKey(
+                $seconds,
+                $options,
+                "Delayed Cleaning is missing $seconds seconds"
+            );
+        }
     }
 }

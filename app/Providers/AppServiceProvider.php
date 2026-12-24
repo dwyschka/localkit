@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use Exception;
 use App\Localkit\OTA;
+use App\Management\Ptz;
 use App\Management\Rtsp;
 use App\Management\S6;
 use App\Models\User;
@@ -59,6 +60,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(Rtsp::class, function () {
             return new Rtsp();
         });
+
+        $this->app->bind(Ptz::class, fn() => new Ptz());
 
         $this->app->bind(OTA::class, fn() => new OTA());
 

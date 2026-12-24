@@ -4,6 +4,7 @@ namespace App\Filament\Concerns;
 
 use App\Models\Device;
 use App\Petkit\TelnetClient;
+use App\Petkit\ProvisionServer;
 use App\Petkit\ProvisioningRegistry;
 use DateTimeZone;
 use Illuminate\Support\Carbon;
@@ -61,13 +62,13 @@ trait InteractsWithProvisioning
     /**
      * Where the device should phone home to.
      *
-     * PetKit's own value is `http://api.eu-pet.com/6/`, and the device appends
-     * its paths to it verbatim - so the trailing `/6/` belongs in the URL. Port
-     * 80 because ESP32 models (t4, d3, d4) will not use anything else.
+     * ProvisionServer owns the answer, so the wizard opens with exactly what
+     * `dev_serverinfo` will later hand the device - the two drifting apart is
+     * what once moved a BLE-provisioned device off its own server.
      */
     protected function defaultProvisionServer(): string
     {
-        return 'http://' . config('petkit.local_ip', '127.0.0.1') . '/6/';
+        return ProvisionServer::resolve();
     }
 
     /**
@@ -208,30 +209,14 @@ trait InteractsWithProvisioning
         // rendered into the wizard's x-data, and changing it mid-run makes
         // Livewire morph the attribute, which tears down and re-creates the
         // Alpine component - along with the polling loop running inside it.
-        ProvisioningRegistry::beginRun($this->sanitizeProvisionServer($server));
+        // The field's contents are the browser's, so they are only kept if a
+        // device could call them; otherwise the run opens on this
+        // installation's own default rather than on PetKit's cloud.
+        ProvisioningRegistry::beginRun(ProvisionServer::sanitize($server, $this->defaultProvisionServer()));
 
         if ($mac !== '') {
             $this->registerProvisioning($mac);
         }
-    }
-
-    /**
-     * The given address if it is one the device could actually call, else the
-     * panel's default. A scheme other than http(s) is rejected rather than
-     * rewritten: the browser already forces http before sending, so anything
-     * else arriving here is not something to guess at.
-     */
-    protected function sanitizeProvisionServer(string $server): string
-    {
-        $server = trim($server);
-
-        if ($server === '' || ! filter_var($server, FILTER_VALIDATE_URL)) {
-            return $this->defaultProvisionServer();
-        }
-
-        return in_array(parse_url($server, PHP_URL_SCHEME), ['http', 'https'], true)
-            ? $server
-            : $this->defaultProvisionServer();
     }
 
     /**
