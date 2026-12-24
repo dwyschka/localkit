@@ -10,18 +10,16 @@
             </div>
         </x-slot>
 
+        @if ($this->hasActiveFilters())
+            <x-slot name="afterHeader">
+                <button type="button" class="petkit-filter-reset" wire:click="resetFilters">
+                    {{ __('Reset filters') }}
+                </button>
+            </x-slot>
+        @endif
+
         {{-- Shared Activity Filter Toolbar --}}
         @include('filament.pages.activities.filter-toolbar')
-
-        {{-- Active Filter Chips --}}
-        @if ($this->hasActiveFilters())
-            <div style="display:flex;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:1.5rem;padding-top:0.25rem;">
-                <span style="font-size:0.75rem;font-weight:600;color:var(--gray-400);text-transform:uppercase;letter-spacing:0.04em;">
-                    {{ __('Active filters:') }}
-                </span>
-                @include('filament.pages.activities.filter-chips')
-            </div>
-        @endif
 
         <x-petkit-timeline
             :histories="$this->getHistories()"

@@ -393,6 +393,50 @@ trait HasActivityFilters
         $this->onFilterUpdated();
     }
 
+    public function clearDeviceFilter(): void
+    {
+        $this->deviceIds = [];
+        $this->onFilterUpdated();
+    }
+
+    public function clearPetFilter(): void
+    {
+        $this->petIds = [];
+        $this->onFilterUpdated();
+    }
+
+    public function clearTypeFilter(): void
+    {
+        $this->types = [];
+        $this->onFilterUpdated();
+    }
+
+    public function clearMediaFilter(): void
+    {
+        $this->mediaTypes = [];
+        $this->onFilterUpdated();
+    }
+
+    /**
+     * Toolbar label for a multi-select filter: the first selected name, plus
+     * how many more are selected ("Litterbox +2"). Falls back to the filter's
+     * name and count when none of the selected ids resolve any more (e.g. a
+     * deleted device still in a shared URL).
+     *
+     * @param array<int|string, string> $names
+     */
+    public static function filterSummary(array $names, int $selectedCount, string $fallback): string
+    {
+        if ($names === []) {
+            return "{$fallback} ({$selectedCount})";
+        }
+
+        $first = reset($names);
+        $more = $selectedCount - 1;
+
+        return $more > 0 ? "{$first} +{$more}" : $first;
+    }
+
     public function removeDateFilter(): void
     {
         $this->dateFrom = null;

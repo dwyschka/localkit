@@ -1,5 +1,5 @@
 {{-- Shared Activity Filter Toolbar across Activities and Timeline Scrubber pages --}}
-<div style="display:flex;align-items:center;gap:0.75rem;margin-bottom:0.75rem;flex-wrap:wrap;">
+<div class="petkit-filter-bar">
     {{-- Device Multi-Select Dropdown --}}
     <div
         wire:key="filter-dropdown-devices"
@@ -8,20 +8,13 @@
         x-on:keydown.escape.stop="open = false"
         x-on:pointerdown.outside="open = false"
     >
-        <x-filament::button
-            color="gray"
-            size="sm"
+        <x-petkit-filter-trigger
             icon="heroicon-m-rectangle-stack"
-            icon-position="before"
-            x-on:pointerdown="open = !open"
-        >
-            {{ __('Devices') }}
-            @if (count($this->deviceIds) > 0)
-                <span class="petkit-filter-btn-badge">
-                    {{ count($this->deviceIds) }}
-                </span>
-            @endif
-        </x-filament::button>
+            :label="count($this->deviceIds) > 0 ? $this::filterSummary($this->activeDeviceFilters(), count($this->deviceIds), __('Devices')) : __('Devices')"
+            :active="count($this->deviceIds) > 0"
+            clear="clearDeviceFilter"
+            :clear-title="__('Clear device filter')"
+        />
 
         <div
             x-show="open"
@@ -57,20 +50,13 @@
         x-on:keydown.escape.stop="open = false"
         x-on:pointerdown.outside="open = false"
     >
-        <x-filament::button
-            color="gray"
-            size="sm"
+        <x-petkit-filter-trigger
             icon="heroicon-m-heart"
-            icon-position="before"
-            x-on:pointerdown="open = !open"
-        >
-            {{ __('Pets') }}
-            @if (count($this->petIds) > 0)
-                <span class="petkit-filter-btn-badge">
-                    {{ count($this->petIds) }}
-                </span>
-            @endif
-        </x-filament::button>
+            :label="count($this->petIds) > 0 ? $this::filterSummary($this->activePetFilters(), count($this->petIds), __('Pets')) : __('Pets')"
+            :active="count($this->petIds) > 0"
+            clear="clearPetFilter"
+            :clear-title="__('Clear pet filter')"
+        />
 
         <div
             x-show="open"
@@ -115,20 +101,13 @@
         x-on:keydown.escape.stop="open = false"
         x-on:pointerdown.outside="open = false"
     >
-        <x-filament::button
-            color="gray"
-            size="sm"
+        <x-petkit-filter-trigger
             icon="heroicon-m-tag"
-            icon-position="before"
-            x-on:pointerdown="open = !open"
-        >
-            {{ __('Types') }}
-            @if (count($this->types) > 0)
-                <span class="petkit-filter-btn-badge">
-                    {{ count($this->types) }}
-                </span>
-            @endif
-        </x-filament::button>
+            :label="count($this->types) > 0 ? $this::filterSummary($this->activeTypeFilters(), count($this->types), __('Types')) : __('Types')"
+            :active="count($this->types) > 0"
+            clear="clearTypeFilter"
+            :clear-title="__('Clear type filter')"
+        />
 
         <div
             x-show="open"
@@ -169,20 +148,13 @@
         x-on:keydown.escape.stop="open = false"
         x-on:pointerdown.outside="open = false"
     >
-        <x-filament::button
-            color="gray"
-            size="sm"
+        <x-petkit-filter-trigger
             icon="heroicon-m-photo"
-            icon-position="before"
-            x-on:pointerdown="open = !open"
-        >
-            {{ __('Media') }}
-            @if (count($this->mediaTypes) > 0)
-                <span class="petkit-filter-btn-badge">
-                    {{ count($this->mediaTypes) }}
-                </span>
-            @endif
-        </x-filament::button>
+            :label="count($this->mediaTypes) > 0 ? $this::filterSummary($this->activeMediaFilters(), count($this->mediaTypes), __('Media')) : __('Media')"
+            :active="count($this->mediaTypes) > 0"
+            clear="clearMediaFilter"
+            :clear-title="__('Clear media filter')"
+        />
 
         <div
             x-show="open"
@@ -218,18 +190,13 @@
         x-on:keydown.escape.stop="open = false"
         x-on:pointerdown.outside="open = false"
     >
-        <x-filament::button
-            color="gray"
-            size="sm"
+        <x-petkit-filter-trigger
             icon="heroicon-m-calendar"
-            icon-position="before"
-            x-on:pointerdown="open = !open"
-        >
-            {{ $this->activeDateFilterLabel() ?? __('Date') }}
-            @if ($this->dateFrom || $this->dateTo)
-                <span style="display:inline-flex;align-items:center;justify-content:center;margin-left:0.375rem;width:0.5rem;height:0.5rem;border-radius:9999px;background:var(--primary-500);"></span>
-            @endif
-        </x-filament::button>
+            :label="$this->activeDateFilterLabel() ?? __('Date')"
+            :active="(bool) ($this->dateFrom || $this->dateTo)"
+            clear="removeDateFilter"
+            :clear-title="__('Clear date filter')"
+        />
 
         <div
             x-show="open"
@@ -356,18 +323,13 @@
         x-on:keydown.escape.stop="open = false"
         x-on:pointerdown.outside="open = false"
     >
-        <x-filament::button
-            color="gray"
-            size="sm"
+        <x-petkit-filter-trigger
             icon="heroicon-m-clock"
-            icon-position="before"
-            x-on:pointerdown="open = !open"
-        >
-            {{ $this->activeTimeFilterLabel() ?? __('Time') }}
-            @if ($this->timeFrom || $this->timeTo)
-                <span style="display:inline-flex;align-items:center;justify-content:center;margin-left:0.375rem;width:0.5rem;height:0.5rem;border-radius:9999px;background:var(--primary-500);"></span>
-            @endif
-        </x-filament::button>
+            :label="$this->activeTimeFilterLabel() ?? __('Time')"
+            :active="(bool) ($this->timeFrom || $this->timeTo)"
+            clear="removeTimeFilter"
+            :clear-title="__('Clear time filter')"
+        />
 
         <div
             x-show="open"
@@ -489,20 +451,6 @@
         </div>
     </div>
 
-    {{-- Blank Out Date & Time Shortcut Button (Visible when both Date and Time filters are set) --}}
-    @if (($this->dateFrom || $this->dateTo) && ($this->timeFrom || $this->timeTo))
-        <x-filament::button
-            color="gray"
-            size="sm"
-            variant="ghost"
-            icon="heroicon-m-calendar-days"
-            wire:click="removeDateTimeFilter"
-            title="{{ __('Clear both date and time filters') }}"
-        >
-            {{ __('Clear Date & Time') }}
-        </x-filament::button>
-    @endif
-
     {{-- Max Events Capping Dropdown --}}
     <div
         wire:key="filter-dropdown-max"
@@ -511,15 +459,13 @@
         x-on:keydown.escape.stop="open = false"
         x-on:pointerdown.outside="open = false"
     >
-        <x-filament::button
-            color="gray"
-            size="sm"
+        <x-petkit-filter-trigger
             icon="heroicon-m-numbered-list"
-            icon-position="before"
-            x-on:pointerdown="open = !open"
-        >
-            {{ __('Max Events: ') . ($this->maxResults > 0 ? $this->maxResults : '∞') }}
-        </x-filament::button>
+            :label="__('Max Events: ') . ($this->maxResults > 0 ? $this->maxResults : '∞')"
+            :active="$this->maxResults !== $this::DEFAULT_MAX_RESULTS"
+            clear="removeMaxResultsFilter"
+            :clear-title="__('Reset max events limit to default (:count)', ['count' => $this::DEFAULT_MAX_RESULTS])"
+        />
 
         <div
             x-show="open"
@@ -588,19 +534,6 @@
             </div>
         </div>
     </div>
-
-    {{-- Reset All Filters Button --}}
-    @if ($this->hasActiveFilters())
-        <x-filament::button
-            color="danger"
-            size="sm"
-            variant="link"
-            icon="heroicon-m-x-circle"
-            wire:click="resetFilters"
-        >
-            {{ __('Reset Filters') }}
-        </x-filament::button>
-    @endif
 
     {{-- Trailing Action Slot --}}
     {{ $slot ?? '' }}
