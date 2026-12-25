@@ -20,7 +20,7 @@ use Symfony\Component\Finder\Finder;
 class LogConventionTest extends TestCase
 {
     private const AREAS = [
-        'BLE', 'Camera', 'Cloud', 'Device', 'Feeder', 'HTTP', 'Integration',
+        'BLE', 'Camera', 'Device', 'Feeder', 'HTTP', 'Integration',
         'Media', 'MQTT', 'OTA', 'Storage', 'Telnet',
     ];
 
