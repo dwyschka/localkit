@@ -59,9 +59,10 @@ return [
         ],
 
         'unmatched' => [
-            'driver' => 'single',
+            'driver' => 'daily',
             'path' => storage_path('logs/unmatched.log'),
             'level' => 'debug',
+            'days' => env('LOG_DAILY_DAYS', 14),
         ],
 
         'single' => [

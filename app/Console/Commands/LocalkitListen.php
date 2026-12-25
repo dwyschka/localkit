@@ -158,9 +158,10 @@ class LocalkitListen extends Command
         $this->output->writeln(sprintf('<comment>[MQTT] Unknown device topic %s</comment>', $topic));
 
         $channel = Log::build([
-            'driver' => 'single',
+            'driver' => 'daily',
             'path' => storage_path('logs/localkit_unknown_topics.log'),
             'level' => 'debug',
+            'days' => config('logging.channels.daily.days'),
         ]);
 
         Log::stack([$channel])->debug('[MQTT] ' . $topic, [
@@ -172,9 +173,10 @@ class LocalkitListen extends Command
     private function logDeviceMqttMessage(Device $device, string $topic, string $message): void
     {
         $channel = Log::build([
-            'driver' => 'single',
+            'driver' => 'daily',
             'path' => storage_path('logs/device_' . $device->serial_number . '.log'),
             'level' => 'debug',
+            'days' => config('logging.channels.daily.days'),
         ]);
 
         Log::stack([$channel, config('logging.default')])->debug('[MQTT] ' . $topic, [

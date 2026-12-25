@@ -94,7 +94,7 @@ class DeviceResource extends Resource
                         TextInput::make('mqtt_subdomain')->columnSpan('half'),
                         Toggle::make('debug_mode')
                             ->columnSpan('half')
-                            ->helperText('Logs all incoming HTTP requests from this device to storage/logs/device_{serial}.log'),
+                            ->helperText('Logs all incoming HTTP requests from this device to storage/logs/device_{serial}-{date}.log'),
                     ]),
 
                 Fieldset::make('OTA')
