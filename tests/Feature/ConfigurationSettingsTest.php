@@ -8,6 +8,7 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Petkit\ProvisionServer;
 use App\Petkit\Storage\DeviceObjectStorage;
+use App\Petkit\Storage\UploadToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Livewire\Livewire;
@@ -131,7 +132,8 @@ class ConfigurationSettingsTest extends TestCase
         $this->assertSame([], File::allFiles($this->root, true));
         $this->assertSame(['filesystem.disk'], Setting::pluck('key')->all());
 
-        $this->call('PUT', '/oci/p/token/n/localkit/b/localkit/o/D4sh/1/clip.ts', content: 'video')->assertOk();
+        $token = UploadToken::issue('D4sh/1');
+        $this->call('PUT', "/oci/p/{$token}/n/localkit/b/localkit/o/D4sh/1/clip.ts", content: 'video')->assertOk();
 
         $this->assertSame('video', File::get($this->root . '/D4sh/1/clip.ts'));
         $this->assertSame(

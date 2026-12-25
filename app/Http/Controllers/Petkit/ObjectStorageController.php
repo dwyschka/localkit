@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Petkit;
 
 use App\Http\Controllers\Controller;
 use App\Petkit\Storage\DeviceObjectStorage;
+use App\Petkit\Storage\UploadToken;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Log;
@@ -17,8 +18,9 @@ use Throwable;
  * OSS-style headers (Authorization: OSS <key>:<sig>, x-oss-security-token,
  * x-oss-object-acl) against the pre-authenticated URL handed out by
  * `dev_oss_sts_info_new_v2`, and read them back with a GET against the
- * domain URL. We don't verify those headers - the URL's random token is the
- * only thing that gates access here - so any well-formed PUT is accepted.
+ * domain URL. We don't verify those headers - uploads are gated by the token
+ * in the URL, which only opens the folder of the device it was issued to (see
+ * UploadToken). Reads are not gated.
  * The `{namespace}`/`{bucket}` path segments are cosmetic; every object is
  * keyed by its full path.
  */
@@ -37,6 +39,15 @@ class ObjectStorageController extends Controller
     public function put(Request $request, string $token, string $namespace, string $bucket, string $object): Response
     {
         abort_unless((bool) config('localkit.storage.enabled'), 404);
+
+        if (! UploadToken::allows($token, $object)) {
+            Log::warning('[Storage] Upload rejected, invalid or expired token', [
+                'object' => $object,
+                'ip' => $request->ip(),
+            ]);
+
+            return response('Forbidden', Response::HTTP_FORBIDDEN);
+        }
 
         $contents = $request->getContent(asResource: true);
 
