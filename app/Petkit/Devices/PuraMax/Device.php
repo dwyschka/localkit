@@ -3,7 +3,7 @@
 namespace App\Petkit\Devices\PuraMax;
 
 use stdClass;
-use Exception;
+use Throwable;
 use App\DTOs\MultiRangeDTO;
 use App\DTOs\PetkitDTOInterface;
 use App\Helpers\JsonHelper;
@@ -213,11 +213,13 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
                 $this->reply($topic, $message);
                 try {
                     $msg = UserGet::reply($device->productKey(), $device->deviceName(), $message);
-                } catch (Exception $e) {
+                } catch (Throwable $e) {
                     Log::error('[MQTT] Building the user/get reply failed', [
                         'device' => $device->id,
                         'exception' => $e,
                     ]);
+
+                    return;
                 }
                 Broker::devices()->send($msg);
             },

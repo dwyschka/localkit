@@ -2,7 +2,6 @@
 
 namespace App\Console\Commands;
 
-use Exception;
 use App\Http\Resources\MQTT\SuccessResource;
 use App\Localkit\Settings;
 use App\Models\Device;
@@ -11,9 +10,13 @@ use App\MQTT\GenericReply;
 use App\MQTT\Localkit;
 use App\MQTT\OtaMessage;
 use App\MQTT\UserGet;
+use App\Petkit\DeviceDefinition;
 use Illuminate\Console\Command;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 use PhpMqtt\Client\MqttClient;
+use stdClass;
+use Throwable;
 
 class LocalkitListen extends Command
 {
@@ -45,94 +48,114 @@ class LocalkitListen extends Command
             $mqtt->interrupt();
         });
 
-        $definitions = Device::all()->map(fn(Device $device) => $device->definition());
+        $this->output->writeln('[MQTT] Listening for messages');
+        $mqtt->subscribe('#', fn (string $topic, string $message) => $this->handleMessage($topic, $message), MqttClient::QOS_AT_MOST_ONCE);
 
-        // Every device name (d_<type>_<serial>) we know about, and every topic we
-        // already handle for them. Anything that carries a device name but isn't in
-        // the known set is a topic we don't have on our radar yet - and gets logged.
-        $deviceNames = $definitions
-            ->map(fn($definition) => $definition->getDevice()->deviceName())
-            ->all();
+        $mqtt->loop(true, false);
+    }
 
-        $knownTopics = $definitions
-            ->flatMap(fn($definition) => array_merge(
-                array_keys($definition->stateTopics()),
-                $definition->subscribedTopics(),
-            ))
-            ->unique()
-            ->all();
-
-        $output = $this->output;
-        $output->writeln('[MQTT] Listening for messages');
-        $mqtt->subscribe('#', function(string $topic, $message) use($mqtt, $definitions, $deviceNames, $knownTopics, $output) {
-
+    /**
+     * Nothing may escape from here: the MQTT library swallows whatever a
+     * subscriber throws, so it would vanish without a trace.
+     */
+    public function handleMessage(string $topic, string $message): void
+    {
+        try {
             // This process runs forever: pick up settings saved in the panel since.
             Settings::apply();
 
-            $output->writeln(sprintf('[MQTT] Received %s %s', $topic, json_encode($message)));
+            $this->output->writeln(sprintf('[MQTT] Received %s %s', $topic, json_encode($message)));
 
-            $this->logUnknownDeviceTopic($topic, $message, $deviceNames, $knownTopics, $output);
+            if (Localkit::isLocalkitTopic($topic)) {
+                $clients = json_decode($message, false);
 
-            $definitions->each(function ($definition) use ($topic, $message) {
-                $device = $definition->getDevice();
-                if ($device->debug_mode && str_contains($topic, $device->deviceName())) {
-                    $this->logDeviceMqttMessage($device, $topic, $message);
+                if (! is_array($clients)) {
+                    Log::warning('[MQTT] Ignoring a malformed message', ['topic' => $topic, 'message' => $message]);
+
+                    return;
                 }
-            });
 
-            $message = json_decode($message, false);
+                Localkit::route($topic, $clients);
 
-            if(Localkit::isLocalkitTopic($topic)) {
-                return Localkit::route($topic, $message);
+                return;
             }
 
-            try {
-                $definitions->each(function ($definition) use ($topic, $message, $output) {
-                    collect($definition->stateTopics())
-                        ->each(function ($callback, $stateTopic) use ($topic, $message, $definition, $output) {
-                            if ($stateTopic === $topic) {
-                                $output->writeln(sprintf('[MQTT] Handling %s', $stateTopic));
+            // Loaded per message, never kept: a device that signed up since is
+            // served right away, and a state handler, which saves the whole
+            // configuration, never writes an old copy over a change made
+            // elsewhere (e.g. a schedule edited in the panel).
+            $definitions = Device::all()->map(fn (Device $device) => $device->definition());
 
-                                // $definitions was built once at process startup and this
-                                // listener runs forever, so the wrapped Device model is a
-                                // long-lived in-memory copy - without refreshing it here,
-                                // any change made elsewhere (e.g. a schedule/settings edit
-                                // in the Filament admin, a separate PHP-FPM request) is
-                                // invisible to it, and the next state message rebuilds
-                                // 'configuration' from the stale snapshot and silently
-                                // overwrites that change back out.
-                                $definition->getDevice()->refresh();
-                                $callback($definition->getDevice(), $topic, $message);
-                            }
-                        });
-                });
-            } catch (Exception $exception) {
-                $output->writeln(sprintf('<error>[MQTT] Handling failed: %s</error>', $exception->getMessage()));
-                Log::error('[MQTT] Handling a message failed', ['topic' => $topic, 'exception' => $exception]);
+            $this->logUnknownDeviceTopic($topic, $message, $definitions);
+
+            foreach ($definitions as $definition) {
+                $this->handleDeviceMessage($definition, $topic, $message);
             }
-        }, MqttClient::QOS_AT_MOST_ONCE);
+        } catch (Throwable $e) {
+            $this->reportFailure($topic, $e);
+        }
+    }
 
-        $mqtt->loop(true, false);
+    private function handleDeviceMessage(DeviceDefinition $definition, string $topic, string $message): void
+    {
+        $device = $definition->getDevice();
+
+        if ($device->debug_mode && str_contains($topic, $device->deviceName())) {
+            $this->logDeviceMqttMessage($device, $topic, $message);
+        }
+
+        $callback = $definition->stateTopics()[$topic] ?? null;
+
+        if ($callback === null) {
+            return;
+        }
+
+        $payload = json_decode($message, false);
+
+        // An empty message is fine, the handlers accept null.
+        if ($message !== '' && ! $payload instanceof stdClass) {
+            Log::warning('[MQTT] Ignoring a malformed message', ['device' => $device->id, 'topic' => $topic, 'message' => $message]);
+
+            return;
+        }
+
+        $this->output->writeln(sprintf('[MQTT] Handling %s', $topic));
+
+        try {
+            $callback($device, $topic, $payload);
+        } catch (Throwable $e) {
+            $this->reportFailure($topic, $e, $device);
+        }
+    }
+
+    private function reportFailure(string $topic, Throwable $e, ?Device $device = null): void
+    {
+        $this->output->writeln(sprintf('<error>[MQTT] Handling failed: %s</error>', $e->getMessage()));
+        Log::error('[MQTT] Handling a message failed', ['device' => $device?->id, 'topic' => $topic, 'exception' => $e]);
     }
 
     /**
      * Log any topic that references one of our devices but that we don't
      * already handle, so unexpected topics don't slip by unnoticed.
      */
-    private function logUnknownDeviceTopic(string $topic, $message, array $deviceNames, array $knownTopics, $output): void
+    private function logUnknownDeviceTopic(string $topic, string $message, Collection $definitions): void
     {
-        $referencesDevice = collect($deviceNames)
-            ->contains(fn(string $deviceName) => str_contains($topic, $deviceName));
+        $referencesDevice = $definitions
+            ->contains(fn ($definition) => str_contains($topic, $definition->getDevice()->deviceName()));
 
-        if (!$referencesDevice) {
+        if (! $referencesDevice) {
             return;
         }
 
-        if (in_array($topic, $knownTopics, true)) {
+        $known = $definitions
+            ->contains(fn ($definition) => array_key_exists($topic, $definition->stateTopics())
+                || in_array($topic, $definition->subscribedTopics(), true));
+
+        if ($known) {
             return;
         }
 
-        $output->writeln(sprintf('<comment>[MQTT] Unknown device topic %s</comment>', $topic));
+        $this->output->writeln(sprintf('<comment>[MQTT] Unknown device topic %s</comment>', $topic));
 
         $channel = Log::build([
             'driver' => 'single',
@@ -154,7 +177,7 @@ class LocalkitListen extends Command
             'level' => 'debug',
         ]);
 
-        Log::stack([$channel, 'single'])->debug('[MQTT] ' . $topic, [
+        Log::stack([$channel, config('logging.default')])->debug('[MQTT] ' . $topic, [
             'topic' => $topic,
             'message' => $message,
         ]);
