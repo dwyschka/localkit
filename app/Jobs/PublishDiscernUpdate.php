@@ -3,10 +3,10 @@
 namespace App\Jobs;
 
 use App\Models\Device;
+use App\MQTT\Broker;
 use App\MQTT\DiscernMessage;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
-use PhpMqtt\Client\Facades\MQTT;
 
 class PublishDiscernUpdate implements ShouldQueue
 {
@@ -24,11 +24,7 @@ class PublishDiscernUpdate implements ShouldQueue
 
     public function handle(): void
     {
-        $message = DiscernMessage::send($this->device);
-
-        $connection = MQTT::connection('publisher');
-        $connection->publish($message->getTopic(), $message->getMessage());
-        $connection->disconnect();
+        Broker::devices()->send(DiscernMessage::send($this->device));
     }
 
     /**

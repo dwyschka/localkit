@@ -47,9 +47,9 @@ class HomeassistantOptionalTest extends TestCase
     {
         config([
             'app.enable.homeassistant' => true,
-            'mqtt-client.connections.homeassistant-publisher.host' => '127.0.0.1',
+            'mqtt-client.connections.homeassistant.host' => '127.0.0.1',
             // Nothing listens here, so the connect is refused immediately.
-            'mqtt-client.connections.homeassistant-publisher.port' => 1,
+            'mqtt-client.connections.homeassistant.port' => 1,
         ]);
     }
 
@@ -57,7 +57,7 @@ class HomeassistantOptionalTest extends TestCase
     {
         config([
             'app.enable.homeassistant' => true,
-            'mqtt-client.connections.homeassistant-publisher.host' => null,
+            'mqtt-client.connections.homeassistant.host' => null,
         ]);
 
         $this->assertFalse(Publisher::enabled());

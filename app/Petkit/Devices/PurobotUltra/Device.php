@@ -20,6 +20,7 @@ use App\Models\BluetoothDevice;
 use App\Models\Device as DeviceModel;
 use App\Models\History;
 use App\Models\Pet;
+use App\MQTT\Broker;
 use App\MQTT\GenericReply;
 use App\Petkit\BluetoothDevices\BluetoothProxyInterface;
 use App\Petkit\BluetoothDevices\Message;
@@ -30,7 +31,6 @@ use App\Petkit\DeviceStates;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
-use PhpMqtt\Client\Facades\MQTT;
 
 /**
  * PetKit PuroBot Ultra (T6) - a camera equipped self-cleaning litter box with
@@ -413,7 +413,7 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
     private function reply(string $topic, ?stdClass $message)
     {
         $generic = GenericReply::reply($topic, $message);
-        MQTT::connection('publisher')->publish($generic->getTopic(), $generic->getMessage());
+        Broker::devices()->send($generic);
     }
 
     public function getDevice(): DeviceModel

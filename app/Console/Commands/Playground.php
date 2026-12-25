@@ -9,7 +9,6 @@ use DateTimeZone;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
-use PhpMqtt\Client\Facades\MQTT;
 
 class Playground extends Command
 {

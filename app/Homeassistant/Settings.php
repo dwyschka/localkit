@@ -40,7 +40,7 @@ class Settings
             'port' => (int) ($connection['port'] ?? 1883),
             'username' => $connection['connection_settings']['auth']['username'] ?? null,
             'password' => $connection['connection_settings']['auth']['password'] ?? null,
-            // Stored without the per-connection suffix apply() appends.
+            // Stored without the suffix apply() appends.
             'client_id' => Str::beforeLast($connection['client_id'] ?? '', '_dev') ?: null,
             'discovery_prefix' => config('petkit.discovery_prefix'),
         ];
@@ -75,20 +75,16 @@ class Settings
             $config['petkit.discovery_prefix'] = $stored['discovery_prefix'];
         }
 
-        // Both connections - the command listener and the publisher - talk to
-        // the same broker; only their client ids differ.
-        foreach (['homeassistant' => '_dev', 'homeassistant-publisher' => '_publisher_dev'] as $connection => $suffix) {
-            $path = "mqtt-client.connections.{$connection}";
+        $path = 'mqtt-client.connections.homeassistant';
 
-            foreach (['host' => 'host', 'port' => 'port', 'username' => 'connection_settings.auth.username', 'password' => 'connection_settings.auth.password'] as $key => $target) {
-                if (array_key_exists($key, $stored)) {
-                    $config["{$path}.{$target}"] = $key === 'port' ? (int) $stored[$key] : $stored[$key];
-                }
+        foreach (['host' => 'host', 'port' => 'port', 'username' => 'connection_settings.auth.username', 'password' => 'connection_settings.auth.password'] as $key => $target) {
+            if (array_key_exists($key, $stored)) {
+                $config["{$path}.{$target}"] = $key === 'port' ? (int) $stored[$key] : $stored[$key];
             }
+        }
 
-            if (filled($stored['client_id'] ?? null)) {
-                $config["{$path}.client_id"] = $stored['client_id'] . $suffix;
-            }
+        if (filled($stored['client_id'] ?? null)) {
+            $config["{$path}.client_id"] = $stored['client_id'] . '_dev';
         }
 
         config($config);

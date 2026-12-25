@@ -29,7 +29,6 @@ class HomeassistantSettingsTest extends TestCase
         config([
             'app.enable.homeassistant' => false,
             'mqtt-client.connections.homeassistant.host' => 'default-host',
-            'mqtt-client.connections.homeassistant-publisher.host' => 'default-host',
             'mqtt-client.connections.homeassistant.client_id' => 'defaultid_dev',
         ]);
     }
@@ -43,7 +42,7 @@ class HomeassistantSettingsTest extends TestCase
         $this->assertSame('defaultid', $current['client_id']);
     }
 
-    public function test_stored_settings_override_both_connections(): void
+    public function test_stored_settings_override_the_connection(): void
     {
         Settings::save([
             'enabled' => true,
@@ -58,14 +57,12 @@ class HomeassistantSettingsTest extends TestCase
         $this->assertTrue(config('app.enable.homeassistant'));
         $this->assertSame('ha', config('petkit.discovery_prefix'));
 
-        foreach (['homeassistant' => 'uiid_dev', 'homeassistant-publisher' => 'uiid_publisher_dev'] as $connection => $clientId) {
-            $config = config("mqtt-client.connections.{$connection}");
-            $this->assertSame('ui-host', $config['host']);
-            $this->assertSame(1884, $config['port']);
-            $this->assertSame('ha', $config['connection_settings']['auth']['username']);
-            $this->assertSame('secret', $config['connection_settings']['auth']['password']);
-            $this->assertSame($clientId, $config['client_id']);
-        }
+        $config = config('mqtt-client.connections.homeassistant');
+        $this->assertSame('ui-host', $config['host']);
+        $this->assertSame(1884, $config['port']);
+        $this->assertSame('ha', $config['connection_settings']['auth']['username']);
+        $this->assertSame('secret', $config['connection_settings']['auth']['password']);
+        $this->assertSame('uiid_dev', $config['client_id']);
     }
 
     public function test_the_password_is_stored_encrypted(): void

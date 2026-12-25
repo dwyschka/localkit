@@ -6,7 +6,6 @@ use stdClass;
 use App\Models\BluetoothDevice;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
-use PhpMqtt\Client\Facades\MQTT;
 use Throwable;
 
 /**
@@ -106,11 +105,6 @@ class RelayConnection
 
             Log::info('BLE relay connected, sending queued writes', ['mac' => $mac, 'pending' => count($pending)]);
 
-            // This runs in the long-lived MQTT listener, whose publisher
-            // connection may have sat idle long enough for the broker to drop
-            // it without the client noticing - a QoS 0 publish on it is then
-            // lost without an error. Start a fresh one.
-            MQTT::disconnect('publisher');
             foreach ($pending as $item) {
                 $proxy->btWrite($btDevice, $item['data'], (int) $item['cmd']);
             }

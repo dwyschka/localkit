@@ -5,13 +5,13 @@ namespace App\Console\Commands;
 use Exception;
 use App\Http\Resources\MQTT\SuccessResource;
 use App\Models\Device;
+use App\MQTT\Broker;
 use App\MQTT\GenericReply;
 use App\MQTT\Localkit;
 use App\MQTT\OtaMessage;
 use App\MQTT\UserGet;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
-use PhpMqtt\Client\Facades\MQTT;
 use PhpMqtt\Client\MqttClient;
 
 class LocalkitListen extends Command
@@ -39,7 +39,7 @@ class LocalkitListen extends Command
      */
     public function handle()
     {
-        $mqtt = MQTT::connection('localkit');
+        $mqtt = Broker::devices()->listen();
         pcntl_signal(SIGINT, function () use ($mqtt) {
             $mqtt->interrupt();
         });

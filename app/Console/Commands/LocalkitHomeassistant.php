@@ -8,9 +8,9 @@ use App\Homeassistant\AutoDiscoveryService;
 use App\Homeassistant\HomeassistantTopicService;
 use App\Models\BluetoothDevice;
 use App\Models\Device;
+use App\MQTT\Broker;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
-use PhpMqtt\Client\Facades\MQTT;
 
 class LocalkitHomeassistant extends Command
 {
@@ -46,7 +46,7 @@ class LocalkitHomeassistant extends Command
         if($this->option('check')) {
             return self::SUCCESS;
         }
-        $mqtt = MQTT::connection('homeassistant');
+        $mqtt = Broker::homeassistant()->listen();
 
         $devices = Device::all();
         $bluetoothDevices = BluetoothDevice::all();

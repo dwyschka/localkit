@@ -3,10 +3,10 @@
 namespace App\Jobs;
 
 use App\Models\Device;
+use App\MQTT\Broker;
 use App\MQTT\ServiceStopMessage;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
-use PhpMqtt\Client\Facades\MQTT;
 
 class ServiceStop implements ShouldQueue
 {
@@ -25,10 +25,6 @@ class ServiceStop implements ShouldQueue
      */
     public function handle(): void
     {
-        $message = ServiceStopMessage::send($this->device, $this->stopAction);
-
-        $connection = MQTT::connection('publisher');
-        $connection->publish($message->getTopic(), $message->getMessage());
-        $connection->disconnect();
+        Broker::devices()->send(ServiceStopMessage::send($this->device, $this->stopAction));
     }
 }
