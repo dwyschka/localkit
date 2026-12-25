@@ -451,7 +451,7 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
 
     public function propertyChange(DeviceModel $device): void
     {
-        $difference = JsonHelper::difference($device->configuration['settings'], $device->getOriginal('configuration')['settings']);
+        $difference = JsonHelper::difference($device->configuration['settings'], $device->previousConfiguration()['settings']);
 
         $dto = $this->configurationDefinition();
 
