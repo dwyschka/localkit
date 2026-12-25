@@ -34,7 +34,7 @@ class DeviceObjectStorage
 
         $bucket = (string) config('localkit.storage.bucket');
         $domain = $this->domainUrl();
-        $parUrl = $this->parUrl();
+        $parUrl = $this->parUrl(UploadToken::issue($pathPrefix));
         $aesKeyStr = (string) config('localkit.storage.aes_key');
         $aesKeyUri = $this->aesKeyObject((string) $device->serial_number, $aesKeyStr);
 
@@ -43,7 +43,8 @@ class DeviceObjectStorage
         // x-oss-object-acl) regardless of whether it's addressing "primary"
         // or "standby" - both need non-empty credentials or the client-side
         // STS response parsing fails before it even attempts the upload.
-        // ObjectStorageController never verifies these, so they're opaque
+        // ObjectStorageController never verifies these (the token in the
+        // upload URL is what counts, see UploadToken), so they're opaque
         // per-request placeholders, not real credentials - the actual
         // Garage/S3 key/secret never leave the server.
         $accessKeyId = 'STS.' . Str::random(20);
@@ -111,12 +112,12 @@ class DeviceObjectStorage
     /**
      * Base pre-authenticated URL the device writes objects to (ends with `/o/`).
      */
-    public function parUrl(): string
+    public function parUrl(string $token): string
     {
         return sprintf(
             '%s/oci/p/%s/n/%s/b/%s/o/',
             self::endpoint(),
-            Str::random(48),
+            $token,
             rawurlencode((string) config('localkit.storage.namespace')),
             rawurlencode((string) config('localkit.storage.bucket')),
         );
