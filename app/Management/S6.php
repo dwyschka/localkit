@@ -124,18 +124,33 @@ class S6
     }
 
     /**
-     * Get service logs (if available)
+     * Last lines a service wrote, as kept by its s6-log consumer
+     * (s6/services/<service>-log). Null when the service has no log yet.
      */
-    public function getLogs(string $serviceName, int $lines = 50): string
+    public function getLogs(string $serviceName, int $lines = 200): ?string
     {
-        $logPath = "{$this->serviceBasePath}/{$serviceName}/log/current";
-
-        if (!file_exists($logPath)) {
-            return "Log file not found";
+        // Only plain service names - this ends up in a filesystem path.
+        if (! preg_match('/^[a-z0-9-]+$/', $serviceName)) {
+            return null;
         }
 
-        $result = $this->executeCommand("tail -n {$lines} {$logPath}");
-        return $result['output'];
+        $logPath = storage_path("logs/services/{$serviceName}/current");
+
+        if (! is_readable($logPath)) {
+            return null;
+        }
+
+        $file = new \SplFileObject($logPath);
+        $file->seek(PHP_INT_MAX);
+        $last = $file->key();
+
+        $output = [];
+        for ($file->seek(max(0, $last - $lines)); ! $file->eof(); $file->next()) {
+            $output[] = rtrim($file->current(), "\n");
+        }
+
+        // Strip terminal colour codes from artisan output.
+        return preg_replace('/\e\[[0-9;]*m/', '', trim(implode("\n", $output)));
     }
 
     /**

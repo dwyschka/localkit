@@ -8,6 +8,7 @@ use App\Management\S6;
 use App\Models\Service;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Support\Enums\Width;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
@@ -25,22 +26,6 @@ class ServicePage extends Page implements HasTable
     protected static ?int $navigationSort = 5;
 
     protected static ?string $title = 'Services';
-
-    public array $services = [];
-
-    public function mount()
-    {
-        $services = app(S6::class)->allServices();
-        $this->services = [
-            'services' => $services->map(function ($service) {
-                return [
-                    'name'  => $service,
-                    'readonly' => in_array($service, ['php-fpm', 'nginx', 'init'])
-                ];
-            })->sortBy('readonly')->toArray()
-        ];
-    }
-
 
     public function table(Table $table): Table
     {
@@ -66,6 +51,19 @@ class ServicePage extends Page implements HasTable
 
             ])
             ->recordActions([
+                Action::make('log')
+                    ->icon('heroicon-o-document-text')
+                    ->color('gray')
+                    ->modalHeading(fn(Service $record) => $record['name'])
+                    ->modalDescription('Last 200 lines, refreshed every 5 seconds.')
+                    ->modalWidth(Width::FiveExtraLarge)
+                    ->modalContent(fn(Service $record) => view('filament.pages.service-log', [
+                        'service' => $record['name'],
+                        'log' => app(S6::class)->getLogs($record['name']),
+                    ]))
+                    ->modalSubmitAction(false)
+                    ->modalCancelActionLabel('Close'),
+
                 Action::make('stop')
                     ->icon('heroicon-o-stop')
                     ->color('danger')
