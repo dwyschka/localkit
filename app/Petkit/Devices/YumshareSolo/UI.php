@@ -15,6 +15,7 @@ use App\Filament\StateCasts\IdentityStateCast;
 use App\Helpers\Time;
 use App\Management\Ptz;
 use App\Management\Rtsp;
+use App\Management\Webrtc;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\TextInput;
@@ -76,6 +77,8 @@ class UI
                     'poster' => app(Rtsp::class)->thumbnailUrl($record),
                     'rtsp' => app(Rtsp::class)->url($record),
                     'ptz' => app(Ptz::class)->controlUrl($record),
+                    'whip' => app(Webrtc::class)->offerUrl($record),
+                    'talk' => app(Webrtc::class)->canTalk($record),
                 ])
                     ->hidden(fn($record) => !app(Rtsp::class)->available($record))
                     ->columnSpan('full'),

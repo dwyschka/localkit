@@ -13,8 +13,8 @@ use Symfony\Component\Process\Process;
 /**
  * Streams a device's camera live into the browser.
  *
- * No browser can play RTSP, and these devices offer nothing else - no WebRTC,
- * no HLS, no HTTP API. So ffmpeg opens the RTSP session and remuxes it into
+ * No browser can play RTSP, and most of these devices offer nothing else (the
+ * player tries WebRTC first, see CameraWhipController). So ffmpeg opens the RTSP session and remuxes it into
  * MPEG-TS, which is written to the response as it arrives; mpegts.js feeds
  * those bytes to Media Source Extensions on the other end (see
  * public/js/localkit/camera-stream.js).

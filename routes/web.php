@@ -3,6 +3,7 @@
 use App\Http\Controllers\CameraLiveController;
 use App\Http\Controllers\CameraPtzController;
 use App\Http\Controllers\CameraThumbnailController;
+use App\Http\Controllers\CameraWhipController;
 use App\Http\Controllers\HttpsHintDismissController;
 use App\Http\Controllers\LogDownloadController;
 use App\Http\Controllers\MediaDownloadController;
@@ -10,6 +11,7 @@ use App\Http\Controllers\MediaFileController;
 use App\Http\Controllers\PetMediaController;
 use App\Http\Controllers\Petkit\ObjectStorageController;
 use App\Http\Controllers\Petkit\RepositoryController;
+use App\Management\Webrtc;
 use Illuminate\Support\Facades\Route;
 
 // Answers 404 while the firmware proxy is off. Checked per request, not here:
@@ -51,6 +53,16 @@ Route::get('camera/{device}/thumbnail', CameraThumbnailController::class)
 Route::get('camera/{device}/live.ts', CameraLiveController::class)
     ->middleware('auth')
     ->name('camera.live');
+
+// Live view over WebRTC: only the signalling is relayed, the media goes straight
+// from the device to the browser.
+Route::post('camera/{device}/whip', [CameraWhipController::class, 'store'])
+    ->middleware('auth')
+    ->name('camera.whip');
+Route::delete('camera/{device}/whip/{session}', [CameraWhipController::class, 'destroy'])
+    ->where('session', Webrtc::SESSION_PATTERN)
+    ->middleware('auth')
+    ->name('camera.whip.end');
 
 // Pan motor (devices implementing HasPtz): relays one command to the device's
 // rptz server, so neither the device nor its password is exposed to the browser.
