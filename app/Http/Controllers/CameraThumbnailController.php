@@ -84,7 +84,7 @@ class CameraThumbnailController extends Controller
         } catch (Throwable $e) {
             // Includes the timeout: a camera that is powered down accepts the
             // TCP connection but never sends a keyframe.
-            Log::warning('Camera thumbnail ffmpeg error', [
+            Log::warning('[Camera] Thumbnail capture aborted', [
                 'device' => $device->getKey(),
                 'error' => $e->getMessage(),
             ]);
@@ -93,9 +93,9 @@ class CameraThumbnailController extends Controller
         }
 
         if (! $process->isSuccessful()) {
-            Log::warning('Camera thumbnail ffmpeg failed', [
+            Log::warning('[Camera] Thumbnail capture failed', [
                 'device' => $device->getKey(),
-                'stderr' => $process->getErrorOutput(),
+                'error' => $process->getErrorOutput(),
             ]);
 
             return null;

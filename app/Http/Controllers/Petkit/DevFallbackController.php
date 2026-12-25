@@ -10,10 +10,10 @@ class DevFallbackController extends Controller
 {
     public function __invoke(string $deviceType, Request $request)
     {
-        Log::channel('unmatched')->warning('Unmatched Petkit route', [
+        Log::channel('unmatched')->warning('[HTTP] Unmatched Petkit route', [
             'method'  => $request->method(),
             'url'     => $request->fullUrl(),
-            'device'  => $deviceType,
+            'device_type' => $deviceType,
             'headers' => $request->headers->all(),
             // Raw content instead of all() - the body shape on an unmatched
             // route is by definition unverified, and all() can throw on

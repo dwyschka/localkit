@@ -3,12 +3,13 @@
 namespace App\Jobs;
 
 use App\Models\Device;
+use App\MQTT\Broker;
 use App\MQTT\PropertySetMessage;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
-use PhpMqtt\Client\Facades\MQTT;
+use PhpMqtt\Client\Contracts\MqttClient;
 
 class SetProperty implements ShouldQueue
 {
@@ -31,25 +32,10 @@ class SetProperty implements ShouldQueue
             return;
         }
 
-        // Connect first, *then* (re)build the 'feed' payload - testing the
-        // hypothesis that the 't'/'nextTick' countdown (seconds-until-next-
-        // feed, computed off Carbon::now() inside Time::calculateLatest())
-        // goes stale between calculation and the device actually receiving
-        // it. A fresh MQTT connection per publish (no persistent connection
-        // pool here) is the biggest known variable-latency step in this
-        // path - TCP/TLS handshake + CONNECT/CONNACK can run from tens to
-        // hundreds of ms. Previously toFeed() ran once in propertyChange(),
-        // before dispatchSync() even queued this job, so that connection
-        // time landed entirely *after* 't' was already frozen. Recomputing
-        // here, after connect(), shrinks the calculation-to-wire gap down to
-        // just the publish() call itself.
-        // Connecting first means a message-building failure below (e.g. a
-        // malformed schedule) now happens after connect() - wrapped in
-        // try/finally so that still can't leak the socket the way a bare
-        // connect()...disconnect() pair would.
-        $connection = MQTT::connection('publisher');
-
-        try {
+        // The 'feed' payload carries a countdown to the next feeding, so it is
+        // rebuilt only once the connection is open: connecting (TLS handshake
+        // included) can take hundreds of ms, and would otherwise make it stale.
+        Broker::devices()->using(function (MqttClient $mqtt) {
             if (array_key_exists('feed', $this->changes) && method_exists($this->device->definition(), 'toFeed')) {
                 $this->changes['feed'] = $this->device->definition()->toFeed($this->device);
             }
@@ -63,20 +49,18 @@ class SetProperty implements ShouldQueue
             $message = PropertySetMessage::send($this->device, $this->changes);
 
             // Temporary timing instrumentation: microsecond-precision pair with
-            // the '[TIMING] toFeed computed' line above (HandlesFeederSchedule::
+            // the '[Feeder] Feed payload computed' line above (HandlesFeederSchedule::
             // toFeed()) - diff the two to see how much gap actually survives
             // between 't'/nextTick being computed and the payload going out on
             // the wire. Remove once the staleness hypothesis is confirmed or
             // ruled out.
-            Log::debug(sprintf(
-                '[TIMING] publishing feed for device %s at %s',
-                $this->device->serial_number,
-                now()->format('H:i:s.u')
-            ));
+            Log::debug('[Device] Publishing properties', [
+                'device' => $this->device->id,
+                'properties' => array_keys($this->changes),
+                'at' => now()->format('H:i:s.u'),
+            ]);
 
-            $connection->publish($message->getTopic(), $message->getMessage());
-        } finally {
-            $connection->disconnect();
-        }
+            $mqtt->publish($message->getTopic(), $message->getMessage());
+        });
     }
 }

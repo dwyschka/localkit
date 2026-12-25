@@ -47,9 +47,9 @@ class HomeassistantOptionalTest extends TestCase
     {
         config([
             'app.enable.homeassistant' => true,
-            'mqtt-client.connections.homeassistant-publisher.host' => '127.0.0.1',
+            'mqtt-client.connections.homeassistant.host' => '127.0.0.1',
             // Nothing listens here, so the connect is refused immediately.
-            'mqtt-client.connections.homeassistant-publisher.port' => 1,
+            'mqtt-client.connections.homeassistant.port' => 1,
         ]);
     }
 
@@ -57,7 +57,7 @@ class HomeassistantOptionalTest extends TestCase
     {
         config([
             'app.enable.homeassistant' => true,
-            'mqtt-client.connections.homeassistant-publisher.host' => null,
+            'mqtt-client.connections.homeassistant.host' => null,
         ]);
 
         $this->assertFalse(Publisher::enabled());
@@ -72,7 +72,7 @@ class HomeassistantOptionalTest extends TestCase
         $device->update(['name' => 'Feeder']);
 
         $this->assertSame('Feeder', $device->fresh()->name);
-        Log::shouldHaveReceived('warning')->once();
+        Log::shouldHaveReceived('error')->with('[Integration] Handling an event failed', \Mockery::any())->once();
     }
 
     public function test_an_unreachable_broker_does_not_break_publishing_an_event(): void
@@ -83,7 +83,7 @@ class HomeassistantOptionalTest extends TestCase
 
         DeviceActivity::dispatch($device, 'detect');
 
-        Log::shouldHaveReceived('warning')->once();
+        Log::shouldHaveReceived('error')->with('[Integration] Handling an event failed', \Mockery::any())->once();
     }
 
     public function test_a_failing_integration_does_not_stop_the_others(): void

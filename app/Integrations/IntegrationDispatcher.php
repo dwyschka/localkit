@@ -44,7 +44,8 @@ class IntegrationDispatcher
                     $call($integration);
                 }
             } catch (Throwable $e) {
-                Log::warning(sprintf('Integration %s failed: %s', $class, $e->getMessage()), [
+                Log::error('[Integration] Handling an event failed', [
+                    'integration' => $class,
                     'exception' => $e,
                 ]);
             }

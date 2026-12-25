@@ -16,6 +16,7 @@ class Service extends Model
     public const NAMES = [
         'localkit-homeassistant',
         'localkit-listen',
+        'localkit-scheduler',
     ];
 
     protected $services = self::NAMES;

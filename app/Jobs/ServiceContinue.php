@@ -3,10 +3,10 @@
 namespace App\Jobs;
 
 use App\Models\Device;
+use App\MQTT\Broker;
 use App\MQTT\ServiceContinueMessage;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
-use PhpMqtt\Client\Facades\MQTT;
 
 class ServiceContinue implements ShouldQueue
 {
@@ -25,10 +25,6 @@ class ServiceContinue implements ShouldQueue
      */
     public function handle(): void
     {
-        $message = ServiceContinueMessage::send($this->device, $this->continueAction);
-
-        $connection = MQTT::connection('publisher');
-        $connection->publish($message->getTopic(), $message->getMessage());
-        $connection->disconnect();
+        Broker::devices()->send(ServiceContinueMessage::send($this->device, $this->continueAction));
     }
 }

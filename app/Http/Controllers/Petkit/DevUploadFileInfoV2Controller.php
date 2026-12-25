@@ -52,7 +52,7 @@ class DevUploadFileInfoV2Controller extends Controller
      */
     public function processFileInfos(string $deviceType, string $deviceId, Device $device, array $fileInfos): JsonResponse
     {
-        Log::info('dev_upload_file_info received', ['deviceId' => $deviceId, 'fileInfos' => $fileInfos]);
+        Log::debug('[Media] Upload report received', ['device' => $device->id, 'files' => $fileInfos]);
 
         foreach ($fileInfos as $fileInfo) {
             if (empty($fileInfo['fileId'])) {
@@ -66,9 +66,10 @@ class DevUploadFileInfoV2Controller extends Controller
             try {
                 $this->processFileInfo($deviceType, $deviceId, $device, $fileInfo);
             } catch (Throwable $e) {
-                Log::error('dev_upload_file_info_v2 entry failed, skipping', [
-                    'fileId' => $fileInfo['fileId'],
-                    'error' => $e->getMessage(),
+                Log::error('[Media] Processing a file failed, skipped', [
+                    'device' => $device->id,
+                    'file' => $fileInfo['fileId'],
+                    'exception' => $e,
                 ]);
             }
         }
@@ -133,13 +134,11 @@ class DevUploadFileInfoV2Controller extends Controller
      */
     private function appendCloudStorageSegment(string $deviceType, string $deviceId, Device $device, array $fileInfo): void
     {
-        Log::info('CLOUD_STORAGE segment received', $fileInfo);
-
         $disk = $this->storage->disk();
         $segmentKey = sprintf('%s/%s/%s', $deviceType, $deviceId, $fileInfo['fileId']);
 
         if (! $disk->exists($segmentKey)) {
-            Log::warning('Media decrypt-in-place skipped, object not found on disk', [
+            Log::warning('[Media] Decryption skipped, object not found', [
                 'object' => $segmentKey,
             ]);
 
@@ -153,7 +152,7 @@ class DevUploadFileInfoV2Controller extends Controller
                 (string) $fileInfo['aesIv'],
             );
         } catch (Throwable $e) {
-            Log::warning('Media decrypt-in-place failed, object left encrypted', [
+            Log::warning('[Media] Decryption failed, object left encrypted', [
                 'object' => $segmentKey,
                 'error' => $e->getMessage(),
             ]);
@@ -173,7 +172,7 @@ class DevUploadFileInfoV2Controller extends Controller
             } catch (Throwable $e) {
                 // Worse (this segment's timestamps won't line up), but still
                 // keeps the bytes rather than dropping the segment entirely.
-                Log::warning('ffmpeg concat failed, falling back to raw append', [
+                Log::warning('[Media] Segment concat failed, appended raw', [
                     'event' => $combinedFileId,
                     'segment' => $fileInfo['fileId'],
                     'error' => $e->getMessage(),
@@ -188,7 +187,7 @@ class DevUploadFileInfoV2Controller extends Controller
         $disk->put($combinedTsKey, $combined);
         $disk->delete($segmentKey);
 
-        Log::info('CLOUD_STORAGE segment appended', [
+        Log::debug('[Media] Segment appended', [
             'event' => $combinedFileId,
             'segment' => $fileInfo['fileId'],
             'started_new' => ! $existed,
@@ -233,7 +232,7 @@ class DevUploadFileInfoV2Controller extends Controller
             $disk->put($mp4Key, VideoRemuxer::reencodeMp4($combined));
             $media->update(['object_key' => $mp4Key]);
         } catch (Throwable $e) {
-            Log::warning('TS to MP4 re-encode failed at upload time', [
+            Log::warning('[Media] MP4 re-encode failed', [
                 'object' => $combinedTsKey,
                 'error' => $e->getMessage(),
             ]);
@@ -246,7 +245,7 @@ class DevUploadFileInfoV2Controller extends Controller
 
         try {
             if (! $disk->exists($objectKey)) {
-                Log::warning('Media decrypt-in-place skipped, object not found on disk', [
+                Log::warning('[Media] Decryption skipped, object not found', [
                     'object' => $objectKey,
                 ]);
 
@@ -266,7 +265,7 @@ class DevUploadFileInfoV2Controller extends Controller
                 $this->remuxToMp4($disk, $media, $objectKey, $plain);
             }
         } catch (Throwable $e) {
-            Log::warning('Media decrypt-in-place failed, object left encrypted', [
+            Log::warning('[Media] Decryption failed, object left encrypted', [
                 'object' => $objectKey,
                 'error' => $e->getMessage(),
             ]);
@@ -290,7 +289,7 @@ class DevUploadFileInfoV2Controller extends Controller
             $disk->delete($tsObjectKey);
             $media->update(['object_key' => $mp4Key]);
         } catch (Throwable $e) {
-            Log::warning('TS to MP4 remux failed at upload time', [
+            Log::warning('[Media] MP4 remux failed', [
                 'object' => $tsObjectKey,
                 'error' => $e->getMessage(),
             ]);

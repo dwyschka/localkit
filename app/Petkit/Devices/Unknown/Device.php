@@ -95,8 +95,8 @@ class Device implements DeviceDefinition
      */
     public function propertyChange(DeviceModel $device): void
     {
-        Log::debug('Skipping property push for unknown device type', [
-            'device_id' => $device->id,
+        Log::debug('[Device] Property push skipped, unknown device type', [
+            'device' => $device->id,
             'device_type' => $device->device_type,
         ]);
     }
@@ -156,8 +156,8 @@ class Device implements DeviceDefinition
     public function __call(string $name, array $arguments)
     {
         if (str_starts_with($name, 'to')) {
-            Log::info('Unknown device type asked for an unimplemented payload', [
-                'device_id' => $this->device->id,
+            Log::info('[Device] Unknown device type asked for an unimplemented payload', [
+                'device' => $this->device->id,
                 'device_type' => $this->device->device_type,
                 'method' => $name,
             ]);

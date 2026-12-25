@@ -115,9 +115,9 @@ class CameraLiveController extends Controller
                 // like. Only an ffmpeg that quit by itself says anything
                 // about the camera.
                 if (! $endedByUs && $stderr !== '') {
-                    Log::warning('Camera live stream ended unexpectedly', [
+                    Log::warning('[Camera] Live stream ended unexpectedly', [
                         'device' => $device->getKey(),
-                        'stderr' => $stderr,
+                        'error' => $stderr,
                     ]);
                 }
             },

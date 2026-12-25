@@ -36,7 +36,7 @@ class DevSignupController extends Controller
             'device_type' => $deviceType,
         ];
 
-        Log::info('DevSignupController', $update);
+        Log::info('[Device] Sign-up received', ['serial' => $request->get('sn'), ...$update]);
 
         if($request->get('id')) {
             $update['petkit_id'] = $request->get('id');
@@ -77,8 +77,8 @@ class DevSignupController extends Controller
 
             return new DevSignupResource($device);
         } catch (Throwable $e) {
-            Log::error('DevSignupController failed', [
-                'sn' => $request->get('sn'),
+            Log::error('[Device] Sign-up failed', [
+                'serial' => $request->get('sn'),
                 'device_type' => $deviceType,
                 'exception' => $e,
             ]);

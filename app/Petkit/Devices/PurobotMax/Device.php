@@ -20,6 +20,7 @@ use App\Jobs\SetProperty;
 use App\Models\BluetoothDevice;
 use App\Models\Device as DeviceModel;
 use App\Models\History;
+use App\MQTT\Broker;
 use App\MQTT\GenericReply;
 use App\Petkit\BluetoothDevices\BluetoothProxyInterface;
 use App\Petkit\BluetoothDevices\Message;
@@ -30,7 +31,6 @@ use App\Petkit\DeviceStates;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
-use PhpMqtt\Client\Facades\MQTT;
 
 /**
  * PetKit Purobot Max (T5) - a camera equipped self-cleaning litter box with
@@ -373,7 +373,7 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
     private function reply(string $topic, ?stdClass $message)
     {
         $generic = GenericReply::reply($topic, $message);
-        MQTT::connection('publisher')->publish($generic->getTopic(), $generic->getMessage());
+        Broker::devices()->send($generic);
     }
 
     public function getDevice(): DeviceModel
@@ -1086,8 +1086,9 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
 
             return $settings->toArray();
         } catch (Throwable $exception) {
-            Log::error('T5 Update', [
-                'msg' => $exception->getMessage(),
+            Log::error('[Device] Applying the reported state failed', [
+                'device' => $this->device->id,
+                'exception' => $exception,
             ]);
         }
 

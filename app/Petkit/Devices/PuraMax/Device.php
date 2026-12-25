@@ -18,6 +18,7 @@ use App\Models\BluetoothDevice;
 use App\Models\Device as DeviceModel;
 use App\Models\History;
 use App\Models\Pet;
+use App\MQTT\Broker;
 use App\MQTT\GenericReply;
 use App\MQTT\OtaMessage;
 use App\MQTT\UserGet;
@@ -31,7 +32,6 @@ use App\Petkit\DeviceStates;
 use Carbon\Carbon;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Log;
-use PhpMqtt\Client\Facades\MQTT;
 use WendellAdriel\ValidatedDTO\SimpleDTO;
 
 class Device implements DeviceDefinition, BluetoothProxyInterface
@@ -207,18 +207,19 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
             },
             sprintf('/ota/device/inform/%s/%s', $this->device->productKey(), $this->device->deviceName()) => function (DeviceModel $device, string $topic, stdClass|null $message) {
                 $message = OtaMessage::send($device);
-                MQTT::connection('publisher')->publish($message->getTopic(), $message->getMessage());
+                Broker::devices()->send($message);
             },
             sprintf('/sys/%s/%s/thing/event/data_get/post', $this->device->productKey(), $this->device->deviceName()) => function (DeviceModel $device, string $topic, stdClass|null $message) {
                 $this->reply($topic, $message);
                 try {
                     $msg = UserGet::reply($device->productKey(), $device->deviceName(), $message);
                 } catch (Exception $e) {
-                    Log::error('UserGet', [
-                        'e' => $e->getMessage()
+                    Log::error('[MQTT] Building the user/get reply failed', [
+                        'device' => $device->id,
+                        'exception' => $e,
                     ]);
                 }
-                MQTT::connection('publisher')->publish($msg->getTopic(), $msg->getMessage());
+                Broker::devices()->send($msg);
             },
             sprintf('/sys/%s/%s/thing/event/property/post', $this->device->productKey(), $this->device->deviceName()) => function (DeviceModel $device, string $topic, stdClass|null $message) {
                 $device->refresh();
@@ -246,7 +247,7 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
                 ]);
 
                 $msg = UserGet::replyToState($device->productKey(), $device->deviceName(), $message);
-                MQTT::connection('publisher')->publish($msg->getTopic(), $msg->getMessage());
+                Broker::devices()->send($msg);
             }
         ];
     }
@@ -294,7 +295,7 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
     private function reply(string $topic, ?stdClass $message)
     {
         $generic = GenericReply::reply($topic, $message);
-        MQTT::connection('publisher')->publish($generic->getTopic(), $generic->getMessage());
+        Broker::devices()->send($generic);
     }
 
     public function startCleaning(DeviceModel $record)
@@ -482,7 +483,7 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
                 $this->resetN50($this->getDevice());
                 break;
             default:
-                Log::error('Unknown action: ' . $action);
+                Log::warning('[Device] Unknown action ignored', ['device' => $this->device->id, 'action' => $action]);
         }
     }
 

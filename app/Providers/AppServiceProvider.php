@@ -11,6 +11,7 @@ use App\Management\S6;
 use App\Homeassistant\Settings as HomeassistantSettings;
 use App\Integrations\IntegrationDispatcher;
 use App\Models\User;
+use App\MQTT\Broker;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
@@ -23,7 +24,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Shared, so everything in a process publishes over the connection it listens on.
+        $this->app->singleton('mqtt.devices', fn () => new Broker('localkit'));
+        $this->app->singleton('mqtt.homeassistant', fn () => new Broker('homeassistant'));
     }
 
     /**

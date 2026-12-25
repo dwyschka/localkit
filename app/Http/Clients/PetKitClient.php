@@ -5,6 +5,7 @@ namespace App\Http\Clients;
 use Exception;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Http\Client\Response;
 use Carbon\Carbon;
 use Illuminate\Support\Str;
@@ -145,7 +146,7 @@ class PetKitClient
 
             throw new Exception('Failed to fetch devices data');
         } catch (Exception $e) {
-            logger()->error('Failed to get devices data: ' . $e->getMessage());
+            Log::error('[Cloud] Fetching the devices failed', ['exception' => $e]);
             throw $e;
         }
     }
@@ -194,7 +195,8 @@ class PetKitClient
                     'encrypt' => 1
                 ]);
 
-            logger()->info('PetKit login response: ' . $response->body());
+            // Never the body: it carries the session token.
+            Log::info('[Cloud] Login answered', ['status' => $response->status()]);
             if ($response->successful()) {
                 $data = $response->json();
 
@@ -213,7 +215,7 @@ class PetKitClient
 
             return false;
         } catch (Exception $e) {
-            logger()->error('PetKit login failed: ' . $e->getMessage());
+            Log::error('[Cloud] Login failed', ['error' => $e->getMessage()]);
             return false;
         }
     }
@@ -315,7 +317,7 @@ class PetKitClient
 
             return null;
         } catch (Exception $e) {
-            logger()->error('Failed to get device detail: ' . $e->getMessage());
+            Log::error('[Cloud] Fetching the device details failed', ['petkit_id' => $deviceId, 'exception' => $e]);
             return null;
         }
     }
@@ -340,7 +342,7 @@ class PetKitClient
 
             return $response->successful();
         } catch (Exception $e) {
-            logger()->error('Failed to send API request: ' . $e->getMessage());
+            Log::error('[Cloud] Sending a command failed', ['petkit_id' => $deviceId, 'command' => $command, 'exception' => $e]);
             return false;
         }
     }

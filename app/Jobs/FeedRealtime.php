@@ -3,12 +3,12 @@
 namespace App\Jobs;
 
 use App\Models\Device;
+use App\MQTT\Broker;
 use App\MQTT\FeedRealtimeMessage;
 use App\MQTT\PropertySetMessage;
 use App\MQTT\ServiceStartMessage;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
-use PhpMqtt\Client\Facades\MQTT;
 
 class FeedRealtime implements ShouldQueue
 {
@@ -33,10 +33,6 @@ class FeedRealtime implements ShouldQueue
             ? ['amount' => $this->amount]
             : ['amount1' => $this->amount, 'amount2' => $this->amount2];
 
-        $message = FeedRealtimeMessage::send($this->device, $payload);
-
-        $connection = MQTT::connection('publisher');
-        $connection->publish($message->getTopic(), $message->getMessage());
-        $connection->disconnect();
+        Broker::devices()->send(FeedRealtimeMessage::send($this->device, $payload));
     }
 }
