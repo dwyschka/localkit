@@ -1,0 +1,5 @@
+#!/command/with-contenv sh
+# Keeps the last ~10 MB of localkit-listen output for the Services page,
+# and still forwards every line to the container log (directive "1").
+mkdir -p /var/www/html/storage/logs/services/localkit-listen
+exec s6-log -b n10 s1000000 1 T /var/www/html/storage/logs/services/localkit-listen

@@ -33,6 +33,21 @@ return [
         'trusted_proxies' => env('LOCALKIT_TRUSTED_PROXIES'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Integrations
+    |--------------------------------------------------------------------------
+    |
+    | Optional smart-home integrations that receive device updates and
+    | activity (App\Integrations\Integration). Each decides itself whether it
+    | is enabled and runs isolated, so a broken or unreachable one never
+    | affects the others or device handling.
+    |
+    */
+    'integrations' => [
+        App\Homeassistant\HomeassistantIntegration::class,
+    ],
+
     'ota_repository' => env('OTA_REPOSITORY', 'https://tool.localkit.io'),
 
     /*

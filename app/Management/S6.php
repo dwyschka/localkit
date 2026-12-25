@@ -16,7 +16,11 @@ class S6
     public function start(string $serviceName): bool
     {
         $result = $this->executeCommand("s6-rc -u change {$serviceName}");
-        return $result['exit_code'] === 0;
+        // s6-rc still counts a service that ended itself for good (exit 125,
+        // see localkit-homeassistant/finish) as up and leaves it alone.
+        $up = $this->executeCommand("s6-svc -u {$this->serviceBasePath}/{$serviceName}");
+
+        return $result['exit_code'] === 0 && $up['exit_code'] === 0;
     }
 
     /**
@@ -35,6 +39,16 @@ class S6
     {
         $result = $this->executeCommand("s6-svc -r {$this->serviceBasePath}/{$serviceName}");
         return $result['exit_code'] === 0;
+    }
+
+    /**
+     * Restart a running service, or start it when it is down.
+     */
+    public function restartOrStart(string $serviceName): bool
+    {
+        return $this->isRunning($serviceName)
+            ? $this->restart($serviceName)
+            : $this->start($serviceName);
     }
 
     /**
@@ -124,18 +138,33 @@ class S6
     }
 
     /**
-     * Get service logs (if available)
+     * Last lines a service wrote, as kept by its s6-log consumer
+     * (s6/services/<service>-log). Null when the service has no log yet.
      */
-    public function getLogs(string $serviceName, int $lines = 50): string
+    public function getLogs(string $serviceName, int $lines = 200): ?string
     {
-        $logPath = "{$this->serviceBasePath}/{$serviceName}/log/current";
-
-        if (!file_exists($logPath)) {
-            return "Log file not found";
+        // Only plain service names - this ends up in a filesystem path.
+        if (! preg_match('/^[a-z0-9-]+$/', $serviceName)) {
+            return null;
         }
 
-        $result = $this->executeCommand("tail -n {$lines} {$logPath}");
-        return $result['output'];
+        $logPath = storage_path("logs/services/{$serviceName}/current");
+
+        if (! is_readable($logPath)) {
+            return null;
+        }
+
+        $file = new \SplFileObject($logPath);
+        $file->seek(PHP_INT_MAX);
+        $last = $file->key();
+
+        $output = [];
+        for ($file->seek(max(0, $last - $lines)); ! $file->eof(); $file->next()) {
+            $output[] = rtrim($file->current(), "\n");
+        }
+
+        // Strip terminal colour codes from artisan output.
+        return preg_replace('/\e\[[0-9;]*m/', '', trim(implode("\n", $output)));
     }
 
     /**

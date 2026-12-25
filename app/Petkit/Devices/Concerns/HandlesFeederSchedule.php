@@ -3,7 +3,7 @@
 namespace App\Petkit\Devices\Concerns;
 
 use App\Helpers\Time;
-use App\Homeassistant\EventPublisher;
+use App\Events\DeviceActivity;
 use App\Jobs\FeedRealtime;
 use App\Jobs\ServiceStart;
 use App\Models\Device as DeviceModel;
@@ -226,7 +226,7 @@ trait HandlesFeederSchedule
     {
         $content = json_decode($rawContent ?? '{}', true) ?? [];
 
-        EventPublisher::publish($device, 'dispense', [
+        DeviceActivity::dispatch($device, 'dispense', [
             'source' => match (true) {
                 (int) ($content['manual'] ?? 0) === 1 => 'manual',
                 str_starts_with((string) ($content['id'] ?? ''), 'r_') => 'remote',

@@ -7,7 +7,7 @@ use Throwable;
 use App\DTOs\PetkitDTOInterface;
 use App\Helpers\JsonHelper;
 use App\Helpers\Time;
-use App\Homeassistant\EventPublisher;
+use App\Events\DeviceActivity;
 use App\Homeassistant\HomeassistantTopic;
 use App\Jobs\ServiceBle;
 use App\Jobs\ServiceConnect;
@@ -102,7 +102,7 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
                         'parameters' => json_decode($message->params->content ?? '{}', true),
                         'device_id' => $device->id,
                     ]);
-                    EventPublisher::publish($device, 'detect');
+                    DeviceActivity::dispatch($device, 'detect');
                 }
 
                 $state = json_decode($message?->params?->state, false);
@@ -123,12 +123,12 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
                         'parameters' => json_decode($message->params->content ?? '{}', true),
                         'device_id' => $device->id,
                     ]);
-                    EventPublisher::publish($device, 'in_use_start');
+                    DeviceActivity::dispatch($device, 'in_use_start');
                 }
             },
             sprintf('/sys/%s/%s/thing/event/pet_out/post', $this->device->productKey(), $this->device->deviceName()) => function (DeviceModel $device, string $topic, stdClass|null $message) {
                 $this->mergeHistory($message?->params?->event_id, $message?->params?->content);
-                EventPublisher::publish($device, 'in_use_over');
+                DeviceActivity::dispatch($device, 'in_use_over');
             },
             sprintf('/sys/%s/%s/thing/event/work_start/post', $this->device->productKey(), $this->device->deviceName()) => function (DeviceModel $device, string $topic, stdClass|null $message) {
                 $content = json_decode($message?->params?->content ?? '{}', true);
@@ -144,7 +144,7 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
                         'parameters' => $content,
                         'device_id' => $device->id,
                     ]);
-                    EventPublisher::publish($device, 'cleaning');
+                    DeviceActivity::dispatch($device, 'cleaning');
                 }
 
                 $state = json_decode($message?->params?->state, false);
@@ -200,14 +200,14 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
                         'parameters' => $content,
                         'device_id' => $device->id,
                     ]);
-                    EventPublisher::publish($device, 'error_start');
+                    DeviceActivity::dispatch($device, 'error_start');
                 }
 
                 $device->update(['error' => $content['err'] ?? null]);
             },
             sprintf('/sys/%s/%s/thing/event/error_over/post', $this->device->productKey(), $this->device->deviceName()) => function (DeviceModel $device, string $topic, stdClass|null $message) {
                 $this->mergeHistory($message?->params?->event_id, $message?->params?->content);
-                EventPublisher::publish($device, 'error_over');
+                DeviceActivity::dispatch($device, 'error_over');
 
                 $device->update(['error' => null]);
             },
