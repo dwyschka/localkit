@@ -4,7 +4,6 @@ namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 class HeartbeatResource extends PetkitHttpResource
@@ -18,7 +17,6 @@ class HeartbeatResource extends PetkitHttpResource
      */
     public function toArray(Request $request): array
     {
-        Log::info('heartbeat');
         $hasAction = false;
 
         if(!$hasAction) {

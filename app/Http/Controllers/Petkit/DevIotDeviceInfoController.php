@@ -20,7 +20,7 @@ class DevIotDeviceInfoController extends Controller
 
         if($device) {
             $type = PetkitHeader::deviceType($request->header('X-Device'));
-            Log::info('GOt Request from DeviceType', ['type' => $type]);
+            Log::debug('[Device] Device info requested', ['device' => $device->id, 'device_type' => $type]);
             $device->update([
                 'device_type' => $type,
             ]);

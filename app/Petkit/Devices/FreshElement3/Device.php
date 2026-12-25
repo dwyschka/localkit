@@ -443,8 +443,8 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
         $config['states']['weight'] = $weight;
         $device->update(['configuration' => $config]);
 
-        Log::debug('FE3 bowl weight updated', [
-            'device' => $device->serial_number,
+        Log::debug('[Feeder] Bowl weight updated', [
+            'device' => $device->id,
             'weight' => $weight,
         ]);
     }

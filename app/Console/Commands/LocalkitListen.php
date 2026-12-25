@@ -62,10 +62,10 @@ class LocalkitListen extends Command
             ->all();
 
         $output = $this->output;
-        $output->writeln('Listening for messages...');
+        $output->writeln('[MQTT] Listening for messages');
         $mqtt->subscribe('#', function(string $topic, $message) use($mqtt, $definitions, $deviceNames, $knownTopics, $output) {
 
-            $output->writeln(sprintf('Got Message on Topic %s, %s', $topic, json_encode($message)));
+            $output->writeln(sprintf('[MQTT] Received %s %s', $topic, json_encode($message)));
 
             $this->logUnknownDeviceTopic($topic, $message, $deviceNames, $knownTopics, $output);
 
@@ -87,7 +87,7 @@ class LocalkitListen extends Command
                     collect($definition->stateTopics())
                         ->each(function ($callback, $stateTopic) use ($topic, $message, $definition, $output) {
                             if ($stateTopic === $topic) {
-                                $output->writeln(sprintf('Found State Topic %s', $stateTopic));
+                                $output->writeln(sprintf('[MQTT] Handling %s', $stateTopic));
 
                                 // $definitions was built once at process startup and this
                                 // listener runs forever, so the wrapped Device model is a
@@ -103,8 +103,8 @@ class LocalkitListen extends Command
                         });
                 });
             } catch (Exception $exception) {
-                $output->writeln(sprintf('Error: %s', $exception->getMessage()));
-                Log::error($exception->getMessage());
+                $output->writeln(sprintf('<error>[MQTT] Handling failed: %s</error>', $exception->getMessage()));
+                Log::error('[MQTT] Handling a message failed', ['topic' => $topic, 'exception' => $exception]);
             }
         }, MqttClient::QOS_AT_MOST_ONCE);
 
@@ -128,7 +128,7 @@ class LocalkitListen extends Command
             return;
         }
 
-        $output->writeln(sprintf('<comment>Unknown device topic %s</comment>', $topic));
+        $output->writeln(sprintf('<comment>[MQTT] Unknown device topic %s</comment>', $topic));
 
         $channel = Log::build([
             'driver' => 'single',

@@ -81,7 +81,8 @@ class Device extends Model
                 // device push with zero trace anywhere. Log it so failures
                 // are actually diagnosable instead of just "the device
                 // didn't update and nothing explains why".
-                Log::error('propertyChange failed for device ' . $device->id, [
+                Log::error('[Device] Pushing changed properties failed', [
+                    'device' => $device->id,
                     'exception' => $e,
                 ]);
             }

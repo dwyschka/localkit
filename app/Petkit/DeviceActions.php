@@ -339,8 +339,8 @@ class DeviceActions
                             ->title('Reboot command sent via Telnet')
                             ->send();
                     } catch (Throwable $e) {
-                        Log::warning('Telnet reboot failed', [
-                            'device_id' => $record->id,
+                        Log::warning('[Telnet] Reboot failed', [
+                            'device' => $record->id,
                             'ip' => $ipAddress,
                             'error' => $e->getMessage(),
                         ]);

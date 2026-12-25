@@ -214,8 +214,9 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
                 try {
                     $msg = UserGet::reply($device->productKey(), $device->deviceName(), $message);
                 } catch (Exception $e) {
-                    Log::error('UserGet', [
-                        'e' => $e->getMessage()
+                    Log::error('[MQTT] Building the user/get reply failed', [
+                        'device' => $device->id,
+                        'exception' => $e,
                     ]);
                 }
                 Broker::devices()->send($msg);
@@ -482,7 +483,7 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
                 $this->resetN50($this->getDevice());
                 break;
             default:
-                Log::error('Unknown action: ' . $action);
+                Log::warning('[Device] Unknown action ignored', ['device' => $this->device->id, 'action' => $action]);
         }
     }
 

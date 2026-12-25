@@ -82,7 +82,7 @@ class RelayConnection
             if (!$connected) {
                 Cache::forget(self::key($mac, 'open'));
                 if ($pending !== []) {
-                    Log::warning('BLE relay not connected, dropping queued writes', [
+                    Log::warning('[BLE] Relay not connected, dropping queued writes', [
                         'mac' => $mac,
                         'action' => $content->action ?? null,
                         'result' => $content->result ?? null,
@@ -103,13 +103,13 @@ class RelayConnection
                 return;
             }
 
-            Log::info('BLE relay connected, sending queued writes', ['mac' => $mac, 'pending' => count($pending)]);
+            Log::info('[BLE] Relay connected, sending queued writes', ['mac' => $mac, 'pending' => count($pending)]);
 
             foreach ($pending as $item) {
                 $proxy->btWrite($btDevice, $item['data'], (int) $item['cmd']);
             }
         } catch (Throwable $e) {
-            Log::error('BLE relay flush failed', ['mac' => $mac, 'error' => $e->getMessage(), 'at' => $e->getFile() . ':' . $e->getLine()]);
+            Log::error('[BLE] Sending queued writes failed', ['mac' => $mac, 'exception' => $e]);
         }
     }
 

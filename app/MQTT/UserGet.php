@@ -29,7 +29,9 @@ class UserGet
 
     public static function reply(string $deviceId, string $deviceName, $message): ?AnswerDTO {
 
-        switch ($message?->params?->dataType ?? null) {
+        $dataType = $message?->params?->dataType ?? null;
+
+        switch ($dataType) {
             case 'dev_device_info':
                 $message = self::toDevDeviceInfo($message);
                 break;
@@ -50,10 +52,8 @@ class UserGet
                 break;
 
         }
-        Log::info('Send User Get', [
-            'message' => $message,
-            'datatype' => $message?->params?->dataType ?? ''
-        ]);
+        // Not the message: dev_device_info carries the device secret.
+        Log::debug('[MQTT] Answering user/get', ['device_name' => $deviceName, 'data_type' => $dataType]);
 
         return new AnswerDTO(
             topic: sprintf('/%s/%s/user/get', $deviceId, $deviceName),

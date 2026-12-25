@@ -39,7 +39,7 @@ class OTA
         if ($repository->successful()) {
             return collect($repository->json());
         }
-        Log::error('Failed to load OTA repository');
+        Log::error('[OTA] Loading the firmware repository failed', ['status' => $repository->status()]);
         return collect([]);
     }
 

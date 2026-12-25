@@ -47,7 +47,7 @@ class MediaFileController extends Controller
         try {
             $mp4 = VideoRemuxer::toMp4($disk->get($media->object_key));
         } catch (Throwable $e) {
-            Log::warning('TS to MP4 remux failed', ['object' => $media->object_key, 'error' => $e->getMessage()]);
+            Log::warning('[Media] MP4 remux failed', ['object' => $media->object_key, 'error' => $e->getMessage()]);
             abort(502, 'Video conversion failed');
         }
 

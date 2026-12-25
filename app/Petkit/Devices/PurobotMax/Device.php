@@ -1086,8 +1086,9 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
 
             return $settings->toArray();
         } catch (Throwable $exception) {
-            Log::error('T5 Update', [
-                'msg' => $exception->getMessage(),
+            Log::error('[Device] Applying the reported state failed', [
+                'device' => $this->device->id,
+                'exception' => $exception,
             ]);
         }
 

@@ -46,8 +46,6 @@ class Device implements DeviceInterface, HasParserInterface
         $cmd = $message->cmd;
         $payload = $message->data;
 
-        Log::info('W5', ['cmd' => $cmd, 'payload' => $payload]);
-
         if ($cmd == Parser::CMD_DEVICE_STATE) {
             return $this->handleStateReport($payload);
         }
@@ -55,7 +53,6 @@ class Device implements DeviceInterface, HasParserInterface
         if($cmd != 230) {
             return false;
         }
-        Log::info('W5', ['cmd' => $cmd, 'payload' => $payload]);
         $binary = bin2hex(base64_decode(urldecode($payload)));
 
         try {
@@ -65,15 +62,13 @@ class Device implements DeviceInterface, HasParserInterface
             // A short/partial frame (e.g. a mid-handshake ack) would
             // otherwise silently parse into zeroed-out fields and
             // overwrite the last known-good state - reject it instead.
-            Log::warning('W5 status frame too short to parse, ignoring', [
-                'bluetooth_device_id' => $this->model->id,
+            Log::warning('[BLE] W5 status frame too short, ignored', [
+                'bluetooth_device' => $this->model->id,
                 'binary' => $binary,
                 'error' => $e->getMessage(),
             ]);
             return false;
         }
-
-        Log::info('Decoded', ['decode' => $decode]);
 
         $configuration = Configuration::fromParser($decode['decoded']);
 
@@ -83,7 +78,10 @@ class Device implements DeviceInterface, HasParserInterface
         $configuration->bleSequence = $this->model->configuration()->bleSequence;
         $configuration->lastUpdate = now()->toIso8601String();
 
-        Log::info('From Parser', ['msg' => $configuration]);
+        Log::debug('[BLE] W5 status decoded', [
+            'bluetooth_device' => $this->model->id,
+            'decoded' => $decode['decoded'],
+        ]);
 
         $this->model->configuration = $configuration->toArray();
 
@@ -108,8 +106,8 @@ class Device implements DeviceInterface, HasParserInterface
         try {
             $state = $parser->decode($binary, Parser::CMD_DEVICE_STATE)['decoded'];
         } catch (UnderflowException $e) {
-            Log::warning('W5 state frame too short to parse, ignoring', [
-                'bluetooth_device_id' => $this->model->id,
+            Log::warning('[BLE] W5 state frame too short, ignored', [
+                'bluetooth_device' => $this->model->id,
                 'binary' => $binary,
                 'error' => $e->getMessage(),
             ]);
@@ -153,8 +151,8 @@ class Device implements DeviceInterface, HasParserInterface
         $proxyDevice = $this->model->linkWith;
 
         if ($proxyDevice === null) {
-            Log::warning('W5 refresh has no linked proxy device to relay through', [
-                'bluetooth_device_id' => $this->model->id,
+            Log::warning('[BLE] W5 refresh skipped, no linked proxy device', [
+                'bluetooth_device' => $this->model->id,
             ]);
             return;
         }
@@ -162,8 +160,8 @@ class Device implements DeviceInterface, HasParserInterface
         $definition = $proxyDevice->definition();
 
         if (!($definition instanceof BluetoothProxyInterface)) {
-            Log::warning('W5 refresh\'s linked proxy device cannot relay BLE connections', [
-                'bluetooth_device_id' => $this->model->id,
+            Log::warning('[BLE] W5 refresh skipped, linked device cannot relay', [
+                'bluetooth_device' => $this->model->id,
             ]);
             return;
         }
@@ -256,8 +254,8 @@ class Device implements DeviceInterface, HasParserInterface
         $proxyDevice = $this->model->linkWith;
 
         if ($proxyDevice === null) {
-            Log::warning('W5 command has no linked proxy device to relay through', [
-                'bluetooth_device_id' => $this->model->id,
+            Log::warning('[BLE] W5 command dropped, no linked proxy device', [
+                'bluetooth_device' => $this->model->id,
                 'cmd' => $cmd,
             ]);
             return;
@@ -266,8 +264,8 @@ class Device implements DeviceInterface, HasParserInterface
         $definition = $proxyDevice->definition();
 
         if (!($definition instanceof BluetoothProxyInterface)) {
-            Log::warning('W5 command\'s linked proxy device cannot relay BLE writes', [
-                'bluetooth_device_id' => $this->model->id,
+            Log::warning('[BLE] W5 command dropped, linked device cannot relay', [
+                'bluetooth_device' => $this->model->id,
                 'cmd' => $cmd,
             ]);
             return;

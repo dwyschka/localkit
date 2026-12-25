@@ -452,8 +452,8 @@ trait InteractsWithProvisioning
                 'error' => null,
             ];
         } catch (Throwable $e) {
-            Log::warning('Telnet command on a provisioned device failed', [
-                'device_id' => $device?->id,
+            Log::warning('[Telnet] Command failed', [
+                'device' => $device?->id,
                 'ip' => $ip,
                 'error' => $e->getMessage(),
             ]);

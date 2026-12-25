@@ -38,22 +38,25 @@ class ObjectStorageController extends Controller
     {
         $contents = $request->getContent(asResource: true);
 
+        $error = null;
+
         try {
             $stored = $contents !== false && $this->storage->disk()->put($object, $contents);
         } catch (Throwable $e) {
             $stored = false;
-            Log::error('Object storage upload failed', ['object' => $object, 'error' => $e->getMessage()]);
+            $error = $e->getMessage();
         }
-
-        Log::info('Object storage upload', [
-            'object' => $object,
-            'stored' => $stored,
-            'size' => $request->header('Content-Length'),
-        ]);
 
         if (! $stored) {
+            Log::error('[Storage] Upload failed', ['object' => $object, 'error' => $error]);
+
             return response('Storage backend unavailable', Response::HTTP_BAD_GATEWAY);
         }
+
+        Log::info('[Storage] Object uploaded', [
+            'object' => $object,
+            'size' => $request->header('Content-Length'),
+        ]);
 
         return response('', Response::HTTP_OK)
             ->header('ETag', '"' . md5($object) . '"');
@@ -73,7 +76,7 @@ class ObjectStorageController extends Controller
 
             return $disk->response($object);
         } catch (Throwable $e) {
-            Log::error('Object storage read failed', ['object' => $object, 'error' => $e->getMessage()]);
+            Log::error('[Storage] Read failed', ['object' => $object, 'error' => $e->getMessage()]);
 
             return response('Storage backend unavailable', Response::HTTP_BAD_GATEWAY);
         }

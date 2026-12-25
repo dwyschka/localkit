@@ -49,16 +49,16 @@ class SetProperty implements ShouldQueue
             $message = PropertySetMessage::send($this->device, $this->changes);
 
             // Temporary timing instrumentation: microsecond-precision pair with
-            // the '[TIMING] toFeed computed' line above (HandlesFeederSchedule::
+            // the '[Feeder] Feed payload computed' line above (HandlesFeederSchedule::
             // toFeed()) - diff the two to see how much gap actually survives
             // between 't'/nextTick being computed and the payload going out on
             // the wire. Remove once the staleness hypothesis is confirmed or
             // ruled out.
-            Log::debug(sprintf(
-                '[TIMING] publishing feed for device %s at %s',
-                $this->device->serial_number,
-                now()->format('H:i:s.u')
-            ));
+            Log::debug('[Device] Publishing properties', [
+                'device' => $this->device->id,
+                'properties' => array_keys($this->changes),
+                'at' => now()->format('H:i:s.u'),
+            ]);
 
             $mqtt->publish($message->getTopic(), $message->getMessage());
         });
