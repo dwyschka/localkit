@@ -103,6 +103,19 @@ class Device extends Model
     }
 
     /**
+     * The configuration before the current update, to find out what changed.
+     *
+     * A device that just signed up has none stored yet, so its defaults stand
+     * in: filling those in is no change that has to be sent to the device.
+     */
+    public function previousConfiguration(): array
+    {
+        return $this->getOriginal('configuration')
+            // Through JSON, as they compare against what the column stores.
+            ?? json_decode(json_encode($this->definition()->resetConfiguration()), true);
+    }
+
+    /**
      * Hand out a device id for a device that arrived without one.
      *
      * One past the highest id in use, floored at a configurable base
