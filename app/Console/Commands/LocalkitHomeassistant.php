@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Helpers\HomeassistantHelper;
+use App\Homeassistant\Publisher;
 use App\Homeassistant\AutoDiscoveryService;
 use App\Homeassistant\HomeassistantTopicService;
 use App\Models\BluetoothDevice;
@@ -13,12 +14,15 @@ use PhpMqtt\Client\Facades\MQTT;
 
 class LocalkitHomeassistant extends Command
 {
+    /** Tells s6 (s6/services/localkit-homeassistant/finish) not to restart. */
+    public const EXIT_DISABLED = 125;
+
     /**
      * The name and signature of the console command.
      *
      * @var string
      */
-    protected $signature = 'localkit:homeassistant';
+    protected $signature = 'localkit:homeassistant {--check : Only report whether the integration is enabled, by exit code}';
 
     /**
      * The console command description.
@@ -32,8 +36,15 @@ class LocalkitHomeassistant extends Command
      */
     public function handle()
     {
-        if(!config('app.enable.homeassistant')) {
-            return Command::SUCCESS;
+        if(!Publisher::enabled()) {
+            // Normally not even started then (s6/services/localkit-integrations).
+            // If it is anyway, its finish script turns this exit code into
+            // "stay down" instead of restarting it over and over.
+            $this->info('Home Assistant integration is disabled, not starting.');
+            return self::EXIT_DISABLED;
+        }
+        if($this->option('check')) {
+            return self::SUCCESS;
         }
         $mqtt = MQTT::connection('homeassistant');
 

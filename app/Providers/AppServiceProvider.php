@@ -7,6 +7,7 @@ use App\Localkit\OTA;
 use App\Management\Ptz;
 use App\Management\Rtsp;
 use App\Management\S6;
+use App\Homeassistant\Settings as HomeassistantSettings;
 use App\Integrations\IntegrationDispatcher;
 use App\Models\User;
 use Illuminate\Support\Arr;
@@ -68,6 +69,9 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(OTA::class, fn() => new OTA());
 
         Event::subscribe(IntegrationDispatcher::class);
+
+        // Panel-edited settings (System -> Configuration) override the config defaults.
+        HomeassistantSettings::apply();
 
     }
 }

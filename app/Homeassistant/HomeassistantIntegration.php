@@ -17,6 +17,9 @@ class HomeassistantIntegration implements Integration
 {
     public function enabled(): bool
     {
+        // Re-read so a long-running listener follows changes made in the panel.
+        Settings::apply();
+
         return Publisher::enabled();
     }
 

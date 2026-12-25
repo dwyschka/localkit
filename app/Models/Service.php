@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Homeassistant\Publisher;
 use App\Management\S6;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
@@ -12,10 +13,12 @@ class Service extends Model
 {
     use Sushi;
 
-    protected $services = [
+    public const NAMES = [
         'localkit-homeassistant',
-        'localkit-listen'
+        'localkit-listen',
     ];
+
+    protected $services = self::NAMES;
     protected $schema = [
         'name' => 'string',
         'statename' => 'string',
@@ -25,12 +28,14 @@ class Service extends Model
     public function getRows()
     {
         $runningServices = app(S6::class)->listRunningServices();
-        $services = collect($this->services)->map(function ($service) use($runningServices) {
-            return [
+        $services = collect($this->services)
+            // An integration's service only exists while the integration is on.
+            ->reject(fn ($service) => $service === 'localkit-homeassistant' && ! Publisher::enabled())
+            ->map(fn ($service) => [
                 'name' => $service,
-                'statename' => in_array($service, $runningServices) ? 'RUNNING' : 'STOPPED'
-            ];
-        })->values()->sortBy('statename')->toArray();
+                'statename' => in_array($service, $runningServices) ? 'RUNNING' : 'STOPPED',
+            ])
+            ->values()->sortBy('statename')->toArray();
 
         return $services;
     }

@@ -1,0 +1,6 @@
+#!/bin/sh
+# $1 is the exit code of run. localkit:homeassistant exits 125 when the
+# Home Assistant integration is disabled; finishing with 125 tells s6 not to
+# restart it, so the service stays down until it is started again.
+[ "$1" = 125 ] && exit 125
+exit 0

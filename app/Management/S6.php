@@ -16,7 +16,11 @@ class S6
     public function start(string $serviceName): bool
     {
         $result = $this->executeCommand("s6-rc -u change {$serviceName}");
-        return $result['exit_code'] === 0;
+        // s6-rc still counts a service that ended itself for good (exit 125,
+        // see localkit-homeassistant/finish) as up and leaves it alone.
+        $up = $this->executeCommand("s6-svc -u {$this->serviceBasePath}/{$serviceName}");
+
+        return $result['exit_code'] === 0 && $up['exit_code'] === 0;
     }
 
     /**
@@ -35,6 +39,16 @@ class S6
     {
         $result = $this->executeCommand("s6-svc -r {$this->serviceBasePath}/{$serviceName}");
         return $result['exit_code'] === 0;
+    }
+
+    /**
+     * Restart a running service, or start it when it is down.
+     */
+    public function restartOrStart(string $serviceName): bool
+    {
+        return $this->isRunning($serviceName)
+            ? $this->restart($serviceName)
+            : $this->start($serviceName);
     }
 
     /**
