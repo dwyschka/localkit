@@ -1,0 +1,7 @@
+#!/command/with-contenv bash
+# Runs the schedule in routes/console.php. Starts after the Laravel automations,
+# as the tasks need the migrated database.
+echo "Localkit: Scheduler";
+exec 2>&1
+cd /var/www/html
+exec php artisan schedule:work --whisper

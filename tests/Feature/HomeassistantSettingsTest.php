@@ -168,15 +168,15 @@ class HomeassistantSettingsTest extends TestCase
     public function test_the_service_is_only_listed_while_the_integration_is_on(): void
     {
         $s6 = Mockery::mock(S6::class);
-        $s6->shouldReceive('listRunningServices')->andReturn(['localkit-homeassistant', 'localkit-listen']);
+        $s6->shouldReceive('listRunningServices')->andReturn(['localkit-homeassistant', 'localkit-listen', 'localkit-scheduler']);
         $this->app->instance(S6::class, $s6);
 
-        $this->assertSame(['localkit-listen'], array_column((new Service)->getRows(), 'name'));
+        $this->assertEqualsCanonicalizing(['localkit-listen', 'localkit-scheduler'], array_column((new Service)->getRows(), 'name'));
 
         Settings::save(['enabled' => true, 'host' => 'ui-host']);
 
         $this->assertEqualsCanonicalizing(
-            ['localkit-homeassistant', 'localkit-listen'],
+            ['localkit-homeassistant', 'localkit-listen', 'localkit-scheduler'],
             array_column((new Service)->getRows(), 'name'),
         );
     }
