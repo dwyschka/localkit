@@ -185,16 +185,6 @@ trait HasActivityFilters
         $this->onFilterUpdated();
     }
 
-    public function getCustomMaxResultsProperty(): ?int
-    {
-        return $this->maxResults > 0 ? $this->maxResults : null;
-    }
-
-    public function setCustomMaxResultsProperty(mixed $value): void
-    {
-        $this->updatedMaxResults($value);
-    }
-
     /**
      * Hook called after any filter is modified (resets pagination if WithPagination is used).
      */
@@ -351,10 +341,9 @@ trait HasActivityFilters
         $this->setCustomDateTo($value);
     }
 
-    public function setMaxResults(?int $limit): void
+    public function setMaxResults(int|string|null $limit): void
     {
-        $this->maxResults = ($limit !== null && $limit > 0) ? $limit : 0;
-        $this->onFilterUpdated();
+        $this->updatedMaxResults($limit);
     }
 
     public function removeDeviceFilter(string|int $id): void

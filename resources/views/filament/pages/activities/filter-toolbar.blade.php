@@ -227,7 +227,8 @@
             <div class="petkit-filter-heading">{{ __('Custom limit') }}</div>
             <div class="petkit-filter-range">
                 <input type="number" min="1" step="1" placeholder="e.g. 75" class="petkit-filter-input"
-                       wire:model.live.debounce.400ms="customMaxResults" />
+                       x-effect="$el.value = $wire.maxResults || ''"
+                       wire:change="setMaxResults($event.target.value)" />
             </div>
         </div>
     </div>
