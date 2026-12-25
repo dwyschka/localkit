@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use Exception;
 use App\Localkit\OTA;
+use App\Localkit\Settings as LocalkitSettings;
 use App\Management\Ptz;
 use App\Management\Rtsp;
 use App\Management\S6;
@@ -71,6 +72,7 @@ class AppServiceProvider extends ServiceProvider
         Event::subscribe(IntegrationDispatcher::class);
 
         // Panel-edited settings (System -> Configuration) override the config defaults.
+        LocalkitSettings::apply();
         HomeassistantSettings::apply();
 
     }

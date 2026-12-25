@@ -2,9 +2,9 @@
 
 namespace App\Filament\Pages;
 
+use App\Petkit\Storage\DeviceObjectStorage;
 use Filament\Pages\Page;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Storage;
 use Throwable;
 
 class MediaPage extends Page
@@ -20,9 +20,6 @@ class MediaPage extends Page
     protected static ?int $navigationSort = 6;
 
     protected static ?string $title = 'Media';
-
-    /** The object storage disk this page browses (see MediaDownloadController). */
-    public const DISK = 'localkit_storage';
 
     /** Directory currently being browsed, relative to the disk root. */
     public string $path = '';
@@ -72,7 +69,7 @@ class MediaPage extends Page
     public function directories(): Collection
     {
         try {
-            $directories = collect(Storage::disk(self::DISK)->directories($this->path))
+            $directories = collect(DeviceObjectStorage::disk()->directories($this->path))
                 ->sort()
                 ->values();
 
@@ -94,7 +91,7 @@ class MediaPage extends Page
      */
     public function files(): Collection
     {
-        $storage = Storage::disk(self::DISK);
+        $storage = DeviceObjectStorage::disk();
 
         try {
             $files = collect($storage->files($this->path))
@@ -123,7 +120,7 @@ class MediaPage extends Page
     public function delete(string $path): void
     {
         try {
-            Storage::disk(self::DISK)->delete($path);
+            DeviceObjectStorage::disk()->delete($path);
         } catch (Throwable $e) {
             $this->error = 'Storage backend unavailable: ' . $e->getMessage();
         }
@@ -134,7 +131,7 @@ class MediaPage extends Page
      */
     public function deleteAll(): void
     {
-        $disk = Storage::disk(self::DISK);
+        $disk = DeviceObjectStorage::disk();
 
         try {
             $disk->delete($disk->allFiles());
