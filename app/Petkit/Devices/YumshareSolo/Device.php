@@ -6,7 +6,7 @@ use stdClass;
 use App\DTOs\PetkitDTOInterface;
 use App\Helpers\JsonHelper;
 use App\Helpers\Time;
-use App\Homeassistant\EventPublisher;
+use App\Events\DeviceActivity;
 use App\Homeassistant\HomeassistantTopic;
 use App\Jobs\ServiceBle;
 use App\Jobs\ServiceConnect;
@@ -104,7 +104,7 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
             },
             sprintf('/sys/%s/%s/thing/event/eat_over/post', $this->device->productKey(), $this->device->deviceName()) => function (DeviceModel $device, string $topic, stdClass|null $message) {
                 $this->mergeHistory($message?->params?->event_id, $message?->params?->content);
-                EventPublisher::publish($device, 'eat_over');
+                DeviceActivity::dispatch($device, 'eat_over');
 
                 $state = json_decode($message?->params?->state, false);
                 $device->update([
@@ -121,7 +121,7 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
                         'parameters' => json_decode($message->params->content ?? '{}', true),
                         'device_id' => $device->id,
                     ]);
-                    EventPublisher::publish($device, 'eat_start');
+                    DeviceActivity::dispatch($device, 'eat_start');
                 }
 
                 $state = json_decode($message?->params?->state, false);
@@ -148,7 +148,7 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
                         'parameters' => json_decode($message->params->content ?? '{}', true),
                         'device_id' => $device->id,
                     ]);
-                    EventPublisher::publish($device, 'detect');
+                    DeviceActivity::dispatch($device, 'detect');
                 }
 
                 $state = json_decode($message?->params?->state, false);
@@ -199,7 +199,7 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
                     ]);
                 }
 
-                EventPublisher::publish($device, 'error_start', ['error' => $content['err'] ?? null]);
+                DeviceActivity::dispatch($device, 'error_start', ['error' => $content['err'] ?? null]);
                 $device->update(['error' => $content['err'] ?? null]);
                 $this->reply($topic, $message);
             },
@@ -212,7 +212,7 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
                     $this->mergeHistory(substr($eventId, 0, $pos) . '_' . $startTime, $message?->params?->content ?? null);
                 }
 
-                EventPublisher::publish($device, 'error_over', ['error' => $content['err'] ?? null]);
+                DeviceActivity::dispatch($device, 'error_over', ['error' => $content['err'] ?? null]);
 
                 $device->update(['error' => null]);
                 $this->reply($topic, $message);

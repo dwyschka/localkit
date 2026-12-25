@@ -33,7 +33,7 @@ use App\Petkit\Devices\EversweetUltra\Configuration as EversweetUltraConfigurati
 use App\Petkit\Devices\Unknown\Device as UnknownDevice;
 use App\Petkit\Devices\Unknown\UI as UnknownUI;
 use App\Petkit\Devices\Unknown\Configuration as UnknownConfiguration;
-use App\Helpers\HomeassistantHelper;
+use App\Events\DeviceUpdated;
 use App\Helpers\JsonHelper;
 use App\Jobs\SetProperty;
 use App\Petkit\DeviceDefinition;
@@ -45,7 +45,6 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use PhpMqtt\Client\Facades\MQTT;
 
 class Device extends Model
 {
@@ -87,20 +86,7 @@ class Device extends Model
                 ]);
             }
 
-//            if(config('petkit.homeassistant.enabled')) {
-            $definition = $device->definition();
-
-            if (config('app.enable.homeassistant')) {
-
-                MQTT::connection('homeassistant-publisher')
-                    ->publish(HomeassistantHelper::deviceTopic($device), $definition->toHomeassistant(), 0, true);
-            }
-
-            if (config('app.enable.homeassistant')) {
-
-                MQTT::connection('homeassistant-publisher')->disconnect();
-            }
-//            }
+            DeviceUpdated::dispatch($device);
         });
 
         self::updating(function ($device) {
