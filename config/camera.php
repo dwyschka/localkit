@@ -13,6 +13,9 @@ return [
         // RTSP over TCP - UDP loses packets on busy WiFi and the resulting
         // corrupt frames are worse than the slightly higher latency.
         'transport' => env('CAMERA_RTSP_TRANSPORT', 'tcp'),
+
+        // Seconds without any data before a camera counts as unreachable.
+        'timeout' => (int) env('CAMERA_RTSP_TIMEOUT', 10),
     ],
 
     'ffmpeg' => env('FFMPEG_BINARY', 'ffmpeg'),
@@ -37,8 +40,8 @@ return [
     // browser (see public/js/localkit/camera-stream.js).
     'live' => [
         // Video is passed through untouched; audio has to be re-encoded to AAC
-        // because the devices send G.711/PCM, which MSE cannot decode. Set
-        // false to drop audio entirely.
+        // because the devices send G.711/PCM, which MSE cannot decode. It is
+        // only fetched once a viewer unmutes. Set false to never offer it.
         'audio' => (bool) env('CAMERA_LIVE_AUDIO', true),
 
         // Hard ceiling per viewer, in seconds. The stream normally ends when

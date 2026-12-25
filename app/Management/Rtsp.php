@@ -61,9 +61,13 @@ class Rtsp
      * thumbnail grab and the live remux so both agree on transport and
      * buffering.
      *
-     * @return array<int, string>
+     * No `-fflags nobuffer`: it throws away what ffmpeg read while probing,
+     * including the first keyframe. These cameras send one every four seconds,
+     * so the picture would only start with the next one.
+     *
+     * @return array<int, string>|null
      */
-    public function ffmpegInput(Device $device): ?array
+    public function ffmpegInput(Device $device, bool $audio = false): ?array
     {
         $url = $this->url($device);
 
@@ -73,8 +77,12 @@ class Rtsp
 
         return [
             '-rtsp_transport', (string) config('camera.rtsp.transport'),
-            '-fflags', 'nobuffer',
-            '-flags', 'low_delay',
+            // Microseconds. A hung camera accepts the connection and then never
+            // answers; without this ffmpeg waits for it forever.
+            '-timeout', (string) ((int) config('camera.rtsp.timeout', 10) * 1_000_000),
+            '-analyzeduration', '1000000',
+            '-fpsprobesize', '0',
+            ...($audio ? [] : ['-allowed_media_types', 'video']),
             '-i', $url,
         ];
     }
