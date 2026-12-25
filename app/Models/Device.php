@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use Exception;
 use App\Petkit\Devices\PuraMax\Device as PuraMaxDevice;
 use App\Petkit\Devices\PuraMax\UI as PuraMaxUI;
 use App\Petkit\Devices\PuraMax\Configuration as PuraMaxConfiguration;
@@ -45,6 +44,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Throwable;
 
 class Device extends Model
 {
@@ -71,7 +71,7 @@ class Device extends Model
                 if (isset($device->getChanges()['configuration'])) {
                     $device->definition()->propertyChange($device);
                 }
-            } catch (Exception $e) {
+            } catch (Throwable $e) {
                 // propertyChange() runs the whole config->wire pipeline
                 // (schedule normalization, MQTT publish via
                 // SetProperty::dispatchSync()) synchronously right here.
@@ -100,6 +100,19 @@ class Device extends Model
             $device->configuration = $configuration->toArray();
 
         });
+    }
+
+    /**
+     * The configuration before the current update, to find out what changed.
+     *
+     * A device that just signed up has none stored yet, so its defaults stand
+     * in: filling those in is no change that has to be sent to the device.
+     */
+    public function previousConfiguration(): array
+    {
+        return $this->getOriginal('configuration')
+            // Through JSON, as they compare against what the column stores.
+            ?? json_decode(json_encode($this->definition()->resetConfiguration()), true);
     }
 
     /**

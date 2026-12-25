@@ -11,7 +11,8 @@ use App\Petkit\BluetoothDevices\W5;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use League\CommonMark\Extension\CommonMark\Node\Inline\Link;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 class BluetoothDevice extends Model
 {
@@ -46,7 +47,11 @@ class BluetoothDevice extends Model
             if (isset($device->getChanges()['configuration'])) {
                 try {
                     $device->device()->propertyChange($device);
-                } catch (Exception $e) {
+                } catch (Throwable $e) {
+                    Log::error('[BLE] Pushing changed properties failed', [
+                        'bluetooth_device' => $device->id,
+                        'exception' => $e,
+                    ]);
                 }
             }
 

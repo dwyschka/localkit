@@ -8,7 +8,7 @@ use ReflectionClass;
 use ReflectionAttribute;
 use App\Models\BluetoothDevice;
 use App\Petkit\Devices\Configuration\ConfigurationInterface;
-use PhpMqtt\Client\MqttClient;
+use PhpMqtt\Client\Contracts\MqttClient;
 
 class AutoDiscoveryService
 {

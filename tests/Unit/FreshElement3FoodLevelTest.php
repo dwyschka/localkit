@@ -18,7 +18,6 @@ class FreshElement3FoodLevelTest extends TestCase
     private static function foodError(int $level, ?string $currentError): ?string
     {
         $method = new ReflectionMethod(Device::class, 'foodError');
-        $method->setAccessible(true);
 
         return $method->invoke(null, $level, $currentError);
     }

@@ -44,8 +44,8 @@ class DevSignupController extends Controller
 
         // Everything from here on is wrapped: a device that gets a 500 back from
         // its sign-up has no id, no secret and no way to report the problem, so
-        // it goes quiet and the only trace left is this log. An answer it can
-        // parse at least ends up in its own logs - and in ours.
+        // it goes quiet. It gets an answer it can parse; the details stay in
+        // our log, as this endpoint is open to anyone.
         try {
             /** @var Device $device */
             $device = Device::updateOrCreate([
@@ -83,7 +83,7 @@ class DevSignupController extends Controller
                 'exception' => $e,
             ]);
 
-            return new JsonResponse(['result' => 'error', 'message' => $e->getMessage(), 'trace' => $e->getTraceAsString()]);
+            return new JsonResponse(['result' => 'error', 'message' => 'Sign-up failed']);
         }
     }
 }
