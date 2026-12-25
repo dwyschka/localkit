@@ -1,4 +1,4 @@
-FROM ghcr.io/dwyschka/localkit-docker:latest
+FROM ghcr.io/dwyschka/localkit-docker:8.5
 
 USER root
 RUN docker-php-serversideup-s6-init
