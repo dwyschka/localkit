@@ -7,9 +7,7 @@ use App\DTOs\MultiRangeDTO;
 use App\DTOs\RangeDTO;
 use App\Homeassistant\BinarySensor;
 use App\Homeassistant\Button;
-use App\Homeassistant\HASwitch;
-use App\Homeassistant\Image;
-use App\Homeassistant\Interfaces\Snapshot;
+use App\Homeassistant\Attributes\SettingSwitch;
 use App\Homeassistant\Interfaces\Video;
 use App\Homeassistant\Number;
 use App\Homeassistant\Select;
@@ -18,22 +16,46 @@ use App\Models\BluetoothDevice;
 use App\Models\Device;
 use App\Petkit\Devices\Configuration\ConfigurationInterface;
 use App\Petkit\Interfaces\HasCamera;
-use Illuminate\Support\Facades\Storage;
 use WendellAdriel\ValidatedDTO\Casting\ArrayCast;
 use WendellAdriel\ValidatedDTO\Casting\BooleanCast;
 use WendellAdriel\ValidatedDTO\Casting\DTOCast;
 use WendellAdriel\ValidatedDTO\Casting\IntegerCast;
 use WendellAdriel\ValidatedDTO\Casting\StringCast;
+use App\Petkit\Devices\Concerns\HasCameraEntities;
+use App\Petkit\Devices\Concerns\HasCameraStream;
+use App\Petkit\Devices\Concerns\HasIpAddress;
+use App\Petkit\Devices\Concerns\HasStateFragments;
+use App\Petkit\Devices\Concerns\HasFeedersDesiccant;
+use App\Petkit\Devices\Concerns\HasDeviceStatus;
 
-class Configuration extends DeviceConfigurationDTO implements ConfigurationInterface, Video, Snapshot, HasCamera
+class Configuration extends DeviceConfigurationDTO implements ConfigurationInterface, Video, HasCamera
 {
+    use HasCameraStream;
+    use HasIpAddress;
+    use HasStateFragments;
+    use HasDeviceStatus;
+
+    use HasFeedersDesiccant;
+
+    use HasCameraEntities;
+
     // Basic settings
-    #[Sensor(
+    // Grams per portion. Confirmed in the D4H/D4SH ctrl firmware: "factor" is
+    // an alias of "factor1", stored unchecked; a feed dispenses amount / factor
+    // whole portions (integer division) and real_amount reports portions *
+    // factor. Both steps are skipped when factor <= 0, so 0 means amounts are
+    // portion counts as-is - hence min 0, like the Yumshare Dual's factors.
+    #[Number(
         technicalName: 'factor',
         name: 'Calibration Factor',
+        commandTopic: 'setting/set',
         icon: 'mdi:tune-variant',
-        entityCategory: 'diagnostic',
-        valueTemplate: '{{ value_json.settings.factor }}'
+        valueTemplate: '{{ value_json.settings.factor }}',
+        commandTemplate: '{"factor":{{ value }}}',
+        entityCategory: 'config',
+        min: 0,
+        max: 100,
+        step: 1
     )]
     public int $factor;
 
@@ -52,47 +74,10 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     public array $schedule;
 
     // States
-    #[Sensor(
-        technicalName: 'ip_address',
-        name: 'IP Address',
-        icon: 'mdi:information-outline',
-        valueTemplate: '{{ value_json.states.ipAddress }}',
-        entityCategory: 'diagnostic'
-    )]
-    public string $ipAddress;
-
     // Internal only - not published to Home Assistant itself. This device
     // has no weight sensor or pet_discern topic, so nothing currently
     // resolves a real pet_id here; stays null until it does.
     public ?int $lastUsedByPetId;
-
-    #[Sensor(
-        technicalName: 'last_used_by',
-        name: 'Last Used By',
-        icon: 'mdi:paw',
-        valueTemplate: '{{ value_json.states.lastUsedByName }}',
-        entityCategory: 'diagnostic'
-    )]
-    public ?string $lastUsedByName;
-
-    #[Sensor(
-        technicalName: 'device_status',
-        name: 'Device Status',
-        icon: 'mdi:information-outline',
-        valueTemplate: '{{ value_json.states.state }}',
-        entityCategory: 'diagnostic'
-    )]
-    public ?string $workingState;
-
-    #[Sensor(
-        technicalName: 'error',
-        name: 'Error',
-        icon: 'mdi:alert-circle',
-        valueTemplate: "{{ 'Ok' if value_json.states.error is none else value_json.states.error }}",
-        entityCategory: 'diagnostic'
-    )]
-    public ?string $error;
-
     public bool $door;
 
     #[Sensor(
@@ -113,183 +98,90 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     )]
     public bool $infrared;
 
-    #[Image(
-        technicalName: 'last_snapshot',
-        name: 'Snapshot',
-    )]
-    public ?string $lastSnapshot;
-
-    public ?string $stream;
-
     // Switches
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'food_warn',
         name: 'Refill alarm',
-        commandTopic: 'setting/set',
         icon: 'mdi:toggle-switch',
         valueTemplate: '{{ value_json.settings.foodWarn }}',
-        commandTemplate: '{"foodWarn":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"foodWarn":{{ value }}}'
     )]
     public bool $foodWarn;
 
     public RangeDTO $foodWarnRange;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'manual_lock',
         name: 'Child lock',
-        commandTopic: 'setting/set',
         icon: 'mdi:toggle-switch',
         valueTemplate: '{{ value_json.settings.manualLock }}',
-        commandTemplate: '{"manualLock":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"manualLock":{{ value }}}'
     )]
     public bool $manualLock;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'light_mode',
         name: 'Indicator Light',
-        commandTopic: 'setting/set',
         icon: 'mdi:lightbulb',
         valueTemplate: '{{ value_json.settings.lightMode }}',
-        commandTemplate: '{"lightMode":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"lightMode":{{ value }}}'
     )]
     public bool $lightMode;
 
     public MultiRangeDTO $lightMultiRange;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'multi_config',
         name: 'Multi Config',
-        commandTopic: 'setting/set',
         icon: 'mdi:toggle-switch',
         valueTemplate: '{{ value_json.settings.multiConfig }}',
-        commandTemplate: '{"multiConfig":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"multiConfig":{{ value }}}'
     )]
     public bool $multiConfig;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'share_open',
         name: 'Share Open',
-        commandTopic: 'setting/set',
         icon: 'mdi:toggle-switch',
         valueTemplate: '{{ value_json.settings.shareOpen }}',
-        commandTemplate: '{"shareOpen":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"shareOpen":{{ value }}}'
     )]
     public bool $shareOpen;
 
     // Camera settings
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'camera',
         name: 'Camera Switch',
-        commandTopic: 'setting/set',
         icon: 'mdi:camera',
         valueTemplate: '{{ value_json.settings.camera }}',
-        commandTemplate: '{"camera":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"camera":{{ value }}}'
     )]
     public bool $camera;
-
-    #[HASwitch(
-        technicalName: 'microphone',
-        name: 'Microphone',
-        commandTopic: 'setting/set',
-        icon: 'mdi:microphone',
-        valueTemplate: '{{ value_json.settings.microphone }}',
-        commandTemplate: '{"microphone":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
-    )]
-    public bool $microphone;
-
-    #[HASwitch(
-        technicalName: 'night',
-        name: 'Night Vision',
-        commandTopic: 'setting/set',
-        icon: 'mdi:moon-new',
-        valueTemplate: '{{ value_json.settings.night }}',
-        commandTemplate: '{"night":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
-    )]
-    public bool $night;
-
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'time_display',
         name: 'Timestamp Display',
-        commandTopic: 'setting/set',
         icon: 'mdi:toggle-switch',
         valueTemplate: '{{ value_json.settings.timeDisplay }}',
-        commandTemplate: '{"timeDisplay":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"timeDisplay":{{ value }}}'
     )]
     public bool $timeDisplay;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'eat_video',
         name: 'YUMSHARE Video/Photo Upload',
-        commandTopic: 'setting/set',
         icon: 'mdi:cloud-upload',
         valueTemplate: '{{ value_json.settings.eatVideo }}',
-        commandTemplate: '{"eatVideo":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"eatVideo":{{ value }}}'
     )]
     public bool $eatVideo;
 
     // Detection settings
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'move_detection',
         name: 'Move Detection',
-        commandTopic: 'setting/set',
         icon: 'mdi:eye-arrow-left-outline',
         valueTemplate: '{{ value_json.settings.moveDetection }}',
-        commandTemplate: '{"moveDetection":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"moveDetection":{{ value }}}'
     )]
     public bool $moveDetection;
 
@@ -307,18 +199,12 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     )]
     public int $moveSensitivity;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'pet_detection',
         name: 'Pet Visit Detection',
-        commandTopic: 'setting/set',
         icon: 'mdi:cat',
         valueTemplate: '{{ value_json.settings.petDetection }}',
-        commandTemplate: '{"petDetection":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"petDetection":{{ value }}}'
     )]
     public bool $petDetection;
 
@@ -336,18 +222,12 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     )]
     public int $petSensitivity;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'eat_detection',
         name: 'Pet Eat Detection',
-        commandTopic: 'setting/set',
         icon: 'mdi:bowl',
         valueTemplate: '{{ value_json.settings.eatDetection }}',
-        commandTemplate: '{"eatDetection":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"eatDetection":{{ value }}}'
     )]
     public bool $eatDetection;
 
@@ -376,50 +256,32 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     public int $detectInterval;
 
     // Sound settings
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'tone_mode',
         name: 'Do Not Disturb',
-        commandTopic: 'setting/set',
         icon: 'mdi:volume-off',
         valueTemplate: '{{ value_json.settings.toneMode }}',
-        commandTemplate: '{"toneMode":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"toneMode":{{ value }}}'
     )]
     public bool $toneMode;
 
     public MultiRangeDTO $toneMultiRange;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'sound_enable',
         name: 'Voice for Food Dispensing',
-        commandTopic: 'setting/set',
         icon: 'mdi:volume-low',
         valueTemplate: '{{ value_json.settings.soundEnable }}',
-        commandTemplate: '{"soundEnable":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"soundEnable":{{ value }}}'
     )]
     public bool $soundEnable;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'system_sound_enable',
         name: 'Voice Prompt',
-        commandTopic: 'setting/set',
         icon: 'mdi:desktop-classic',
         valueTemplate: '{{ value_json.settings.systemSoundEnable }}',
-        commandTemplate: '{"systemSoundEnable":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"systemSoundEnable":{{ value }}}'
     )]
     public bool $systemSoundEnable;
 
@@ -474,18 +336,12 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     )]
     public int $surplusStandard;
 
-    #[HASwitch(
+    #[SettingSwitch(
         technicalName: 'smart_frame',
         name: 'Pet Tracking',
-        commandTopic: 'setting/set',
         icon: 'mdi:border',
         valueTemplate: '{{ value_json.settings.smartFrame }}',
-        commandTemplate: '{"smartFrame":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        stateOn: true,
-        stateOff: false,
-        entityCategory: 'config'
+        commandTemplate: '{"smartFrame":{{ value }}}'
     )]
     public bool $smartFrame;
 
@@ -554,47 +410,12 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     public int $hertz;
 
     // Buttons
-    #[Button(
-        technicalName: 'action_feed',
-        name: 'Feed',
-        commandTopic: 'action/start',
-        icon: 'mdi:information-outline',
-        commandTemplate: '{"action": "feed"}',
-        availabilityTemplate: 'online',
-    )]
-    private $actionFeed = 1;
-
-    #[Number(
-        technicalName: 'desiccant_durability',
-        name: 'Desiccant Durability',
-        commandTopic: 'setting/set',
-        icon: 'mdi:diamond-stone',
-        valueTemplate: '{{ value_json.consumables.desiccantDurability }}',
-        commandTemplate: '{"desiccantDurability":{{ value }}}',
-        payloadOn: true,
-        payloadOff: false,
-        entityCategory: 'config',
-        min: 0,
-        max: 90,
-        step: 1
-    )]
-    public int $desiccantDurability;
-
-
-    #[Sensor(
-        technicalName: 'durability_in_days',
-        name: 'Next Desiccant Change in Days',
-        icon: 'mdi:update',
-        unitOfMeasurement: 'd',
-        valueTemplate: '{{ ((value_json.consumables.desiccantNextChange - as_timestamp(now())) / 86400) | round(1) }}',
-        entityCategory: 'diagnostic'
-    )]
-    public int $desiccantNextChange;
-
     protected function rules(): array
     {
         return [
-            'factor' => ['integer', 'min:1', 'max:100'],
+            ...$this->stateRules(),
+
+            'factor' => ['integer', 'min:0', 'max:100'],
             'amount' => ['integer', 'in:10,15,20,25,30,35,40,45,50'],
             'schedule' => ['array'],
 
@@ -602,17 +423,9 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
             'desiccantDurability' => ['integer', 'min:0', 'max:90'],
             'desiccantNextChange' => [ 'integer', 'min:0'],
 
-            // States
-            'ipAddress' => ['string'],
-            'lastUsedByPetId' => ['nullable', 'integer'],
-            'lastUsedByName' => ['nullable', 'string'],
-            'workingState' => ['nullable', 'string'],
-            'error' => ['nullable', 'string'],
             'door' => ['bool'],
             'bowl' => ['integer'],
             'infrared' => ['bool'],
-            'lastSnapshot' => ['nullable', 'string'],
-            'stream' => ['nullable', 'string'],
 
             // Settings
             'foodWarn' => ['bool'],
@@ -666,6 +479,8 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     protected function defaults(): array
     {
         return [
+            ...$this->stateDefaults(),
+
             'factor' => 10,
             'amount' => 10,
             'schedule' => [],
@@ -673,17 +488,9 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
             'desiccantDurability' => 30,
             'desiccantNextChange' => 0,
 
-            // States
-            'ipAddress' => '',
-            'lastUsedByPetId' => null,
-            'lastUsedByName' => null,
-            'workingState' => null,
-            'error' => null,
             'door' => false,
             'bowl' => -1,
             'infrared' => false,
-            'lastSnapshot' => null,
-            'stream' => null,
 
             // Settings
             'foodWarn' => false,
@@ -755,22 +562,16 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     protected function casts(): array
     {
         return [
+            ...$this->stateCasts(),
+
             // Basic types
             'factor' => new IntegerCast(),
             'amount' => new IntegerCast(),
             'schedule' => new ArrayCast(),
 
-            // States
-            'ipAddress' => new StringCast(),
-            'lastUsedByPetId' => new IntegerCast(),
-            'lastUsedByName' => new StringCast(),
-            'workingState' => new StringCast(),
-            'error' => new StringCast(),
             'door' => new BooleanCast(),
             'bowl' => new IntegerCast(),
             'infrared' => new BooleanCast(),
-            'lastSnapshot' => new StringCast(),
-            'stream' => new StringCast(),
 
             // Settings
             'foodWarn' => new BooleanCast(),
@@ -841,7 +642,6 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
             $data['door'] = $states['door'] ?? null;
             $data['bowl'] = $states['bowl'] ?? null;
             $data['infrared'] = $states['infrared'] ?? null;
-            $data['lastSnapshot'] = $states['lastSnapshot'] ?? null;
             $data['stream'] = $states['stream'] ?? null;
         }
 
@@ -920,8 +720,7 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
                 'lastUsedByName' => $this->lastUsedByName,
                 'door' => $this->door,
                 'bowl' => $this->bowl,
-                'lastSnapshot' => $this->lastSnapshot,
-                'stream' => $this->stream,
+                'stream' => $this->streamUrl(),
                 'infrared' => $this->infrared,
             ],
             'settings' => [
@@ -977,11 +776,15 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
         ];
     }
 
-    public function toSnapshot(): ?string
+    /**
+     * Discovery entries this device no longer publishes, cleared from Home
+     * Assistant on the next discovery (see AutoDiscoveryService::discover()).
+     * factor used to be a read-only sensor; it is a number now.
+     *
+     * @return array<int, array{0: string, 1: string}>
+     */
+    public function retiredDiscoveryEntities(): array
     {
-        if (is_null($this->lastSnapshot)) {
-            return null;
-        }
-        return base64_encode(Storage::disk('snapshots')->get($this->lastSnapshot));
+        return [['sensor', 'factor']];
     }
 }

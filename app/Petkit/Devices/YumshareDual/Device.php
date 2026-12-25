@@ -8,11 +8,9 @@ use App\Helpers\JsonHelper;
 use App\Helpers\Time;
 use App\Homeassistant\EventPublisher;
 use App\Homeassistant\HomeassistantTopic;
-use App\Homeassistant\Interfaces\Snapshot;
 use App\Jobs\ServiceBle;
 use App\Jobs\ServiceConnect;
 use App\Jobs\SetProperty;
-use App\Jobs\TakeSnapshot;
 use App\Models\BluetoothDevice;
 use App\Models\Device as DeviceModel;
 use App\Models\History;
@@ -23,15 +21,17 @@ use App\Petkit\BluetoothDevices\Message;
 use App\Petkit\DeviceActions;
 use App\Petkit\DeviceDefinition;
 use App\Petkit\Devices\Concerns\HandlesFeederSchedule;
+use App\Petkit\Devices\Concerns\HandlesSurplusControl;
 use App\Petkit\Devices\Configuration\ConfigurationInterface;
 use App\Petkit\DeviceStates;
 use Carbon\Carbon;
 use Illuminate\Support\Str;
 use PhpMqtt\Client\Facades\MQTT;
 
-class Device implements DeviceDefinition, Snapshot, BluetoothProxyInterface
+class Device implements DeviceDefinition, BluetoothProxyInterface
 {
     use HandlesFeederSchedule;
+    use HandlesSurplusControl;
 
     /** schedule.md §4e/§4f: this is D4SH, the one confirmed dual-hopper feeder (a1/a2). */
     public const FEEDER_COUNT = 2;
@@ -40,7 +40,7 @@ class Device implements DeviceDefinition, Snapshot, BluetoothProxyInterface
         DeviceStates::WORKING, DeviceStates::IDLE,
     ];
     protected array $actions = [
-        DeviceActions::START_FEEDING, DeviceActions::TAKE_SNAPSHOT, DeviceActions::RESET_DESICCANT
+        DeviceActions::START_FEEDING, DeviceActions::RESET_DESICCANT
     ];
 
     public function __construct(protected DeviceModel $device)
@@ -53,6 +53,7 @@ class Device implements DeviceDefinition, Snapshot, BluetoothProxyInterface
         return [
             sprintf('/ota/device/upgrade/%s/%s', $this->device->productKey(), $this->device->deviceName()),
             sprintf('/sys/%s/%s/thing/service/property/set', $this->device->productKey(), $this->device->deviceName()),
+            sprintf('/sys/%s/%s/thing/service/discern', $this->device->productKey(), $this->device->deviceName()),
             sprintf('/sys/%s/%s/thing/service/feed_realtime', $this->device->productKey(), $this->device->deviceName()),
             sprintf('/sys/%s/%s/thing/service/connect', $this->device->productKey(), $this->device->deviceName()),
             sprintf('/sys/%s/%s/thing/service/ble', $this->device->productKey(), $this->device->deviceName()),
@@ -88,6 +89,7 @@ class Device implements DeviceDefinition, Snapshot, BluetoothProxyInterface
             },
             sprintf('/sys/%s/%s/thing/event/feed_over/post', $this->device->productKey(), $this->device->deviceName()) => function (DeviceModel $device, string $topic, stdClass|null $message) {
                 $this->mergeHistory($message?->params?->event_id ?? null, $message?->params?->content ?? null, DeviceStates::WORKING->value);
+                $this->publishDispenseEvent($device, $message?->params?->content ?? null);
 
                 $this->parseState($device, $message);
                 $this->reply($topic, $message);
@@ -175,6 +177,7 @@ class Device implements DeviceDefinition, Snapshot, BluetoothProxyInterface
                     ]);
                 }
 
+                EventPublisher::publish($device, 'error_start', ['error' => $content['err'] ?? null]);
                 $device->update(['error' => $content['err'] ?? null]);
                 $this->reply($topic, $message);
             },
@@ -186,6 +189,8 @@ class Device implements DeviceDefinition, Snapshot, BluetoothProxyInterface
                 if ($eventId !== null && $startTime !== null && ($pos = strrpos($eventId, '_')) !== false) {
                     $this->mergeHistory(substr($eventId, 0, $pos) . '_' . $startTime, $message?->params?->content ?? null);
                 }
+
+                EventPublisher::publish($device, 'error_over', ['error' => $content['err'] ?? null]);
 
                 $device->update(['error' => null]);
                 $this->reply($topic, $message);
@@ -340,11 +345,6 @@ class Device implements DeviceDefinition, Snapshot, BluetoothProxyInterface
         return $hasAction;
     }
 
-    public function takeSnapshot(DeviceModel $record): void
-    {
-        TakeSnapshot::dispatchSync($record);
-    }
-
     public function configurationDefinition(): ConfigurationInterface
     {
         return Configuration::fromDevice($this->getDevice());
@@ -415,11 +415,6 @@ class Device implements DeviceDefinition, Snapshot, BluetoothProxyInterface
         return json_encode($this->configurationDefinition()->toArray());
     }
 
-    public function toSnapshot(): ?string
-    {
-        return $this->configurationDefinition()->toSnapshot();
-    }
-
     #[HomeassistantTopic(topic: 'setting/set')]
     public function settings(stdClass $message)
     {
@@ -435,13 +430,19 @@ class Device implements DeviceDefinition, Snapshot, BluetoothProxyInterface
     #[HomeassistantTopic('action/start')]
     public function action(stdClass $message): void
     {
-        $action = $message->action;
+        $action = $message->action ?? null;
         switch ($action) {
             case 'feed':
                 $this->startFeeding($this->getDevice());
                 break;
-            case 'snapshot':
-                $this->takeSnapshot($this->getDevice());
+            case 'feed_hopper_1':
+                $this->startFeeding($this->getDevice(), null, 0);
+                break;
+            case 'feed_hopper_2':
+                $this->startFeeding($this->getDevice(), 0, null);
+                break;
+            case 'reset_desiccant':
+                $this->resetDesiccant($this->getDevice());
                 break;
         }
     }
@@ -521,8 +522,8 @@ class Device implements DeviceDefinition, Snapshot, BluetoothProxyInterface
                 'feedSound' => (int)$config['feedSound'],
                 'volume' => (int)$config['volume'],
                 'selectedSound' => (int)$config['selectedSound'],
-                'surplusControl' => (int)$config['surplusControl'],
-                'surplusStandard' => (int)$config['surplusStandard'],
+                'surplusControl' => self::surplusThreshold((int)$config['surplusControl'], (int)$config['surplusStandard']),
+                'surplusStandard' => self::surplusStandardForWire((int)$config['surplusStandard']),
                 'smartFrame' => (int)$config['smartFrame'],
                 'upload' => (int)$config['upload'],
                 'attireId' => (int)$config['attireId'],

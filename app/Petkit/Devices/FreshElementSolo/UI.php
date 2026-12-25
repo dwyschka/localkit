@@ -29,6 +29,7 @@ use Illuminate\Support\Facades\Log;
 use PhpMqtt\Client\Facades\MQTT;
 use Filament\Forms;
 use Filament\Forms\Form;
+use App\Filament\Forms\Components\MinutesTimePicker;
 
 class UI
 {
@@ -56,9 +57,11 @@ class UI
                     ->numeric(),
                 TextInput::make('configuration.settings.factor')
                     ->label('Factor')
-                    ->helperText('Device-side calibration factor amounts are divided by before dispensing')
-                    ->readOnly()
-                    ->disabled(true),
+                    ->helperText('Grams per portion. The feeder only dispenses whole portions (amount / factor, rounded down) and reports each one as this many grams, so set it to your measured portion weight. 0 turns the conversion off: amounts are then counted in portions.')
+                    ->numeric()
+                    ->integer()
+                    ->minValue(0)
+                    ->maxValue(100),
             ]),
             Section::make('Settings')->columns(1)->schema([
                 Toggle::make('configuration.settings.foodWarn')
@@ -66,23 +69,9 @@ class UI
                     ->label('Refill Alarm'),
 
                 Section::make('Alarm Period')->schema([
-                    TimePicker::make('configuration.settings.foodWarnRange.from')
-                        ->formatStateUsing(function ($state) {
-                            return Time::toTimeFromMinutes((int)$state);
-                        })
-                        ->dehydrateStateUsing(function ($state) {
-                            return Time::toMinutes($state);
-                        })
-                        ->seconds(false),
+                    MinutesTimePicker::make('configuration.settings.foodWarnRange.from'),
 
-                    TimePicker::make('configuration.settings.foodWarnRange.till')
-                        ->formatStateUsing(function ($state) {
-                            return Time::toTimeFromMinutes((int)$state);
-                        })
-                        ->dehydrateStateUsing(function ($state) {
-                            return Time::toMinutes($state);
-                        })
-                        ->seconds(false)
+                    MinutesTimePicker::make('configuration.settings.foodWarnRange.till')
                 ])
                     ->dehydrateStateUsing(function ($state) {
                         return $state;
@@ -104,33 +93,29 @@ class UI
                     ->label('Screen Period')
                     ->schema(
                         [
-                            TimePicker::make('from')
+                            MinutesTimePicker::make('from')
                                 ->label('From')
-                                ->seconds(false)
-                                ->required()
-                                ->formatStateUsing(
-                                    fn (?string $state) => Time::toTimeFromMinutes((int) $state)
-                                )
-                                ->dehydrateStateUsing(
-                                    fn ($state) => Time::toMinutes($state)
-                                ),
+                                ->required(),
 
-                            TimePicker::make('till')
+                            MinutesTimePicker::make('till')
                                 ->label('Till')
-                                ->seconds(false)
-                                ->required()
-                                ->formatStateUsing(
-                                    fn (?string $state) => Time::toTimeFromMinutes((int) $state)
-                                )
-                                ->dehydrateStateUsing(
-                                    fn ($state) => Time::toMinutes($state)
-                                ),
+                                ->required(),
                         ]
                     ),
 
                 Toggle::make('configuration.settings.feedSound')
                     ->helperText('Turn on the prompt tone, it will ring when the food is dispensing')
                     ->label('Food dispense prompt tone'),
+            ]),
+            Section::make('Network')->schema([
+                TextInput::make('configuration.states.ipAddress')
+                    ->label('IP Address')
+                    // The firmware never reports its address in a state
+                    // payload, so the broker's source address is the only
+                    // automatic source (see MQTT\Localkit).
+                    ->helperText('Learned from the broker when the device connects. Set it by hand if it stays empty or wrong - the next connect with a known address wins.')
+                    ->ip()
+                    ->placeholder('192.168.1.42'),
             ]),
             Section::make('Feeding Plan')
                 ->schema([

@@ -1,0 +1,81 @@
+name: Docker Cleanup
+
+on:
+  # Nach dem Merge eines PRs das Image-Tag des Branches entfernen
+  pull_request:
+    types: [closed]
+  # Manuell: alle Tags entfernen, deren Branch nicht mehr existiert
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Nur anzeigen, nichts löschen'
+        type: boolean
+        default: true
+
+env:
+  REGISTRY: ghcr.io
+  # Branches, deren Images nie gelöscht werden (Releases schützt zusätzlich das Skript)
+  PROTECTED_TAGS: 'main beta latest'
+
+jobs:
+  cleanup:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.pull_request.merged == true &&
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    concurrency: ghcr-cleanup
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Log into registry ${{ env.REGISTRY }}
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Determine tags to delete
+        id: tags
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          # Gleiche Bereinigung wie docker/metadata-action (feature/foo → feature-foo)
+          sanitize() { sed -E 's/[^a-zA-Z0-9._-]+/-/g'; }
+
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            TAGS=$(printf '%s' "$HEAD_REF" | sanitize)
+          else
+            OWNER=${GITHUB_REPOSITORY%%/*}
+            PACKAGE=${GITHUB_REPOSITORY#*/}
+            if [ "$(gh api "/users/${OWNER}" --jq .type)" = "Organization" ]; then
+              API="/orgs/${OWNER}/packages/container/${PACKAGE}/versions"
+            else
+              API="/users/${OWNER}/packages/container/${PACKAGE}/versions"
+            fi
+            BRANCHES=$(gh api --paginate "/repos/${GITHUB_REPOSITORY}/branches?per_page=100" --jq '.[].name' | sanitize)
+            TAGS=$(gh api --paginate "${API}?per_page=100" --jq '.[].metadata.container.tags[]' \
+              | grep -vE '^v?[0-9]+(\.[0-9]+){0,2}([-+].*)?$' \
+              | grep -vxF -f <(printf '%s\n' $BRANCHES) || true)
+          fi
+
+          TAGS=$(printf '%s\n' $TAGS | grep -vxF -f <(printf '%s\n' $PROTECTED_TAGS) | tr '\n' ' ' || true)
+          echo "Tags to delete: ${TAGS:-<none>}"
+          echo "list=${TAGS}" >> "$GITHUB_OUTPUT"
+
+      - name: Delete image tags
+        if: steps.tags.outputs.list != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IMAGE: ${{ env.REGISTRY }}/${{ github.repository }}
+          DRY_RUN: ${{ inputs.dry_run || 'false' }}
+        run: |
+          export OWNER=${GITHUB_REPOSITORY%%/*}
+          export PACKAGE=${GITHUB_REPOSITORY#*/}
+          .github/scripts/ghcr-cleanup.sh ${{ steps.tags.outputs.list }}

@@ -29,6 +29,7 @@ use Illuminate\Support\Facades\Log;
 use PhpMqtt\Client\Facades\MQTT;
 use Filament\Forms;
 use Filament\Forms\Form;
+use App\Filament\Forms\Components\MinutesTimePicker;
 
 class UI
 {
@@ -53,7 +54,14 @@ class UI
                 TextInput::make('configuration.settings.amount')
                     ->label('Feeding Amount')
                     ->helperText('Default amount for manual feeding')
-                    ->numeric()
+                    ->numeric(),
+
+                TextInput::make('configuration.states.weight')
+                    ->label('Bowl Weight')
+                    ->helperText('Last reading reported by the device. Press the bowl reset button on the device (bowl in place) to zero the scale.')
+                    ->suffix('g')
+                    ->readOnly()
+                    ->dehydrated(false),
             ]),
             Section::make('Settings')->columns(2)->schema([
                 Toggle::make('configuration.settings.manualLock')
@@ -66,23 +74,9 @@ class UI
                     ->label('Indicator Light'),
 
                 Section::make('Light Period')->schema([
-                    TimePicker::make('configuration.settings.lightRange.from')
-                        ->formatStateUsing(function ($state) {
-                            return Time::toTimeFromMinutes((int)$state);
-                        })
-                        ->dehydrateStateUsing(function ($state) {
-                            return Time::toMinutes($state);
-                        })
-                        ->seconds(false),
+                    MinutesTimePicker::make('configuration.settings.lightRange.from'),
 
-                    TimePicker::make('configuration.settings.lightRange.till')
-                        ->formatStateUsing(function ($state) {
-                            return Time::toTimeFromMinutes((int)$state);
-                        })
-                        ->dehydrateStateUsing(function ($state) {
-                            return Time::toMinutes($state);
-                        })
-                        ->seconds(false)
+                    MinutesTimePicker::make('configuration.settings.lightRange.till')
                 ])
                     ->columns(2)
                     ->columnSpanFull(),
@@ -106,23 +100,9 @@ class UI
                     ->label('Do Not Disturb'),
 
                 Section::make('Do Not Disturb Period')->schema([
-                    TimePicker::make('configuration.settings.disturbRange.from')
-                        ->formatStateUsing(function ($state) {
-                            return Time::toTimeFromMinutes((int)$state);
-                        })
-                        ->dehydrateStateUsing(function ($state) {
-                            return Time::toMinutes($state);
-                        })
-                        ->seconds(false),
+                    MinutesTimePicker::make('configuration.settings.disturbRange.from'),
 
-                    TimePicker::make('configuration.settings.disturbRange.till')
-                        ->formatStateUsing(function ($state) {
-                            return Time::toTimeFromMinutes((int)$state);
-                        })
-                        ->dehydrateStateUsing(function ($state) {
-                            return Time::toMinutes($state);
-                        })
-                        ->seconds(false)
+                    MinutesTimePicker::make('configuration.settings.disturbRange.till')
                 ])
                     ->columns(2)
                     ->columnSpanFull(),
@@ -133,7 +113,10 @@ class UI
 
                 TextInput::make('configuration.settings.surplus')
                     ->label('Surplus Amount')
+                    ->helperText('Scheduled feeds are skipped while the bowl is above this. Manual feeds bypass the check.')
                     ->numeric()
+                    ->minValue(0)
+                    ->maxValue(500)
                     ->suffix('g'),
 
 
@@ -157,7 +140,7 @@ class UI
                                 ->columns(4)
                                 ->required()
                                 ->stateCast(new IdentityStateCast())
-                                ->formatStateUsing(fn(string|array $state) => is_array($state) ? $state : explode(',', $state))
+                                ->formatStateUsing(fn(string|array|null $state) => is_array($state) ? $state : ($state === null || $state === '' ? [] : explode(',', $state)))
                                 // Kept as an array here, not joined into a comma string - Filament
                                 // validates the *dehydrated* value against the options list, and a
                                 // joined string ("1,2,3,4,5,6,7") never matches a single option key,
@@ -303,8 +286,16 @@ class UI
                     ->numeric()
                     ->label('Num Limit'),
             ]),
-
-
+            Section::make('Network')->schema([
+                TextInput::make('configuration.states.ipAddress')
+                    ->label('IP Address')
+                    // The firmware never reports its address in a state
+                    // payload, so the broker's source address is the only
+                    // automatic source (see MQTT\Localkit).
+                    ->helperText('Learned from the broker when the device connects. Set it by hand if it stays empty or wrong - the next connect with a known address wins.')
+                    ->ip()
+                    ->placeholder('192.168.1.42'),
+            ]),
         ];
     }
 

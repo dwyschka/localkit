@@ -2,11 +2,9 @@
 
 namespace App\Console\Commands;
 
-use Exception;
 use App\Helpers\HomeassistantHelper;
 use App\Homeassistant\AutoDiscoveryService;
 use App\Homeassistant\HomeassistantTopicService;
-use App\Homeassistant\Interfaces\Snapshot;
 use App\Models\BluetoothDevice;
 use App\Models\Device;
 use Illuminate\Console\Command;
@@ -56,17 +54,6 @@ class LocalkitHomeassistant extends Command
             }
 
             $mqtt->publish(HomeassistantHelper::deviceTopic($device), $definition->toHomeassistant(), 0, true);
-
-            if ($definition instanceof Snapshot) {
-                try {
-                    $snapshotMessage = $definition->toSnapshot();
-                    if (!is_null($snapshotMessage)) {
-                        $mqtt->publish(HomeassistantHelper::snapshotTopic($device), $snapshotMessage, 0, true);
-                    }
-                } catch (Exception $e) {
-                    Log::error($e->getMessage());
-                }
-            }
 
 
             $service = new AutoDiscoveryService($mqtt);
