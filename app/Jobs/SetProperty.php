@@ -7,8 +7,6 @@ use App\MQTT\Broker;
 use App\MQTT\PropertySetMessage;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Str;
 use PhpMqtt\Client\Contracts\MqttClient;
 
 class SetProperty implements ShouldQueue
@@ -47,18 +45,6 @@ class SetProperty implements ShouldQueue
             // combined message the real app/device firmware expects (and that
             // BLE devices already send via a single setMode() write).
             $message = PropertySetMessage::send($this->device, $this->changes);
-
-            // Temporary timing instrumentation: microsecond-precision pair with
-            // the '[Feeder] Feed payload computed' line above (HandlesFeederSchedule::
-            // toFeed()) - diff the two to see how much gap actually survives
-            // between 't'/nextTick being computed and the payload going out on
-            // the wire. Remove once the staleness hypothesis is confirmed or
-            // ruled out.
-            Log::debug('[Device] Publishing properties', [
-                'device' => $this->device->id,
-                'properties' => array_keys($this->changes),
-                'at' => now()->format('H:i:s.u'),
-            ]);
 
             $mqtt->publish($message->getTopic(), $message->getMessage());
         });
