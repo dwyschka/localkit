@@ -11,8 +11,10 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends ffmpeg \
     && rm -rf /var/lib/apt/lists/*
 
-COPY --chmod=644 ./certs/server.crt /etc/ssl/private/self-signed-web.crt
-COPY --chmod=644 ./certs/server.key /etc/ssl/private/self-signed-web.key
+# The certificate is generated on first start and kept in the storage volume.
+ENV SSL_CERTIFICATE_FILE=/var/www/html/storage/app/private/certs/server.crt \
+    SSL_PRIVATE_KEY_FILE=/var/www/html/storage/app/private/certs/server.key
+COPY --chmod=755 s6/entrypoint.d/ /etc/entrypoint.d/
 
 COPY --chmod=755 s6/services/ /etc/s6-overlay/s6-rc.d/
 # Service definitions stay in s6-rc.d (unchanged in v5), but the user bundle

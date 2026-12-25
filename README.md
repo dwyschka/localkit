@@ -71,6 +71,19 @@ S3-compatible service, such as the bundled Garage. Switching does not move exist
 
 Localkit integrates with Home Assistant over MQTT, automatically exposing your Petkit devices as entities via MQTT discovery. See the [Home Assistant integration guide](https://localkit.io/overview/homeassistant.html) for setup details.
 
+## Running with Docker Compose
+
+`docker-compose.yml` reads its secrets from `.env`. Generate them once, then start:
+
+```sh
+cp .env.example .env   # unless you have one already
+./scripts/generate-secrets.sh
+docker compose up -d
+```
+
+Coming from a version that shipped fixed credentials (up to 1.3)? See
+[the migration steps](s3.md#umstieg-von-den-mitgelieferten-zugangsdaten).
+
 ## Documentation
 
 For full setup instructions, the complete list of exposed entities, and detailed documentation, visit [localkit.io](https://localkit.io).

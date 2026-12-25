@@ -8,8 +8,7 @@ use Illuminate\Http\Request;
  * The "you are on plain HTTP" hint: this same page over https, if there is one.
  *
  * The container serves both - HTTP on 80 and HTTPS on 443 with the self-signed
- * certificate built into the image (certs/server.crt, copied to
- * /etc/ssl/private/self-signed-web.*) - but which of the two a browser lands on
+ * certificate generated on first start (s6/entrypoint.d) - but which of the two a browser lands on
  * is up to whoever typed the address, so a panel being used over plain HTTP
  * never mentioned that it did not have to be.
  *

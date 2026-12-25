@@ -13,7 +13,7 @@ return [
     |
     | The panel offers a link to the same page over https whenever it is opened
     | over plain http (App\Localkit\HttpsUpgrade). The container serves both,
-    | with the self-signed certificate at /etc/ssl/private/self-signed-web.*,
+    | with the self-signed certificate generated on first start,
     | but the two are published on different ports - 8080:80 and 8081:443 in
     | docker-compose.yml - so a plain scheme swap would link to a port that only
     | speaks http.
