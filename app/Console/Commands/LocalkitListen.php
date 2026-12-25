@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use Exception;
 use App\Http\Resources\MQTT\SuccessResource;
+use App\Localkit\Settings;
 use App\Models\Device;
 use App\MQTT\Broker;
 use App\MQTT\GenericReply;
@@ -64,6 +65,9 @@ class LocalkitListen extends Command
         $output = $this->output;
         $output->writeln('[MQTT] Listening for messages');
         $mqtt->subscribe('#', function(string $topic, $message) use($mqtt, $definitions, $deviceNames, $knownTopics, $output) {
+
+            // This process runs forever: pick up settings saved in the panel since.
+            Settings::apply();
 
             $output->writeln(sprintf('[MQTT] Received %s %s', $topic, json_encode($message)));
 

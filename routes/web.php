@@ -12,10 +12,9 @@ use App\Http\Controllers\Petkit\ObjectStorageController;
 use App\Http\Controllers\Petkit\RepositoryController;
 use Illuminate\Support\Facades\Route;
 
-
-if (config('localkit.firmware_proxy')) {
-    Route::any('repository/{path}', RepositoryController::class)->where('path', '.*');
-}
+// Answers 404 while the firmware proxy is off. Checked per request, not here:
+// it can be switched in the panel, and routes are cached.
+Route::any('repository/{path}', RepositoryController::class)->where('path', '.*');
 
 // Dismiss the "you are on plain HTTP" hint for this session. A plain POST
 // rather than a Livewire call: the hint also greets the login page, which has
@@ -75,11 +74,10 @@ Route::get('devices/{device}/activities', fn ($device) => redirect(\App\Filament
  * OCI-compatible object storage emulation used by PetKit cameras.
  * Upload URL (pre-authenticated) is prefixed with `/p/{token}`; the read/domain
  * URL is not. `{object}` captures the full object path after `/o/`.
+ * Answers 404 while recordings are off (checked per request, see above).
  */
-if (config('localkit.storage.enabled')) {
-    Route::match(['put', 'post'], 'oci/p/{token}/n/{namespace}/b/{bucket}/o/{object}', [ObjectStorageController::class, 'put'])
-        ->where('object', '.*');
+Route::match(['put', 'post'], 'oci/p/{token}/n/{namespace}/b/{bucket}/o/{object}', [ObjectStorageController::class, 'put'])
+    ->where('object', '.*');
 
-    Route::get('oci/n/{namespace}/b/{bucket}/o/{object}', [ObjectStorageController::class, 'get'])
-        ->where('object', '.*');
-}
+Route::get('oci/n/{namespace}/b/{bucket}/o/{object}', [ObjectStorageController::class, 'get'])
+    ->where('object', '.*');

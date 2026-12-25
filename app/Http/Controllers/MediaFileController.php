@@ -2,12 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use App\Filament\Pages\MediaPage;
 use App\Models\MediaFile;
+use App\Petkit\Storage\DeviceObjectStorage;
 use App\Petkit\Storage\VideoRemuxer;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
@@ -24,7 +23,7 @@ class MediaFileController extends Controller
     {
         $media = MediaFile::where('file_id', $fileId)->firstOrFail();
 
-        $disk = Storage::disk(MediaPage::DISK);
+        $disk = DeviceObjectStorage::disk();
 
         if (! $media->isVideo()) {
             abort_unless($disk->exists($media->object_key), 404);

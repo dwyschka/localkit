@@ -3,9 +3,7 @@
 namespace App\Homeassistant;
 
 use App\Models\Setting;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Str;
-use Throwable;
 
 /**
  * Home Assistant connection settings, edited in the panel (System ->
@@ -26,7 +24,7 @@ class Settings
     /**
      * The settings as currently in effect (stored value, else config default).
      *
-     * @return array{enabled: bool, host: ?string, port: int, username: ?string, password: ?string, client_id: ?string, discovery_prefix: string}
+     * @return array{enabled: bool, host: ?string, port: int, username: ?string, password: ?string, client_id: ?string, discovery_prefix: string, tls: bool, tls_self_signed: bool}
      */
     public static function current(): array
     {
@@ -43,28 +41,21 @@ class Settings
             // Stored without the suffix apply() appends.
             'client_id' => Str::beforeLast($connection['client_id'] ?? '', '_dev') ?: null,
             'discovery_prefix' => config('petkit.discovery_prefix'),
+            'tls' => (bool) ($connection['connection_settings']['tls']['enabled'] ?? false),
+            'tls_self_signed' => (bool) ($connection['connection_settings']['tls']['allow_self_signed_certificate'] ?? false),
         ];
     }
 
     public static function save(array $values): void
     {
-        foreach ($values as $key => $value) {
-            if (in_array($key, self::ENCRYPTED, true) && filled($value)) {
-                $value = Crypt::encryptString($value);
-            }
-
-            Setting::updateOrCreate(
-                ['key' => self::PREFIX . $key],
-                ['value' => is_bool($value) ? (int) $value : $value],
-            );
-        }
+        Setting::write(self::PREFIX, $values, self::ENCRYPTED);
 
         self::apply();
     }
 
     public static function apply(): void
     {
-        $stored = self::stored();
+        $stored = Setting::read(self::PREFIX, self::ENCRYPTED);
         $config = [];
 
         if (array_key_exists('enabled', $stored)) {
@@ -83,39 +74,22 @@ class Settings
             }
         }
 
+        if (array_key_exists('tls', $stored)) {
+            $config["{$path}.connection_settings.tls.enabled"] = (bool) $stored['tls'];
+        }
+
+        if (array_key_exists('tls_self_signed', $stored)) {
+            $selfSigned = (bool) $stored['tls_self_signed'];
+            $config["{$path}.connection_settings.tls.allow_self_signed_certificate"] = $selfSigned;
+            // A self-signed certificate has no chain to verify, and rarely the right name.
+            $config["{$path}.connection_settings.tls.verify_peer"] = ! $selfSigned;
+            $config["{$path}.connection_settings.tls.verify_peer_name"] = ! $selfSigned;
+        }
+
         if (filled($stored['client_id'] ?? null)) {
             $config["{$path}.client_id"] = $stored['client_id'] . '_dev';
         }
 
         config($config);
-    }
-
-    /** @return array<string, mixed> */
-    private static function stored(): array
-    {
-        try {
-            $rows = Setting::where('key', 'like', self::PREFIX . '%')->pluck('value', 'key');
-        } catch (Throwable) {
-            // Not migrated yet (fresh install, artisan migrate itself).
-            return [];
-        }
-
-        $stored = [];
-        foreach ($rows as $key => $value) {
-            $key = substr($key, strlen(self::PREFIX));
-
-            if (in_array($key, self::ENCRYPTED, true) && filled($value)) {
-                try {
-                    $value = Crypt::decryptString($value);
-                } catch (Throwable) {
-                    // APP_KEY changed: the value is unreadable, fall back to the default.
-                    continue;
-                }
-            }
-
-            $stored[$key] = $value === '' ? null : $value;
-        }
-
-        return $stored;
     }
 }

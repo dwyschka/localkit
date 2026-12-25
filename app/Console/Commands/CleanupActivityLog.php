@@ -2,12 +2,11 @@
 
 namespace App\Console\Commands;
 
-use App\Filament\Pages\MediaPage;
 use App\Models\History;
 use App\Models\MediaFile;
+use App\Petkit\Storage\DeviceObjectStorage;
 use App\Petkit\Storage\VideoRemuxer;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * Prunes old Activity Log entries (History rows) and recordings (MediaFile
@@ -82,7 +81,7 @@ class CleanupActivityLog extends Command
             return self::SUCCESS;
         }
 
-        $disk = Storage::disk(MediaPage::DISK);
+        $disk = DeviceObjectStorage::disk();
 
         foreach ($staleMedia as $media) {
             $disk->delete($media->object_key);

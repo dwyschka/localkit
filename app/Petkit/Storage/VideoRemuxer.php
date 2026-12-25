@@ -17,7 +17,7 @@ class VideoRemuxer
     public static function toMp4(string $ts): string
     {
         $process = new Process([
-            env('FFMPEG_BINARY', 'ffmpeg'),
+            (string) config('camera.ffmpeg', 'ffmpeg'),
             '-hide_banner', '-loglevel', 'error',
             '-i', 'pipe:0',
             '-c', 'copy',
@@ -66,7 +66,7 @@ class VideoRemuxer
             file_put_contents($dir . '/list.txt', "file 'a.ts'\nfile 'b.ts'\n");
 
             $process = new Process([
-                env('FFMPEG_BINARY', 'ffmpeg'),
+                (string) config('camera.ffmpeg', 'ffmpeg'),
                 '-hide_banner', '-loglevel', 'error',
                 '-f', 'concat',
                 '-safe', '0',
@@ -108,7 +108,7 @@ class VideoRemuxer
     public static function reencodeMp4(string $ts): string
     {
         $process = new Process([
-            env('FFMPEG_BINARY', 'ffmpeg'),
+            (string) config('camera.ffmpeg', 'ffmpeg'),
             '-hide_banner', '-loglevel', 'error',
             '-fflags', '+genpts',
             '-i', 'pipe:0',

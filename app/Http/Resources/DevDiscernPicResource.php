@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Models\Pet;
 use App\Models\PetImage;
+use App\Petkit\Storage\DeviceObjectStorage;
 use Illuminate\Http\Request;
 
 class DevDiscernPicResource extends PetkitHttpResource
@@ -19,7 +20,7 @@ class DevDiscernPicResource extends PetkitHttpResource
         // endpoint on (see DeviceObjectStorage) - the public disk's own URL
         // is root-relative (config('filesystems.disks.public.url')), so it
         // needs this prefix to be a URL the device can actually fetch.
-        $endpoint = rtrim((string) config('localkit.storage.endpoint'), '/');
+        $endpoint = DeviceObjectStorage::endpoint();
 
         return [
             'list' => Pet::query()
