@@ -45,6 +45,7 @@ class PetkitPanelProvider extends PanelProvider
             ->login()
             ->topNavigation()
             ->breadcrumbs(false)
+            ->databaseNotifications()
             ->navigationGroups([
                 'System',
             ])

@@ -32,6 +32,9 @@ class Settings
             'repository' => 'localkit.ota_repository',
             'proxy' => 'localkit.firmware_proxy',
         ],
+        'updates' => [
+            'enabled' => 'localkit.update_check',
+        ],
         'live' => [
             'audio' => 'camera.live.audio',
             'max_duration' => 'camera.live.max_duration',
@@ -63,7 +66,7 @@ class Settings
     /** Encrypted at rest and never sent to the browser. */
     private const SECRET = ['bluetooth.password', 'telnet.password', 'filesystem.secret'];
 
-    private const BOOLEAN = ['firmware.proxy', 'live.audio', 'recordings.enabled', 'recordings.decrypt', 'filesystem.path_style'];
+    private const BOOLEAN = ['firmware.proxy', 'updates.enabled', 'live.audio', 'recordings.enabled', 'recordings.decrypt', 'filesystem.path_style'];
 
     private const INTEGER = ['live.max_duration', 'thumbnails.ttl', 'thumbnails.timeout', 'retention.activity_days', 'retention.media_days'];
 

@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Homeassistant\Publisher;
 use App\Homeassistant\Settings as HomeassistantSettings;
 use App\Localkit\Settings;
+use App\Localkit\UpdateCheck;
 use App\Management\S6;
 use App\Petkit\Storage\DeviceObjectStorage;
 use Closure;
@@ -203,6 +204,19 @@ class ConfigurationPage extends Page
                     ->helperText('For devices without internet access.')
                     ->columnSpanFull(),
             ]),
+
+            $this->section('updates', 'Updates', 'heroicon-o-arrow-up-circle', 'New versions of Localkit and of its camera installers.', [
+                Toggle::make('enabled')
+                    ->label('Look for updates twice a day')
+                    ->helperText('New versions show up behind the bell. Nothing is installed.')
+                    ->columnSpanFull(),
+            ], [
+                Action::make('updatesCheck')
+                    ->label('Check now')
+                    ->color('gray')
+                    ->icon('heroicon-o-arrow-path')
+                    ->action(fn() => $this->checkForUpdates()),
+            ]),
         ];
     }
 
@@ -397,6 +411,29 @@ class ConfigurationPage extends Page
         Notification::make()
             ->success()
             ->title('Configuration saved')
+            ->send();
+    }
+
+    private function checkForUpdates(): void
+    {
+        $check = new UpdateCheck;
+        $updates = $check->updates();
+        $check->announce($updates);
+
+        $lines = array_map(fn(array $update) => "{$update['name']}: {$update['installed']} → {$update['latest']}", $updates);
+
+        if ($check->unknown() !== []) {
+            $lines[] = 'Installed version unknown: ' . implode(', ', $check->unknown());
+        }
+
+        if ($check->unreachable() !== []) {
+            $lines[] = 'No version information from ' . implode(', ', $check->unreachable());
+        }
+
+        Notification::make()
+            ->info()
+            ->title($updates === [] ? 'No updates found' : 'Updates available')
+            ->body(implode('<br>', array_map(e(...), $lines)) ?: null)
             ->send();
     }
 
