@@ -2,12 +2,11 @@
 
 namespace App\Console\Commands;
 
-use App\Filament\Pages\MediaPage;
 use App\Models\History;
 use App\Models\MediaFile;
+use App\Petkit\Storage\DeviceObjectStorage;
 use App\Petkit\Storage\VideoRemuxer;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * Deletes MediaFile rows (and their storage objects) whose event_id doesn't
@@ -68,7 +67,7 @@ class DeleteUnlinkedMedia extends Command
             return self::SUCCESS;
         }
 
-        $disk = Storage::disk(MediaPage::DISK);
+        $disk = DeviceObjectStorage::disk();
 
         foreach ($unlinked as $media) {
             $disk->delete($media->object_key);

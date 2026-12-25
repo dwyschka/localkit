@@ -322,7 +322,7 @@ class DeviceActions
                         Notification::make()
                             ->danger()
                             ->title('Telnet credentials not configured')
-                            ->body('Set DEVICE_TELNET_USERNAME / DEVICE_TELNET_PASSWORD in .env')
+                            ->body('Set them under System -> Configuration -> Devices')
                             ->send();
 
                         return;

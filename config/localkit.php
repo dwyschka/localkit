@@ -1,5 +1,8 @@
 <?php
 
+// Most of these, and those in petkit.php and camera.php, can be changed in the
+// panel (System -> Configuration). What is saved there overrides the values
+// here, see App\Localkit\Settings.
 return [
     'firmware_proxy' => env('LOCALKIT_FIRMWARE_PROXY', false),
 
@@ -135,8 +138,8 @@ return [
     |
     | Localkit answers with an OCI-shaped response but points every URL back at
     | itself. The `oci` emulation routes (see routes/web.php) then persist the
-    | uploads to the `disk` below, which by default is the bundled Garage S3
-    | service defined in docker-compose.yml.
+    | uploads to the `disk` below: the bundled Garage S3 service defined in
+    | docker-compose.yml by default, or a local folder.
     |
     */
     'storage' => [
@@ -149,8 +152,9 @@ return [
         'type' => env('LOCALKIT_STORAGE_TYPE', 'oci'),
 
         // Public base URL the *device* uses to reach the emulation endpoints.
-        // Must be reachable from the camera. Defaults to the localkit host.
-        'endpoint' => env('LOCALKIT_STORAGE_ENDPOINT', 'http://' . env('PETKIT_LOCAL_IP', '127.0.0.1')),
+        // Must be reachable from the camera. Unset, it follows the address
+        // devices send their API calls to (DeviceObjectStorage::endpoint()).
+        'endpoint' => env('LOCALKIT_STORAGE_ENDPOINT'),
 
         // Cosmetic OCI namespace/bucket names echoed back in the response.
         'namespace' => env('LOCALKIT_STORAGE_NAMESPACE', 'localkit'),

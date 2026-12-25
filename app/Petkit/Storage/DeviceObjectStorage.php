@@ -14,7 +14,8 @@ use Illuminate\Support\Str;
  * (event image, highlight, time lapse, several video flavours) and then pushes
  * the encrypted objects to the returned URLs. We answer with an OCI-shaped
  * payload whose URLs all point back at localkit's own emulation routes, so the
- * uploads land on the configured Garage S3 disk instead of PetKit's cloud.
+ * uploads land on the configured disk (a local folder or S3, see
+ * config/filesystems.php) instead of PetKit's cloud.
  */
 class DeviceObjectStorage
 {
@@ -89,7 +90,7 @@ class DeviceObjectStorage
     /**
      * The Laravel disk objects are persisted to.
      */
-    public function disk(): Filesystem
+    public static function disk(): Filesystem
     {
         return Storage::disk((string) config('localkit.storage.disk'));
     }
@@ -101,7 +102,7 @@ class DeviceObjectStorage
     {
         return sprintf(
             '%s/oci/n/%s/b/%s/o/',
-            $this->endpoint(),
+            self::endpoint(),
             rawurlencode((string) config('localkit.storage.namespace')),
             rawurlencode((string) config('localkit.storage.bucket')),
         );
@@ -114,7 +115,7 @@ class DeviceObjectStorage
     {
         return sprintf(
             '%s/oci/p/%s/n/%s/b/%s/o/',
-            $this->endpoint(),
+            self::endpoint(),
             Str::random(48),
             rawurlencode((string) config('localkit.storage.namespace')),
             rawurlencode((string) config('localkit.storage.bucket')),
@@ -135,14 +136,32 @@ class DeviceObjectStorage
     {
         $object = sprintf('%s/%s.txt', self::AES_KEYS_FOLDER, $serialNumber);
 
-        $this->disk()->put($object, $aesKeyStr);
+        self::disk()->put($object, $aesKeyStr);
 
         return $this->domainUrl() . $object;
     }
 
-    protected function endpoint(): string
+    /**
+     * Base URL the device reaches localkit on. Unless set explicitly it follows
+     * the address devices send their API calls to (System -> Configuration ->
+     * Devices).
+     */
+    public static function endpoint(): string
     {
-        return rtrim((string) config('localkit.storage.endpoint'), '/');
+        $configured = trim((string) config('localkit.storage.endpoint'));
+
+        if ($configured !== '') {
+            return rtrim($configured, '/');
+        }
+
+        $address = trim((string) config('petkit.local_ip')) ?: trim((string) config('petkit.provision_server'));
+        $url = parse_url(str_contains($address, '://') ? $address : 'http://' . $address);
+
+        if (empty($url['host'])) {
+            return 'http://127.0.0.1';
+        }
+
+        return $url['scheme'] . '://' . $url['host'] . (isset($url['port']) ? ':' . $url['port'] : '');
     }
 
     /**

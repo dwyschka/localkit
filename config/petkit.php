@@ -13,8 +13,8 @@ return [
      *
      * `local_ip` has no default of its own any more: 127.0.0.1 was never
      * reachable from a device, and giving it a fallback here would silently
-     * outrank the default. LOCALKIT_STORAGE_ENDPOINT (config/localkit.php) reads
-     * PETKIT_LOCAL_IP separately and keeps its own fallback.
+     * outrank the default. Camera uploads follow it unless
+     * LOCALKIT_STORAGE_ENDPOINT says otherwise.
      */
     'provision_server' => env('PETKIT_PROVISION_SERVER'),
     'local_ip' => env('PETKIT_LOCAL_IP'),

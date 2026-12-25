@@ -54,12 +54,18 @@ container serves it on 443) or via `localhost`, in Chrome or Edge on desktop or 
 says so itself when either is missing.
 
 Credentials go from the browser to the device directly and never reach this server. If every device
-joins the same network, set `LOCALKIT_PROVISIONING_WIFI_SSID` and `LOCALKIT_PROVISIONING_WIFI_PASSWORD`
-in your `.env` and the form opens with them filled in.
+joins the same network, enter it once under **System → Configuration → Devices** and the form opens
+with it filled in. Localkit then stores that password, encrypted.
 
 The Bluetooth provisioning protocol — both the Ingenic (`0xAAA0`) and ESP32/BLUFI (`0xFFFF`)
 variants — was mapped by [petkit-local](https://github.com/alex-so-3/petkit-local); the
 implementation here is our own.
+
+## Recordings
+
+Cameras upload their images and clips to Localkit. **System → Configuration → Storage** picks where
+they are kept: a local folder (`storage/app/recordings`, mount a volume or network share there) or any
+S3-compatible service, such as the bundled Garage. Switching does not move existing recordings.
 
 ## Home Assistant
 

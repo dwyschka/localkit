@@ -36,6 +36,8 @@ class ObjectStorageController extends Controller
      */
     public function put(Request $request, string $token, string $namespace, string $bucket, string $object): Response
     {
+        abort_unless((bool) config('localkit.storage.enabled'), 404);
+
         $contents = $request->getContent(asResource: true);
 
         try {
@@ -64,6 +66,8 @@ class ObjectStorageController extends Controller
      */
     public function get(string $namespace, string $bucket, string $object): StreamedResponse|Response
     {
+        abort_unless((bool) config('localkit.storage.enabled'), 404);
+
         $disk = $this->storage->disk();
 
         try {
