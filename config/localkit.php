@@ -53,6 +53,11 @@ return [
 
     'ota_repository' => env('OTA_REPOSITORY', 'https://tool.localkit.io'),
 
+    // Look for new versions of Localkit (on GitHub) and of the camera
+    // installers (in the repository above) twice a day, see
+    // App\Localkit\UpdateCheck.
+    'update_check' => env('LOCALKIT_UPDATE_CHECK', true),
+
     /*
     |--------------------------------------------------------------------------
     | BLE Provisioning
