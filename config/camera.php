@@ -29,10 +29,11 @@ return [
         'timeout' => (int) env('CAMERA_PTZ_TIMEOUT', 3),
     ],
 
-    // Camera previews (device list, Media section) are a cached still frame
-    // grabbed from RTSP with ffmpeg instead of a live stream.
+    // Camera previews (device list, Media section) are a stored still frame
+    // grabbed from RTSP with ffmpeg instead of a live stream. One older than
+    // the ttl is still shown while a new one is fetched in the background.
     'thumbnail' => [
-        'ttl' => (int) env('CAMERA_THUMBNAIL_TTL', 10),        // cache seconds
+        'ttl' => (int) env('CAMERA_THUMBNAIL_TTL', 60),        // seconds between pictures
         'timeout' => (int) env('CAMERA_THUMBNAIL_TIMEOUT', 10), // ffmpeg timeout
     ],
 
