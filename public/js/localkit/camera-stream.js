@@ -4,7 +4,8 @@
  * With data-whip the player tries WebRTC first: it starts faster and lags less,
  * but needs a camera that offers it, on a network the browser can reach. If that
  * does not work out, or the picture stands still later on, it switches to the
- * stream described next and stays there until the page is reloaded.
+ * stream described next. Every start of the live view tries WebRTC again, and so
+ * does the retry button that takes the talk button's place meanwhile.
  *
  * Otherwise the devices only speak RTSP, which no browser can play, so localkit
  * remuxes the stream to MPEG-TS over plain HTTP (see CameraLiveController) and
@@ -18,7 +19,8 @@
  *        [data-whip="/camera/7/whip" data-csrf="…"]>
  *     <video data-localkit-camera-video hidden></video>
  *     <button data-localkit-camera-start>…</button>
- *     [<button data-localkit-camera-talk><span data-localkit-camera-talk-label></span></button>]
+ *     [<button data-localkit-camera-talk><span data-localkit-camera-talk-label></span></button>
+ *      <button data-localkit-camera-retry>…</button>]
  *     <span data-localkit-camera-status></span>
  *   </div>
  *
@@ -26,8 +28,8 @@
  * the LIVE badge off, so the badge cannot show while nothing is streaming.
  *
  * data-rtc is there while WebRTC is in use. Only then is there a way back to the
- * camera, so the stylesheet hides the talk button without it. The microphone is
- * open only while that button is held.
+ * camera, so without it the stylesheet shows the retry button instead of the talk
+ * button. The microphone is open only while the talk button is held.
  *
  * The stream carries no audio until the viewer unmutes, which reconnects with
  * ?audio=1. MSE only plays where both tracks have data, and some cameras send a
@@ -82,6 +84,7 @@
         var rtc = null;
         var rtcUrl = window.RTCPeerConnection ? container.getAttribute('data-whip') : null;
         var talkButton = container.querySelector('[data-localkit-camera-talk]');
+        var retryButton = container.querySelector('[data-localkit-camera-retry]');
         // Set while the talk button is held: {track, wasMuted}, both empty
         // until the browser hands over the microphone.
         var talk = null;
@@ -325,7 +328,6 @@
                 if (rtc !== current) {
                     return;
                 }
-                rtcUrl = null;
                 // Gives the sound back first, start() has to know about it.
                 stopTalking();
                 start(audioOffered && !video.muted);
@@ -398,9 +400,11 @@
 
         function start(withAudio, message) {
             if (!window.mpegts || !window.mpegts.isSupported()) {
+                stop();
                 say('Live view needs Media Source Extensions - try Chrome, Edge or Firefox on desktop or Android.');
                 if (startButton) {
-                    startButton.disabled = true;
+                    // WebRTC does without them, so it may be tried again.
+                    startButton.disabled = !rtcUrl;
                 }
                 return;
             }
@@ -446,6 +450,12 @@
                     start(false);
                 }
             });
+        }
+
+        if (retryButton) {
+            // Nothing to try again in a browser without WebRTC.
+            retryButton.hidden = !rtcUrl;
+            retryButton.addEventListener('click', startRtc);
         }
 
         if (talkButton) {
