@@ -23,7 +23,7 @@ class CheckUpdates extends Command
         $check->announce($updates);
 
         foreach ($updates as $update) {
-            $this->line("{$update['name']}: {$update['installed']} -> {$update['latest']}");
+            $this->line("{$update['name']}: " . ($update['installed'] ?? 'older version') . " -> {$update['latest']}");
         }
 
         foreach ($check->unknown() as $name) {

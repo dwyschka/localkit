@@ -74,7 +74,7 @@ class UpdateCheckTest extends TestCase
     {
         $telnet = Mockery::mock(TelnetClient::class);
         $telnet->shouldReceive('login')->with('root', 'secret');
-        $telnet->shouldReceive('exec')->andReturnUsing(fn (string $command) => "{$command}\r\n{$output}[root@10.0.0.7 /]#");
+        $telnet->shouldReceive('exec')->andReturnUsing(fn (string $command) => str_replace('echo ', "echo\r\r\n ", $command) . "\r\n{$output}[root@10.0.0.7 /]#");
         $telnet->shouldReceive('close');
 
         $this->app->bind(TelnetClient::class, function ($app, array $parameters) use ($telnet) {
@@ -114,7 +114,7 @@ class UpdateCheckTest extends TestCase
     {
         $this->release = '0.0.1';
         $device = $this->camera();
-        $this->telnetAnswers("2.0.0\r\n");
+        $this->telnetAnswers("2.0.0\r\ndone\r\n");
 
         $this->assertSame([[
             'key' => "device.{$device->id}",
@@ -124,11 +124,36 @@ class UpdateCheckTest extends TestCase
             'url' => 'https://localkit.io/supported-devices.html',
         ]], (new UpdateCheck)->updates());
 
-        $this->telnetAnswers("2.1.0\r\n");
+        $this->telnetAnswers("2.1.0\r\ndone\r\n");
         $this->assertSame([], (new UpdateCheck)->updates());
     }
 
-    public function test_a_camera_without_a_version_file_or_offline_is_unknown(): void
+    public function test_a_camera_without_a_version_file_has_an_older_version(): void
+    {
+        $this->release = '0.0.1';
+        $this->camera();
+        $this->telnetAnswers("done\r\n");
+        $user = User::factory()->create();
+
+        $this->artisan('app:check-updates')->expectsOutput('Kitchen: older version -> 2.1.0')->assertSuccessful();
+        $this->artisan('app:check-updates')->assertSuccessful();
+
+        $this->assertSame('Version 2.1.0 is out, an older version is installed.', $user->notifications()->sole()->data['body']);
+    }
+
+    public function test_no_version_file_means_nothing_while_the_latest_leaves_none_either(): void
+    {
+        $this->release = '0.0.1';
+        $this->scripts[0]['version'] = '2.0.0';
+        $this->camera();
+        $this->telnetAnswers("done\r\n");
+
+        $check = new UpdateCheck;
+        $this->assertSame([], $check->updates());
+        $this->assertSame(['Kitchen'], $check->unknown());
+    }
+
+    public function test_a_camera_that_is_offline_or_cut_off_is_unknown(): void
     {
         $this->release = '0.0.1';
         $this->camera();

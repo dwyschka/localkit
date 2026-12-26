@@ -29,8 +29,28 @@ class UpdateCheck
     /** Device types the installers are published under a different name for. */
     private const INSTALLER_TYPES = ['d4sh' => 'd4sh2'];
 
-    /** Written by the installers; which of the two depends on the model. */
-    private const READ_VERSION = 'cat /system/localkit/version /opt/localkit/version 2>/dev/null';
+    /**
+     * Written by the installers to /system or /opt, depending on the model.
+     * The quotes keep the echoed command, which the terminal may wrap
+     * anywhere, from looking like the closing "done".
+     */
+    private const READ_VERSION = 'cat /*/localkit/version 2>/dev/null; echo do""ne';
+
+    /**
+     * The first installer of each type that leaves a version file. A camera
+     * without one has something older.
+     */
+    private const FIRST_WITH_VERSION_FILE = [
+        'd4h' => '2.1.0',
+        'd4sh2' => '2.1.0',
+        'w7h' => '2.1.0',
+        't5' => '1.1.0',
+        't6' => '1.1.0',
+        't7' => '2.0.0',
+    ];
+
+    /** Installed version of a camera that answers but has no version file. */
+    private const NO_VERSION_FILE = '';
 
     /** Settings remembering the last version announced, so it is only once. */
     private const ANNOUNCED = 'announced_update.';
@@ -44,7 +64,9 @@ class UpdateCheck
     /**
      * Everything a newer version exists for.
      *
-     * @return list<array{key: string, name: string, installed: string, latest: string, url: string}>
+     * An installed version of null is an older one that left no number behind.
+     *
+     * @return list<array{key: string, name: string, installed: ?string, latest: string, url: string}>
      */
     public function updates(): array
     {
@@ -86,7 +108,7 @@ class UpdateCheck
                 ->info()
                 ->icon('heroicon-o-arrow-up-circle')
                 ->title("Update available for {$update['name']}")
-                ->body("Version {$update['latest']} is out, {$update['installed']} is installed.")
+                ->body("Version {$update['latest']} is out, " . ($update['installed'] ?? 'an older version') . ' is installed.')
                 ->actions([
                     Action::make('open')
                         ->label('Show')
@@ -132,18 +154,28 @@ class UpdateCheck
                 }
 
                 $installed = $this->installedOn($device);
+                $first = self::FIRST_WITH_VERSION_FILE[$type] ?? null;
+                $key = "device.{$device->id}";
+                $name = (string) $device->name;
 
-                if ($installed === null) {
-                    $this->unknown[] = (string) $device->name;
+                // Older than $first, so only an update if the latest is not.
+                if ($installed === self::NO_VERSION_FILE && $first !== null && version_compare($latest[$type], $first, '>=')) {
+                    $update = $this->compare($key, $name, '0', $latest[$type], self::INSTALLER_PAGE);
+
+                    return $update === null ? null : ['installed' => null] + $update;
                 }
 
-                return $this->compare("device.{$device->id}", (string) $device->name, $installed, $latest[$type], self::INSTALLER_PAGE);
+                if (blank($installed)) {
+                    $this->unknown[] = $name;
+                }
+
+                return $this->compare($key, $name, $installed, $latest[$type], self::INSTALLER_PAGE);
             })
             ->values()
             ->all();
     }
 
-    /** Null when offline, or installed before the installers left a version file. */
+    /** Null when it cannot be asked, NO_VERSION_FILE when it has none. */
     private function installedOn(Device $device): ?string
     {
         $ip = $device->configuration()->ipAddress ?? null;
@@ -171,7 +203,12 @@ class UpdateCheck
         }
 
         // Between the echoed command and the prompt.
-        return preg_match('/^\s*(\d+(?:\.\d+)+)\s*$/m', $output, $matches) ? $matches[1] : null;
+        if (preg_match('/^\s*(\d+(?:\.\d+)+)\s*$/m', $output, $matches)) {
+            return $matches[1];
+        }
+
+        // Without the closing line the answer is incomplete and proves nothing.
+        return preg_match('/^\s*done\s*$/m', $output) ? self::NO_VERSION_FILE : null;
     }
 
     private function compare(string $key, string $name, mixed $installed, mixed $latest, string $url): ?array

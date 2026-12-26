@@ -420,7 +420,7 @@ class ConfigurationPage extends Page
         $updates = $check->updates();
         $check->announce($updates);
 
-        $lines = array_map(fn(array $update) => "{$update['name']}: {$update['installed']} → {$update['latest']}", $updates);
+        $lines = array_map(fn(array $update) => "{$update['name']}: " . ($update['installed'] ?? 'older version') . " → {$update['latest']}", $updates);
 
         if ($check->unknown() !== []) {
             $lines[] = 'Installed version unknown: ' . implode(', ', $check->unknown());
