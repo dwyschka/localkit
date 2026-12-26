@@ -18,7 +18,6 @@
         @if($offline) title="Offline - last picture" @endif
         onerror="this.style.display = 'none'"
         onload="this.style.display = ''"
-        style="width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border: 0;{{ $offline ? ' filter: grayscale(1); opacity: .6;' : '' }}"
-        class="rounded-lg shadow-lg"
+        style="width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border: 0; border-radius: .75rem;{{ $offline ? ' filter: grayscale(1); opacity: .6;' : '' }}"
     />
 @endif
