@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Management\Rtsp;
 use App\Models\Device;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -21,7 +22,10 @@ use Symfony\Component\Process\Process;
  * Video is copied, never transcoded - the frames go out as the device encoded
  * them, which is what makes this affordable on the machines localkit runs on.
  * Audio is the exception: the devices send G.711/PCM, which MSE cannot decode,
- * so it is re-encoded to AAC (cheap) or dropped via config.
+ * so it is re-encoded to AAC (cheap). It is only included with ?audio=1, which
+ * the player asks for once a viewer unmutes: some devices announce a microphone
+ * but send next to nothing on it, and MSE only plays where both tracks have
+ * data, so a broken audio track freezes the picture.
  *
  * The response never ends on its own. It stops when the browser disconnects,
  * which kills the ffmpeg process and with it the RTSP session - important,
@@ -33,9 +37,10 @@ class CameraLiveController extends Controller
     {
     }
 
-    public function __invoke(Device $device): StreamedResponse|Response
+    public function __invoke(Request $request, Device $device): StreamedResponse|Response
     {
-        $input = $this->rtsp->ffmpegInput($device);
+        $audio = $request->boolean('audio') && config('camera.live.audio', true);
+        $input = $this->rtsp->ffmpegInput($device, $audio);
 
         if ($input === null) {
             return response('', Response::HTTP_SERVICE_UNAVAILABLE);
@@ -45,7 +50,7 @@ class CameraLiveController extends Controller
             (string) config('camera.ffmpeg', 'ffmpeg'),
             '-hide_banner', '-loglevel', 'error',
             ...$input,
-            ...$this->audioArguments(),
+            ...$this->audioArguments($audio),
             '-c:v', 'copy',
             // Repeats SPS/PPS ahead of every keyframe. A viewer joining an
             // already running stream otherwise gets no decoder configuration
@@ -55,6 +60,10 @@ class CameraLiveController extends Controller
             '-f', 'mpegts',
             '-muxdelay', '0',
             '-muxpreload', '0',
+            '-flush_packets', '1',
+            // Microseconds. By default the muxer holds video back for up to ten
+            // seconds while it waits for audio that is late.
+            '-max_interleave_delta', '200000',
             'pipe:1',
         ]);
 
@@ -135,15 +144,18 @@ class CameraLiveController extends Controller
     /**
      * @return array<int, string>
      */
-    private function audioArguments(): array
+    private function audioArguments(bool $audio): array
     {
-        if (! config('camera.live.audio', true)) {
+        if (! $audio) {
             return ['-an'];
         }
 
         // -ac 1 because the microphones are mono anyway, and upmixing only
         // widens the stream. No -map: when a device sends no audio track at
         // all, ffmpeg simply produces none.
-        return ['-c:a', 'aac', '-ar', '44100', '-ac', '1'];
+        // atrim drops the sound from before the first keyframe: it would get a
+        // negative timestamp, which wraps around to 26 hours in MPEG-TS. Not
+        // quite from zero, because the AAC encoder shifts its output forward.
+        return ['-af', 'atrim=start=0.1', '-c:a', 'aac', '-ar', '44100', '-ac', '1'];
     }
 }

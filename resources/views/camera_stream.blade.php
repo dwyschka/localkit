@@ -267,7 +267,7 @@
 @endonce
 
 @if($live)
-    <div class="lk-cam" data-localkit-camera data-src="{{ $live }}" data-state="idle">
+    <div class="lk-cam" data-localkit-camera data-src="{{ $live }}" data-audio="{{ config('camera.live.audio') ? '1' : '0' }}" data-state="idle">
         <div class="lk-cam__frame">
             <span class="lk-cam__badge"><span class="lk-cam__dot"></span>LIVE</span>
 
