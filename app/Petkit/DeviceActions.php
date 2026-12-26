@@ -8,7 +8,9 @@ use Filament\Schemas\Components\Utilities\Get;
 use App\Helpers\OTAHelper;
 use App\Jobs\ServiceEnd;
 use App\Jobs\ServiceStart;
+use App\Localkit\CameraInstaller;
 use App\Localkit\OTA;
+use App\Localkit\UpdateCheck;
 use App\Models\BluetoothDevice;
 use App\Models\Device;
 use Filament\Actions\ActionGroup;
@@ -78,6 +80,108 @@ class DeviceActions
         return (bool) $record->mqtt_connected && $record->definition()->hasAction($action);
     }
 
+    /**
+     * Updates what our installer put on a camera - PetKit's own firmware is
+     * "Check OTA". Runs over telnet, so like the reboot it does not need MQTT.
+     */
+    public static function update(): Action
+    {
+        return Action::make('Update')
+            ->visible(fn(Device $record) => CameraInstaller::supports($record))
+            ->mountUsing(function (Schema $schema, Device $record) {
+                $latest = app(UpdateCheck::class)->latestInstaller($record);
+
+                if ($latest === null) {
+                    self::haltUpdate('No update information available', 'The latest version for this device could not be looked up.');
+                }
+
+                try {
+                    $camera = app(CameraInstaller::class)->inspect($record);
+                } catch (Throwable $e) {
+                    // Installing takes the same way, so there is nothing to ask.
+                    self::updateFailed($record, $e);
+                }
+
+                if ($camera['running']) {
+                    self::haltUpdate('An update is being installed', 'The camera restarts when it is done.');
+                }
+
+                $installed = $camera['installed'];
+
+                if (filled($installed) && version_compare($installed, $latest, '>=')) {
+                    Notification::make()
+                        ->success()
+                        ->title('Up to date')
+                        ->body("Version {$installed} is installed.")
+                        ->send();
+                    throw new Halt();
+                }
+
+                $message = filled($installed)
+                    ? "Version {$latest} is available, {$installed} is installed. Do you want to install it?"
+                    : "The installed version could not be determined. Do you want to install the latest version, {$latest}?";
+
+                if ($camera['failure'] !== null) {
+                    $message .= " The last attempt failed: {$camera['failure']}";
+                }
+
+                $schema->fill(['message' => $message]);
+            })
+            ->schema([
+                Placeholder::make('message_display')
+                    ->hiddenLabel()
+                    ->content(fn(Get $get): string => $get('message') ?? ''),
+                Hidden::make('message'),
+            ])
+            ->modalHeading('Update')
+            ->modalDescription('This takes a few minutes and restarts the camera. Do not unplug it meanwhile.')
+            ->modalSubmitActionLabel('Install')
+            ->action(function (Device $record) {
+                // Looked up again: what the form sends back is not to be trusted.
+                $latest = app(UpdateCheck::class)->latestInstaller($record);
+
+                if ($latest === null) {
+                    self::haltUpdate('No update information available', 'The latest version for this device could not be looked up.');
+                }
+
+                try {
+                    $started = app(CameraInstaller::class)->start($record, $latest);
+                } catch (Throwable $e) {
+                    self::updateFailed($record, $e);
+                }
+
+                if (! $started) {
+                    self::haltUpdate('An update is being installed', 'The camera restarts when it is done.');
+                }
+
+                Log::info('[Telnet] Installer started', ['device' => $record->id, 'version' => $latest]);
+
+                Notification::make()
+                    ->success()
+                    ->title("Installing version {$latest}")
+                    ->body('The camera restarts when it is done. If it does not, press Update again to see why.')
+                    ->send();
+            });
+    }
+
+    private static function updateFailed(Device $record, Throwable $e): never
+    {
+        Log::warning('[Telnet] Update failed', ['device' => $record->id, 'error' => $e->getMessage()]);
+
+        self::haltUpdate('The camera cannot be updated', $e->getMessage());
+    }
+
+    private static function haltUpdate(string $title, string $body): never
+    {
+        Notification::make()
+            ->warning()
+            ->title($title)
+            ->body(e($body))
+            ->send();
+
+        throw new Halt();
+    }
+
     public static function actions()
     {
         return [
@@ -91,7 +195,8 @@ class DeviceActions
                 ->mountUsing(function (Schema $schema, Device $record) {
                     $available = app(OTA::class)->getAvailable($record);
 
-                    if (!$available) {
+                    // The version already installed is offered as well.
+                    if (!$available || $available['version'] == $record->firmware) {
                         Notification::make()
                             ->danger()
                             ->title('No OTA available')
@@ -121,6 +226,7 @@ class DeviceActions
                         'ota_state' => 1,
                     ]);
                 }),
+            self::update(),
             Action::make('Start Cleaning')
                 ->visible(fn(Device $record) => self::visible($record, self::START_CLEAN))
                 ->action(function (Device $record) {

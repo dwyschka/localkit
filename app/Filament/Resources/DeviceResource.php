@@ -119,7 +119,7 @@ class DeviceResource extends Resource
                     ->columnSpanFull()
                     ->columns(1)
                     ->schema([
-                        ...$schema->getModelInstance()->ui()->formFields(),
+                        ...($schema->getModelInstance()?->ui()->formFields() ?? []),
                     ])
 
             ]);
@@ -263,7 +263,7 @@ class DeviceResource extends Resource
     protected static function actionIcon(string $name): string
     {
         return match (true) {
-            str_contains($name, 'OTA') => 'heroicon-m-arrow-down-tray',
+            str_contains($name, 'OTA'), $name === 'Update' => 'heroicon-m-arrow-down-tray',
             str_starts_with($name, 'Start Cleaning') => 'heroicon-m-sparkles',
             str_contains($name, 'Feeding') => 'heroicon-m-cake',
             str_contains($name, 'Deodorize'), str_contains($name, 'Odour') => 'heroicon-m-beaker',
