@@ -98,6 +98,10 @@ class CameraWhipTest extends TestCase
         $this->assertStringContainsString('data-localkit-camera-talk>', $view(['whip' => '/camera/1/whip', 'talk' => true]));
         $this->assertStringNotContainsString('data-localkit-camera-talk>', $view(['whip' => '/camera/1/whip', 'talk' => false]));
         $this->assertStringNotContainsString('data-localkit-camera-talk>', $view(['whip' => null, 'talk' => true]));
+
+        // Its stand-in while the player had to fall back.
+        $this->assertStringContainsString('data-localkit-camera-retry>', $view(['whip' => '/camera/1/whip', 'talk' => true]));
+        $this->assertStringNotContainsString('data-localkit-camera-retry>', $view(['whip' => '/camera/1/whip', 'talk' => false]));
     }
 
     public function test_a_camera_without_webrtc_makes_the_player_fall_back(): void

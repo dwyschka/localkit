@@ -25,7 +25,8 @@
     public/js/localkit/camera-ptz.js. $whip (CameraWhipController URL) - lets the
     player try WebRTC before it opens the MPEG-TS stream. $talk (bool) - the
     device has a speaker (HasSpeaker); adds a push-to-talk button that shows
-    while WebRTC is playing, as the MPEG-TS stream has no way back. $webrtc (the
+    while WebRTC is playing, as the MPEG-TS stream has no way back - a button to
+    try WebRTC again shows in its place then. $webrtc (the
     device's WHIP URL) - shown next to $rtsp, for players that speak WHIP.
 --}}
 @php
@@ -294,6 +295,15 @@
             display: inline-flex;
         }
 
+        .lk-cam__retry {
+            display: none;
+            align-self: flex-start;
+        }
+
+        .lk-cam[data-state="playing"]:not([data-rtc]) .lk-cam__retry:not([hidden]) {
+            display: inline-flex;
+        }
+
         .lk-cam__talk[data-talking] {
             color: #fff;
             background: #dc2626;
@@ -338,6 +348,10 @@
             <button type="button" class="lk-ptz__btn lk-cam__talk" aria-pressed="false" data-localkit-camera-talk>
                 <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 2a3 3 0 0 0-3 3v5a3 3 0 1 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M5 9a1 1 0 0 0-2 0v1a7 7 0 0 0 6 6.9V18a1 1 0 1 0 2 0v-1.1A7 7 0 0 0 17 10V9a1 1 0 1 0-2 0v1a5 5 0 0 1-10 0V9Z"/></svg>
                 <span data-localkit-camera-talk-label>Hold to talk</span>
+            </button>
+
+            <button type="button" class="lk-ptz__btn lk-cam__retry" data-localkit-camera-retry>
+                Talking needs WebRTC, which did not connect - try again
             </button>
         @endif
 
