@@ -21,6 +21,7 @@ use App\Petkit\Devices\Concerns\HasStateFragments;
 use App\Petkit\Devices\Configuration\ConfigurationInterface;
 use App\Petkit\Interfaces\HasCamera;
 use App\Petkit\Interfaces\HasPtz;
+use App\Petkit\Interfaces\HasSpeaker;
 use App\Homeassistant\Interfaces\Video;
 use WendellAdriel\ValidatedDTO\Casting\ArrayCast;
 use WendellAdriel\ValidatedDTO\Casting\BooleanCast;
@@ -32,7 +33,7 @@ use App\Petkit\Devices\Concerns\HasCameraStream;
 use App\Petkit\Devices\Concerns\HasIpAddress;
 use App\Petkit\Devices\Concerns\HasDeviceStatus;
 
-class Configuration extends DeviceConfigurationDTO implements ConfigurationInterface, Video, HasCamera, HasPtz
+class Configuration extends DeviceConfigurationDTO implements ConfigurationInterface, Video, HasCamera, HasPtz, HasSpeaker
 {
     use HasLitterBoxCleaning;
     use HasPurobotCamera;

@@ -1,8 +1,9 @@
 {{--
     Live camera view for the device detail page.
 
-    The device serves only RTSP, which no browser can play, so the stream is
-    remuxed to MPEG-TS by CameraLiveController and played by mpegts.js - see
+    Cameras running raptor's rwd are played over WebRTC. The others serve only
+    RTSP, which no browser can play, so their stream is remuxed to MPEG-TS by
+    CameraLiveController and played by mpegts.js - see
     public/js/localkit/camera-stream.js, which drives the markup below and is
     loaded panel-wide from PetkitPanelProvider.
 
@@ -21,13 +22,18 @@
     RTSP URL, shown so it can be pasted into VLC or Home Assistant).
     Optional: $ptz (CameraPtzController URL) - only set for devices with a pan
     motor (HasPtz); renders the pan controls driven by
-    public/js/localkit/camera-ptz.js.
+    public/js/localkit/camera-ptz.js. $whip (CameraWhipController URL) - lets the
+    player try WebRTC before it opens the MPEG-TS stream. $talk (bool) - the
+    device has a speaker (HasSpeaker); adds a push-to-talk button that shows
+    while WebRTC is playing, as the MPEG-TS stream has no way back.
 --}}
 @php
     $live = $live ?? null;
     $poster = $poster ?? null;
     $rtsp = $rtsp ?? null;
     $ptz = $ptz ?? null;
+    $whip = $whip ?? null;
+    $talk = $whip && ($talk ?? false);
 @endphp
 
 @once
@@ -263,11 +269,32 @@
             font-size: 0.75rem;
             color: var(--lk-muted);
         }
+
+        /* Push to talk. Only WebRTC has a way back to the camera. */
+        .lk-cam__talk {
+            display: none;
+            align-self: flex-start;
+            /* Held down: no scrolling, no text selection, no long-press menu. */
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        .lk-cam[data-state="playing"][data-rtc] .lk-cam__talk {
+            display: inline-flex;
+        }
+
+        .lk-cam__talk[data-talking] {
+            color: #fff;
+            background: #dc2626;
+            border-color: transparent;
+        }
     </style>
 @endonce
 
 @if($live)
-    <div class="lk-cam" data-localkit-camera data-src="{{ $live }}" data-audio="{{ config('camera.live.audio') ? '1' : '0' }}" data-state="idle">
+    <div class="lk-cam" data-localkit-camera data-src="{{ $live }}" @if($whip) data-whip="{{ $whip }}" data-csrf="{{ csrf_token() }}" @endif data-audio="{{ config('camera.live.audio') ? '1' : '0' }}" data-state="idle">
         <div class="lk-cam__frame">
             <span class="lk-cam__badge"><span class="lk-cam__dot"></span>LIVE</span>
 
@@ -297,6 +324,13 @@
                 </span>
             </button>
         </div>
+
+        @if($talk)
+            <button type="button" class="lk-ptz__btn lk-cam__talk" aria-pressed="false" data-localkit-camera-talk>
+                <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 2a3 3 0 0 0-3 3v5a3 3 0 1 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M5 9a1 1 0 0 0-2 0v1a7 7 0 0 0 6 6.9V18a1 1 0 1 0 2 0v-1.1A7 7 0 0 0 17 10V9a1 1 0 1 0-2 0v1a5 5 0 0 1-10 0V9Z"/></svg>
+                <span data-localkit-camera-talk-label>Hold to talk</span>
+            </button>
+        @endif
 
         @if($ptz)
             <div class="lk-ptz" data-localkit-ptz data-url="{{ $ptz }}" data-csrf="{{ csrf_token() }}">

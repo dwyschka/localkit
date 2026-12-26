@@ -11,6 +11,7 @@ use App\Helpers\Time;
 use App\Petkit\Devices\Concerns\DelayedCleaningOptions;
 use App\Management\Ptz;
 use App\Management\Rtsp;
+use App\Management\Webrtc;
 use Filament\Forms\Components\Repeater;
 use Illuminate\Support\Carbon;
 use Filament\Forms;
@@ -59,6 +60,8 @@ class UI
                     'poster' => app(Rtsp::class)->thumbnailUrl($record),
                     'rtsp' => app(Rtsp::class)->url($record),
                     'ptz' => app(Ptz::class)->controlUrl($record),
+                    'whip' => app(Webrtc::class)->offerUrl($record),
+                    'talk' => app(Webrtc::class)->canTalk($record),
                 ])
                     ->hidden(fn($record) => !app(Rtsp::class)->available($record))
                     ->columnSpan('full'),

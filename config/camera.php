@@ -2,7 +2,7 @@
 return [
     /*
      * Camera equipped devices expose a plain RTSP server on their local IP -
-     * there is no WebRTC, no HTTP API and no stream index to query. The URL is
+     * there is no HTTP API and no stream index to query. The URL is
      * always rtsp://<ip>:8554/stream0, so it is derived from the device's IP
      * rather than discovered.
      */
@@ -34,6 +34,21 @@ return [
     'thumbnail' => [
         'ttl' => (int) env('CAMERA_THUMBNAIL_TTL', 10),        // cache seconds
         'timeout' => (int) env('CAMERA_THUMBNAIL_TIMEOUT', 10), // ffmpeg timeout
+    ],
+
+    // Live view over WebRTC, for cameras running raptor's `rwd` (its [webrtc]
+    // http_port, with https = false). Starts faster and lags less; the player
+    // falls back to the stream below where it is not available.
+    'webrtc' => [
+        'enabled' => (bool) env('CAMERA_WEBRTC', true),
+        'port' => (int) env('CAMERA_WEBRTC_PORT', 8555),
+        'timeout' => (int) env('CAMERA_WEBRTC_TIMEOUT', 3),
+
+        // The username/password of that section. rwd asks for a login only if
+        // both are set there; without one, everyone on the network can watch
+        // and talk through the camera.
+        'username' => env('CAMERA_WEBRTC_USERNAME'),
+        'password' => env('CAMERA_WEBRTC_PASSWORD'),
     ],
 
     // Live view: ffmpeg remuxes RTSP into MPEG-TS which mpegts.js plays in the
