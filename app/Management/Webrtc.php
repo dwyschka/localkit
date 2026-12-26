@@ -39,6 +39,14 @@ class Webrtc
         return route('camera.whip', ['device' => $device->getKey()], absolute: false);
     }
 
+    /** The device's own WHIP URL, for other players. Null like offerUrl(). */
+    public function url(Device $device): ?string
+    {
+        $ip = $this->deviceIp($device);
+
+        return config('camera.webrtc.enabled') && $ip !== null ? $this->endpoint($ip) : null;
+    }
+
     /** Whether the live view may offer to talk through the camera. */
     public function canTalk(Device $device): bool
     {

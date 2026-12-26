@@ -25,7 +25,8 @@
     public/js/localkit/camera-ptz.js. $whip (CameraWhipController URL) - lets the
     player try WebRTC before it opens the MPEG-TS stream. $talk (bool) - the
     device has a speaker (HasSpeaker); adds a push-to-talk button that shows
-    while WebRTC is playing, as the MPEG-TS stream has no way back.
+    while WebRTC is playing, as the MPEG-TS stream has no way back. $webrtc (the
+    device's WHIP URL) - shown next to $rtsp, for players that speak WHIP.
 --}}
 @php
     $live = $live ?? null;
@@ -33,6 +34,7 @@
     $rtsp = $rtsp ?? null;
     $ptz = $ptz ?? null;
     $whip = $whip ?? null;
+    $webrtc = $webrtc ?? null;
     $talk = $whip && ($talk ?? false);
 @endphp
 
@@ -184,8 +186,8 @@
             .lk-cam__poster, .lk-cam__play { transition: none; }
         }
 
-        /* Footer: status line on the left, RTSP URL on the right. Wraps to two
-           rows on narrow screens instead of squashing the URL. */
+        /* Footer: status line on the left, device URLs on the right. Wraps to two
+           rows on narrow screens instead of squashing the URLs. */
         .lk-cam__meta {
             display: flex;
             flex-wrap: wrap;
@@ -200,11 +202,18 @@
             display: none;
         }
 
-        .lk-cam__url {
-            display: inline-flex;
+        /* One URL per row, labels and URLs each in their own column. */
+        .lk-cam__urls {
+            display: grid;
+            grid-template-columns: auto auto;
             align-items: center;
+            justify-items: start;
             gap: 0.4rem;
             margin-left: auto;
+        }
+
+        .lk-cam__url {
+            display: contents;
         }
 
         .lk-cam__url code {
@@ -357,9 +366,15 @@
         <div class="lk-cam__meta">
             <span class="lk-cam__status" data-localkit-camera-status></span>
 
-            @if($rtsp)
-                <span class="lk-cam__url">RTSP <code>{{ $rtsp }}</code></span>
-            @endif
+            <span class="lk-cam__urls">
+                @if($webrtc)
+                    <span class="lk-cam__url">WebRTC <code>{{ $webrtc }}</code></span>
+                @endif
+
+                @if($rtsp)
+                    <span class="lk-cam__url">RTSP <code>{{ $rtsp }}</code></span>
+                @endif
+            </span>
         </div>
     </div>
 @else
