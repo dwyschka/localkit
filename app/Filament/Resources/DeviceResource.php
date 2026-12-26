@@ -11,7 +11,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ViewColumn;
 use Filament\Support\Enums\TextSize;
 use Filament\Tables\Columns\IconColumn;
-use App\Management\Rtsp;
+use App\Management\Thumbnail;
 use Filament\Actions\EditAction;
 use Filament\Actions\Action;
 use App\Filament\Pages\ActivitiesPage;
@@ -217,9 +217,8 @@ class DeviceResource extends Resource
                     ViewColumn::make('camera_stream_tile')
                         ->view('tables.columns.camera-stream-tile')
                         ->viewData(fn (Device $record) => [
-                            'thumbnail' => ($record->isNextGen() ?? false) && app(Rtsp::class)->available($record)
-                                ? app(Rtsp::class)->thumbnailUrl($record)
-                                : null,
+                            'thumbnail' => ($record->isNextGen() ?? false) ? app(Thumbnail::class)->url($record) : null,
+                            'offline' => app(Thumbnail::class)->offline($record),
                         ]),
                 ])->space(3),
             ])

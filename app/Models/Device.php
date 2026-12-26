@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Management\Thumbnail;
 use App\Petkit\Devices\PuraMax\Device as PuraMaxDevice;
 use App\Petkit\Devices\PuraMax\UI as PuraMaxUI;
 use App\Petkit\Devices\PuraMax\Configuration as PuraMaxConfiguration;
@@ -64,6 +65,8 @@ class Device extends Model
                 $device->petkit_id = self::allocatePetkitId();
             }
         });
+
+        self::deleted(fn ($device) => app(Thumbnail::class)->delete($device));
 
         self::updated(function ($device) {
 
