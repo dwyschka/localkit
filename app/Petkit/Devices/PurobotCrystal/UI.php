@@ -42,6 +42,7 @@ class UI
                     'rtsp' => app(Rtsp::class)->url($record),
                     'ptz' => app(Ptz::class)->controlUrl($record),
                     'whip' => app(Webrtc::class)->offerUrl($record),
+                    'webrtc' => app(Webrtc::class)->url($record),
                     'talk' => app(Webrtc::class)->canTalk($record),
                 ])
                     ->hidden(fn($record) => !app(Rtsp::class)->available($record))

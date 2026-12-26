@@ -159,4 +159,18 @@ class CameraWhipTest extends TestCase
         config(['camera.webrtc.enabled' => false]);
         $this->assertNull(app(Webrtc::class)->offerUrl($device));
     }
+
+    public function test_the_player_shows_the_device_url_next_to_the_rtsp_one(): void
+    {
+        $device = $this->device('10.0.0.5');
+        $url = app(Webrtc::class)->url($device);
+        $this->assertSame('http://10.0.0.5:8555/whip', $url);
+        $this->assertNull(app(Webrtc::class)->url($this->device(null)));
+
+        $view = view('camera_stream', ['live' => '/camera/1/live.ts', 'webrtc' => $url])->render();
+        $this->assertStringContainsString("WebRTC <code>{$url}</code>", $view);
+
+        config(['camera.webrtc.enabled' => false]);
+        $this->assertNull(app(Webrtc::class)->url($device));
+    }
 }
