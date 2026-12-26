@@ -5,9 +5,9 @@ namespace App\Localkit;
 use App\Models\Device;
 use App\Models\Setting;
 use App\Models\User;
-use App\Petkit\TelnetClient;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -26,16 +26,6 @@ class UpdateCheck
 
     private const INSTALLER_PAGE = 'https://localkit.io/supported-devices.html';
 
-    /** Device types the installers are published under a different name for. */
-    private const INSTALLER_TYPES = ['d4sh' => 'd4sh2'];
-
-    /**
-     * Written by the installers to /system or /opt, depending on the model.
-     * The quotes keep the echoed command, which the terminal may wrap
-     * anywhere, from looking like the closing "done".
-     */
-    private const READ_VERSION = 'cat /*/localkit/version 2>/dev/null; echo do""ne';
-
     /**
      * The first installer of each type that leaves a version file. A camera
      * without one has something older.
@@ -48,9 +38,6 @@ class UpdateCheck
         't6' => '1.1.0',
         't7' => '2.0.0',
     ];
-
-    /** Installed version of a camera that answers but has no version file. */
-    private const NO_VERSION_FILE = '';
 
     /** Settings remembering the last version announced, so it is only once. */
     private const ANNOUNCED = 'announced_update.';
@@ -137,16 +124,31 @@ class UpdateCheck
         );
     }
 
+    /** Version of the installer published for a camera, null without one. */
+    public function latestInstaller(Device $device): ?string
+    {
+        $version = $this->installers()->get(CameraInstaller::type($device));
+
+        return is_string($version) && preg_match('/^\d+(\.\d+)*$/', $version) ? $version : null;
+    }
+
+    /** @return Collection<string, string> latest installer version by device type */
+    private function installers(): Collection
+    {
+        $scripts = $this->fetch(rtrim((string) config('localkit.ota_repository'), '/') . '/scripts.json');
+
+        return collect($scripts)->where('name', 'install')->pluck('version', 'device_type');
+    }
+
     /** @return list<array|null> */
     private function cameras(): array
     {
-        $scripts = $this->fetch(rtrim((string) config('localkit.ota_repository'), '/') . '/scripts.json');
-        $latest = collect($scripts)->where('name', 'install')->pluck('version', 'device_type');
+        $latest = $this->installers();
 
         return Device::all()
-            ->filter(fn (Device $device) => $device->isNextGen())
+            ->filter(fn (Device $device) => CameraInstaller::supports($device))
             ->map(function (Device $device) use ($latest) {
-                $type = self::INSTALLER_TYPES[$device->device_type] ?? $device->device_type;
+                $type = CameraInstaller::type($device);
 
                 // Nothing to compare with, so do not bother the camera.
                 if (! $latest->has($type)) {
@@ -159,7 +161,7 @@ class UpdateCheck
                 $name = (string) $device->name;
 
                 // Older than $first, so only an update if the latest is not.
-                if ($installed === self::NO_VERSION_FILE && $first !== null && version_compare($latest[$type], $first, '>=')) {
+                if ($installed === CameraInstaller::NO_VERSION_FILE && $first !== null && version_compare($latest[$type], $first, '>=')) {
                     $update = $this->compare($key, $name, '0', $latest[$type], self::INSTALLER_PAGE);
 
                     return $update === null ? null : ['installed' => null] + $update;
@@ -178,19 +180,8 @@ class UpdateCheck
     /** Null when it cannot be asked, NO_VERSION_FILE when it has none. */
     private function installedOn(Device $device): ?string
     {
-        $ip = $device->configuration()->ipAddress ?? null;
-        $username = config('petkit.telnet_username');
-        $password = config('petkit.telnet_password');
-
-        if (blank($ip) || blank($username) || blank($password)) {
-            return null;
-        }
-
-        $telnet = app()->makeWith(TelnetClient::class, ['host' => $ip]);
-
         try {
-            $telnet->login($username, $password);
-            $output = $telnet->exec(self::READ_VERSION);
+            return app(CameraInstaller::class)->inspect($device)['installed'];
         } catch (Throwable $e) {
             Log::debug('[Telnet] Reading the installed version failed', [
                 'device' => $device->id,
@@ -198,17 +189,7 @@ class UpdateCheck
             ]);
 
             return null;
-        } finally {
-            $telnet->close();
         }
-
-        // Between the echoed command and the prompt.
-        if (preg_match('/^\s*(\d+(?:\.\d+)+)\s*$/m', $output, $matches)) {
-            return $matches[1];
-        }
-
-        // Without the closing line the answer is incomplete and proves nothing.
-        return preg_match('/^\s*done\s*$/m', $output) ? self::NO_VERSION_FILE : null;
     }
 
     private function compare(string $key, string $name, mixed $installed, mixed $latest, string $url): ?array

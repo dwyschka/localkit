@@ -6,6 +6,7 @@ use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use App\Filament\Resources\DeviceResource;
 use App\Models\Device;
+use App\Petkit\DeviceActions;
 use Filament\Actions;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
@@ -112,6 +113,8 @@ class EditDevice extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            DeviceActions::update()
+                ->icon('heroicon-o-arrow-down-tray'),
             Action::make('resetConfig')
                 ->label('Reset Config')
                 ->color('danger')
