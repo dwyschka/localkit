@@ -33,6 +33,9 @@ return [
     */
     'https' => [
         'port' => env('LOCALKIT_HTTPS_PORT'),
+        // Send the panel (not the device API) from http to that https page,
+        // see App\Http\Middleware\RedirectPanelToHttps.
+        'redirect' => (bool) env('LOCALKIT_HTTPS_REDIRECT', true),
         'trusted_proxies' => env('LOCALKIT_TRUSTED_PROXIES'),
     ],
 

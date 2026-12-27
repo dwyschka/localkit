@@ -68,7 +68,8 @@ Route::prefix('{deviceType}')->group(function () {
     Route::get('dev_sound_get', DevSoundGetController::class);
     Route::get('dev_device_info', DevDeviceInfoController::class);
     Route::get('dev_attire_over', DevAttireOverController::class);
-    Route::get('dev_feed_get', DevFeedGetController::class);
+    // The plain D4 asks with an empty POST, the D4H/D4SH and T6 with GET.
+    Route::match(['get', 'post'], 'dev_feed_get', DevFeedGetController::class);
     Route::get('dev_serverinfo', DevServerinfoController::class);
     Route::get('dev_schedule_get', DevScheduleGetController::class);
 
