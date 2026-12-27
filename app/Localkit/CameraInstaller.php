@@ -141,9 +141,12 @@ class CameraInstaller
     {
         return $this->session($device, function (TelnetClient $telnet) {
             // TelnetClient stops reading at the first # or $, so they come
-            // replaced (\043 and \044, octal for the same reason).
+            // replaced (\043 and \044, octal for the same reason). The shell
+            // reports a missing file itself, before any 2>/dev/null applies,
+            // so a camera without an update is asked first.
             $output = $telnet->exec(sprintf(
-                'echo lk-log-be""gin; tr %s %s < %s 2>/dev/null; echo; echo lk-log-e""nd',
+                'echo lk-log-be""gin; test -f %s && tr %s %s < %s; echo; echo lk-log-e""nd',
+                self::LOG,
                 escapeshellarg('\043\044'),
                 escapeshellarg('__'),
                 self::LOG,
