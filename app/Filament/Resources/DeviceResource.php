@@ -243,7 +243,7 @@ class DeviceResource extends Resource
                         $name = $action->getName();
 
                         // De-emphasise maintenance/reset actions so the card isn't a wall of primary buttons.
-                        $isMaintenance = preg_match('/^(Reset|Drain|Reboot|Deep Clean|Stop)/i', $name) === 1;
+                        $isMaintenance = preg_match('/^(Reset|Drain|Reboot|Deep Clean|Stop|updateLog)/i', $name) === 1;
 
                         return $action
                             ->button()
@@ -264,6 +264,7 @@ class DeviceResource extends Resource
     {
         return match (true) {
             str_contains($name, 'OTA'), $name === 'Update' => 'heroicon-m-arrow-down-tray',
+            $name === 'updateLog' => 'heroicon-m-command-line',
             str_starts_with($name, 'Start Cleaning') => 'heroicon-m-sparkles',
             str_contains($name, 'Feeding') => 'heroicon-m-cake',
             str_contains($name, 'Deodorize'), str_contains($name, 'Odour') => 'heroicon-m-beaker',
