@@ -115,6 +115,7 @@ class EditDevice extends EditRecord
         return [
             DeviceActions::update()
                 ->icon('heroicon-o-arrow-down-tray'),
+            DeviceActions::updateLog(),
             Action::make('resetConfig')
                 ->label('Reset Config')
                 ->color('danger')

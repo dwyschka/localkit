@@ -19,8 +19,10 @@ use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
+use Filament\Support\Enums\Width;
 use Filament\Support\Exceptions\Halt;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -136,7 +138,7 @@ class DeviceActions
             ->modalHeading('Update')
             ->modalDescription('This takes a few minutes and restarts the camera. Do not unplug it meanwhile.')
             ->modalSubmitActionLabel('Install')
-            ->action(function (Device $record) {
+            ->action(function (Device $record, $livewire) {
                 // Looked up again: what the form sends back is not to be trusted.
                 $latest = app(UpdateCheck::class)->latestInstaller($record);
 
@@ -159,9 +161,52 @@ class DeviceActions
                 Notification::make()
                     ->success()
                     ->title("Installing version {$latest}")
-                    ->body('The camera restarts when it is done. If it does not, press Update again to see why.')
+                    ->body('The camera restarts when it is done.')
                     ->send();
+
+                // Straight on to the installer's output, for the same record.
+                $livewire->replaceMountedAction('updateLog', context: last($livewire->mountedActions)['context'] ?? []);
             });
+    }
+
+    /**
+     * The installer's output, read from the camera every few seconds. The
+     * last lines are kept a while, because the reboot at the end clears them.
+     */
+    public static function updateLog(): Action
+    {
+        return Action::make('updateLog')
+            ->label('Update log')
+            ->icon('heroicon-o-command-line')
+            ->color('gray')
+            ->visible(fn(Device $record) => CameraInstaller::supports($record))
+            ->modalHeading('Update log')
+            ->modalDescription('Output of the installer on the camera, refreshed every 3 seconds.')
+            ->modalWidth(Width::FiveExtraLarge)
+            ->modalContent(function (Device $record) {
+                $key = "camera-update-log.{$record->getKey()}";
+                $note = null;
+
+                try {
+                    $lines = app(CameraInstaller::class)->log($record);
+                } catch (Throwable) {
+                    $lines = [];
+                    $note = 'The camera does not answer. At the end of an update it restarts, which takes a minute or two.';
+                }
+
+                if ($lines !== []) {
+                    Cache::put($key, $lines, now()->addHour());
+                } else {
+                    $lines = Cache::get($key, []);
+                    $note ??= $lines === []
+                        ? 'No installer output on the camera.'
+                        : 'The camera has restarted since, which cleared its log. This is the last output.';
+                }
+
+                return view('filament.camera-update-log', ['lines' => $lines, 'note' => $note]);
+            })
+            ->modalSubmitAction(false)
+            ->modalCancelActionLabel('Close');
     }
 
     private static function updateFailed(Device $record, Throwable $e): never
@@ -227,6 +272,7 @@ class DeviceActions
                     ]);
                 }),
             self::update(),
+            self::updateLog(),
             Action::make('Start Cleaning')
                 ->visible(fn(Device $record) => self::visible($record, self::START_CLEAN))
                 ->action(function (Device $record) {

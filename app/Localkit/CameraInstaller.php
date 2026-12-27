@@ -40,6 +40,9 @@ class CameraInstaller
     /** Installed version of a camera that answers but has no version file. */
     public const NO_VERSION_FILE = '';
 
+    /** The end of a long log is what matters. */
+    private const MAX_LOG_LINES = 500;
+
     /** Not isNextGen(): the T5 has an installer, but no live view. */
     public static function supports(Device $device): bool
     {
@@ -123,6 +126,37 @@ class CameraInstaller
                 preg_match('/^\s*busy\s*$/m', $output) === 1 => false,
                 default => throw new RuntimeException('The camera did not confirm that the installer was started.'),
             };
+        });
+    }
+
+    /**
+     * What the installer has written so far. The log is in /tmp, so the reboot
+     * at the end of an update clears it.
+     *
+     * @return list<string>
+     *
+     * @throws RuntimeException when the camera cannot be asked
+     */
+    public function log(Device $device): array
+    {
+        return $this->session($device, function (TelnetClient $telnet) {
+            // TelnetClient stops reading at the first # or $, so they come
+            // replaced (\043 and \044, octal for the same reason).
+            $output = $telnet->exec(sprintf(
+                'echo lk-log-be""gin; tr %s %s < %s 2>/dev/null; echo; echo lk-log-e""nd',
+                escapeshellarg('\043\044'),
+                escapeshellarg('__'),
+                self::LOG,
+            ));
+
+            // Without the closing marker the answer is incomplete.
+            if (! preg_match('/^\s*lk-log-begin\s*$(.*?)^\s*lk-log-end\s*$/ms', $output, $matches)) {
+                throw new RuntimeException('The camera did not send the whole log.');
+            }
+
+            $lines = array_map('rtrim', preg_split('/\r?\n/', trim($matches[1], "\r\n")));
+
+            return $lines === [''] ? [] : array_slice($lines, -self::MAX_LOG_LINES);
         });
     }
 
