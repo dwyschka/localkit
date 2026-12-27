@@ -2,9 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Console\Commands\LocalkitListen;
 use App\Models\Device;
+use Illuminate\Console\OutputStyle;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\Console\Input\ArrayInput;
+use Symfony\Component\Console\Output\NullOutput;
 use Tests\TestCase;
 
 /**
@@ -94,5 +98,29 @@ class DeviceIpAddressTest extends TestCase
         $model = $this->device('d4h');
 
         $this->assertNull($model->configuration()->toArray()['states']['stream']);
+    }
+
+    /**
+     * The address comes from the broker alone. A state report used to have it
+     * parsed out of `other`, and one without it emptied the stored address.
+     */
+    public function test_a_state_report_leaves_the_ip_address_alone(): void
+    {
+        $device = $this->device('d4h');
+        $configuration = $device->definition()->configuration();
+        $configuration['states']['ipAddress'] = '10.0.0.7';
+        $device->update(['configuration' => $configuration]);
+
+        $listener = new LocalkitListen;
+        $listener->setLaravel($this->app);
+        $listener->setOutput(new OutputStyle(new ArrayInput([]), new NullOutput));
+        $topic = sprintf('/sys/%s/%s/thing/event/feed_stop/post', $device->productKey(), $device->deviceName());
+
+        foreach (['Wifi:"home"', 'Ip:"10.0.0.99",Wifi:"home"'] as $other) {
+            $state = json_encode(['ir' => 1, 'bowl' => 1, 'door' => 1, 'food' => 1, 'other' => $other]);
+            $listener->handleMessage($topic, json_encode(['id' => '1', 'params' => ['state' => $state]]));
+
+            $this->assertSame('10.0.0.7', $device->fresh()->configuration['states']['ipAddress'], $other);
+        }
     }
 }

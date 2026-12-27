@@ -51,9 +51,8 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     use HasPurobotDeviceMeta;
     use HasStateFragments;
 
-    // Manual override for devices whose state report carries a missing or
-    // wrong IP. When true, Device::updateConfiguration() leaves $ipAddress
-    // alone instead of replacing it with the value parsed from `other`.
+    // Keeps an address typed into the panel: when true, the broker's source
+    // address does not replace $ipAddress (App\MQTT\Localkit).
     public bool $ipAddressOverride;
 
     #[Sensor(

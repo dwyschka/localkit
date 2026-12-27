@@ -26,7 +26,6 @@ use App\Petkit\Devices\Configuration\ConfigurationInterface;
 use App\Petkit\DeviceStates;
 use App\Petkit\Interfaces\HasCamera;
 use Carbon\Carbon;
-use Illuminate\Support\Str;
 
 /**
  * Device definition for the PetKit W7H "Eversweet Ultra" smart fountain
@@ -556,14 +555,6 @@ class Device implements DeviceDefinition, BluetoothProxyInterface, HasCamera
     private function updateConfiguration(mixed $content): array
     {
         $settings = $this->getDevice()->configuration();
-
-        //IP - reported inside the `other` string, key/value may or may not be quoted (e.g. Ip:x.x.x.x, Ip:"x.x.x.x" or "Ip":x.x.x.x)
-        $pattern = '/"?Ip"?:\\\\?"?(\d{1,3}(?:\.\d{1,3}){3})/';
-        $match = Str::of($content->other ?? '')->match($pattern);
-
-        if ($match->value() !== null) {
-            $settings->ipAddress = $match->value();
-        }
 
         // Fault flags - IMPLEMENT/w7h_error_states.csv, nested under `err`.
         if (isset($content->err) && is_object($content->err)) {
