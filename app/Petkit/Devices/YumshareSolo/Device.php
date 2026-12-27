@@ -25,7 +25,6 @@ use App\Petkit\Devices\Concerns\HandlesSurplusControl;
 use App\Petkit\Devices\Configuration\ConfigurationInterface;
 use App\Petkit\DeviceStates;
 use Carbon\Carbon;
-use Illuminate\Support\Str;
 
 class Device implements DeviceDefinition, BluetoothProxyInterface
 {
@@ -511,14 +510,6 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
     private function updateConfiguration(mixed $content): array
     {
         $settings = $this->getDevice()->configuration();
-
-        //IP - reported inside the `other` string, key/value may or may not be quoted (e.g. Ip:"x.x.x.x" or "Ip":x.x.x.x)
-        $pattern = '/(?:^|,)Ip:\\\\?"(\d{1,3}(?:\.\d{1,3}){3})\\\\?"/';
-        $match = Str::of($content->other)->match($pattern);
-
-        if ($match->value() !== null) {
-            $settings->ipAddress = $match->value();
-        }
 
         $settings->infrared = $content->ir;
         $settings->bowl = $content->bowl;

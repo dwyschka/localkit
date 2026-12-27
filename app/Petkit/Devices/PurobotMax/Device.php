@@ -996,15 +996,6 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
                     return $settings->toArray();
                 }
 
-                // IP is embedded in ctrl_t5's `other` string as Ip:"x.x.x.x"
-                // (optionally quoted/escaped).
-                $pattern = '/(?:^|,)Ip:\\\\?"(\d{1,3}(?:\.\d{1,3}){3})\\\\?"/';
-                $match = Str::of((string) ($state->other ?? ''))->match($pattern);
-
-                if ($match->value() !== null && ! $settings->ipAddressOverride) {
-                    $settings->ipAddress = $match->value();
-                }
-
                 if (isset($state->workState->workMode)) {
                     $settings->workMode = (int) $state->workState->workMode;
                 }

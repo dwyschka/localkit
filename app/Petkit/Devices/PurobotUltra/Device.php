@@ -920,14 +920,6 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
 
         try {
 
-            //IP - reported inside the `other` string, key/value may or may not be quoted (e.g. Ip:"x.x.x.x" or "Ip":x.x.x.x)
-            $pattern = '/(?:^|,)Ip:\\\\?"(\d{1,3}(?:\.\d{1,3}){3})\\\\?"/';
-            $match = Str::of($content->other)->match($pattern);
-
-            if ($match->value() !== null) {
-                $settings->ipAddress = $match->value();
-            }
-
             // workState.workMode is the number pauseClean()/continueClean()/
             // terminateClean() echo back as a stop/continue/end_action - see
             // the class docblock. Only present while a cycle is running
