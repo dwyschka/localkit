@@ -1,7 +1,7 @@
 # Localkit
 
 <p align="center">
-<img src="resources/images/logo.svg" width="150px">
+<img src="public/images/logo.svg" width="150px" alt="Localkit">
 </p>
 
 

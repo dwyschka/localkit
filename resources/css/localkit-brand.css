@@ -1,0 +1,34 @@
+/*
+ * The logo's colours where they mark the app itself. Everything else follows
+ * the panel palette (PetkitPanelProvider::colors()), which is taken from the
+ * same logo: blue top left, violet in the middle, orange bottom right.
+ */
+:root {
+    --localkit-blue: #4a8df6;
+    --localkit-violet: #7c3aed;
+    --localkit-orange: #e07a3f;
+    --localkit-gradient: linear-gradient(90deg, var(--localkit-blue), var(--localkit-violet) 45%, var(--localkit-orange));
+}
+
+/* A thin line in the logo's gradient along the bottom of the top bar. */
+.fi-topbar {
+    position: relative;
+}
+
+.fi-topbar::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: 2px;
+    background: var(--localkit-gradient);
+    pointer-events: none;
+}
+
+/* Login: the logo's glows, faint, behind the card. The panel is dark only. */
+.fi-simple-layout {
+    background:
+        radial-gradient(60rem 40rem at 0% 0%, color-mix(in srgb, var(--localkit-blue) 18%, transparent), transparent 70%),
+        radial-gradient(50rem 40rem at 100% 100%, color-mix(in srgb, var(--localkit-orange) 14%, transparent), transparent 70%),
+        radial-gradient(50rem 30rem at 50% 100%, color-mix(in srgb, var(--localkit-violet) 20%, transparent), transparent 70%);
+}

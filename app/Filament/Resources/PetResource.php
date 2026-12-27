@@ -147,7 +147,7 @@ class PetResource extends Resource
                 Action::make('view_activities')
                     ->label('Activities')
                     ->icon('heroicon-m-bolt')
-                    ->color('purple')
+                    ->color('info')
                     ->button()
                     ->size('sm')
                     ->url(fn (Pet $record) => ActivitiesPage::getUrl(['pets' => [$record->id]])),
