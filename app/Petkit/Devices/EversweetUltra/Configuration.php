@@ -89,24 +89,44 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     public bool $repL;
     public bool $repM;
 
-    // Install/lock flags - top-level wire state fields. storage_installed/
-    // storage_full are not published to Home Assistant (same as above).
+    // Install/lock flags - top-level wire state fields. `stg` is the drinking
+    // tray: stgInstall drops together with the taryD error when it is lifted off.
+    #[BinarySensor(
+        technicalName: 'tray_installed',
+        name: 'Tray Installed',
+        icon: 'mdi:tray',
+        valueTemplate: "{{ '1' if value_json.states.stgInstall else '0' }}",
+        entityCategory: 'diagnostic',
+        payloadOn: '1',
+        payloadOff: '0'
+    )]
     public bool $stgInstall;
+
+    // storage_full not published to Home Assistant.
     public bool $stgFullState;
 
     #[BinarySensor(
         technicalName: 'clean_water_tank_installed',
         name: 'Clean Water Tank Installed',
-        valueTemplate: '{{ value_json.states.cwtInstall }}',
+        valueTemplate: "{{ '1' if value_json.states.cwtInstall else '0' }}",
         entityCategory: 'diagnostic',
-        payloadOn: true,
-        payloadOff: false
+        payloadOn: '1',
+        payloadOff: '0'
     )]
     public bool $cwtInstall;
 
-    // waste_tank_installed, waste_tank_lock and heater_installed not
-    // published to Home Assistant.
+    #[BinarySensor(
+        technicalName: 'waste_tank_installed',
+        name: 'Waste Water Tank Installed',
+        icon: 'mdi:delete-empty',
+        valueTemplate: "{{ '1' if value_json.states.wtInstall else '0' }}",
+        entityCategory: 'diagnostic',
+        payloadOn: '1',
+        payloadOff: '0'
+    )]
     public bool $wtInstall;
+
+    // waste_tank_lock and heater_installed not published to Home Assistant.
     public bool $wtLock;
     public bool $heatInstall;
 
@@ -249,11 +269,11 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     #[BinarySensor(
         technicalName: 'add_water_frequent',
         name: 'Add Water Too Frequent',
-        valueTemplate: '{{ value_json.states.addWaterFrequent }}',
+        valueTemplate: "{{ '1' if value_json.states.addWaterFrequent else '0' }}",
         entityCategory: 'diagnostic',
         deviceClass: 'problem',
-        payloadOn: true,
-        payloadOff: false
+        payloadOn: '1',
+        payloadOff: '0'
     )]
     public bool $addWaterFrequent;
 
@@ -289,6 +309,27 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     public ?string $lastErrorCode;
     public ?string $lastErrorMessage;
     public ?string $lastErrorDetail;
+
+    // Last drain and flush, from flush_over. The time only moves on success; the
+    // result is `ok` or the error the device gave.
+    #[Sensor(
+        technicalName: 'last_flush',
+        name: 'Last Drain and Flush',
+        icon: 'mdi:waves',
+        deviceClass: 'timestamp',
+        valueTemplate: '{{ (value_json.states.lastFlushAt | as_datetime).isoformat() if value_json.states.lastFlushAt else none }}',
+        entityCategory: 'diagnostic'
+    )]
+    public ?int $lastFlushAt;
+
+    #[Sensor(
+        technicalName: 'last_flush_result',
+        name: 'Last Drain and Flush Result',
+        icon: 'mdi:check-circle-outline',
+        valueTemplate: '{{ value_json.states.lastFlushResult }}',
+        entityCategory: 'diagnostic'
+    )]
+    public ?string $lastFlushResult;
 
     // Camera settings
     #[SettingSwitch(
@@ -411,15 +452,18 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     )]
     public int $waterChangeTime;
 
+    // The next three properties are the settings that enable the warning lights.
+    // The problem sensors on them read the tanks themselves: cwtState is 0 = ok,
+    // 3 = low, 2 = empty (seen live around a refill); wtState is 1 = ok, 2 = full.
     #[BinarySensor(
         technicalName: 'clean_water_lack_light',
         name: 'Clean Water Tank Low',
         icon: 'mdi:water-alert-outline',
         deviceClass: 'problem',
-        valueTemplate: '{{ value_json.settings.cleanWaterLackLight }}',
+        valueTemplate: "{{ '1' if value_json.states.cwtState in [2, 3] else '0' }}",
         entityCategory: 'diagnostic',
-        payloadOn: true,
-        payloadOff: false
+        payloadOn: '1',
+        payloadOff: '0'
     )]
     public bool $cleanWaterLackLight;
 
@@ -428,10 +472,10 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
         name: 'Clean Water Tank Empty',
         icon: 'mdi:water-off-outline',
         deviceClass: 'problem',
-        valueTemplate: '{{ value_json.settings.cleanWaterEmptyLight }}',
+        valueTemplate: "{{ '1' if value_json.states.cwtState == 2 else '0' }}",
         entityCategory: 'diagnostic',
-        payloadOn: true,
-        payloadOff: false
+        payloadOn: '1',
+        payloadOff: '0'
     )]
     public bool $cleanWaterEmptyLight;
 
@@ -440,10 +484,10 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
         name: 'Waste Water Tank Full',
         icon: 'mdi:water-alert',
         deviceClass: 'problem',
-        valueTemplate: '{{ value_json.settings.wasteWaterFullLight }}',
+        valueTemplate: "{{ '1' if value_json.states.wtState == 2 else '0' }}",
         entityCategory: 'diagnostic',
-        payloadOn: true,
-        payloadOff: false
+        payloadOn: '1',
+        payloadOff: '0'
     )]
     public bool $wasteWaterFullLight;
 
@@ -831,6 +875,8 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
             'lastErrorCode' => ['nullable', 'string'],
             'lastErrorMessage' => ['nullable', 'string'],
             'lastErrorDetail' => ['nullable', 'string'],
+            'lastFlushAt' => ['nullable', 'integer'],
+            'lastFlushResult' => ['nullable', 'string'],
 
             // Camera
             'camera' => ['bool'],
@@ -976,6 +1022,8 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
             'lastErrorCode' => null,
             'lastErrorMessage' => null,
             'lastErrorDetail' => null,
+            'lastFlushAt' => null,
+            'lastFlushResult' => null,
 
             // Camera
             'camera' => true,
@@ -1126,6 +1174,8 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
             'lastErrorCode' => new StringCast(),
             'lastErrorMessage' => new StringCast(),
             'lastErrorDetail' => new StringCast(),
+            'lastFlushAt' => new IntegerCast(),
+            'lastFlushResult' => new StringCast(),
 
             // Camera
             'camera' => new BooleanCast(),
@@ -1281,6 +1331,8 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
             $data['lastErrorCode'] = $states['lastErrorCode'] ?? null;
             $data['lastErrorMessage'] = $states['lastErrorMessage'] ?? null;
             $data['lastErrorDetail'] = $states['lastErrorDetail'] ?? null;
+            $data['lastFlushAt'] = $states['lastFlushAt'] ?? null;
+            $data['lastFlushResult'] = $states['lastFlushResult'] ?? null;
         }
 
         // Load settings
@@ -1441,6 +1493,8 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
                 'lastErrorCode' => $this->lastErrorCode,
                 'lastErrorMessage' => $this->lastErrorMessage,
                 'lastErrorDetail' => $this->lastErrorDetail,
+                'lastFlushAt' => $this->lastFlushAt,
+                'lastFlushResult' => $this->lastFlushResult,
             ],
             'settings' => [
                 // Camera

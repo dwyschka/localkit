@@ -113,6 +113,10 @@ class Device implements DeviceDefinition, BluetoothProxyInterface, HasCamera
             sprintf('/sys/%s/%s/thing/event/add_water_over/post', $this->device->productKey(), $this->device->deviceName()) => function (DeviceModel $device, string $topic, stdClass|null $message) {
                 $this->parseState($device, $message);
             },
+            sprintf('/sys/%s/%s/thing/event/flush_over/post', $this->device->productKey(), $this->device->deviceName()) => function (DeviceModel $device, string $topic, stdClass|null $message) {
+                $this->parseState($device, $message);
+                $this->recordFlush($message);
+            },
             sprintf('/sys/%s/%s/thing/event/error_start/post', $this->device->productKey(), $this->device->deviceName()) => function (DeviceModel $device, string $topic, stdClass|null $message) {
                 $this->parseState($device, $message);
                 $this->recordErrorEvent($device, json_decode($message?->params?->content ?? 'null', false));
@@ -219,6 +223,30 @@ class Device implements DeviceDefinition, BluetoothProxyInterface, HasCamera
     }
 
     /**
+     * End of a drain and flush. `result` 0 is success; otherwise `err` names the
+     * cause (seen live: 17 = clean tank low; on the other water cycles: 4 = tray
+     * lifted off, 6 = clean tank ran dry).
+     */
+    private function recordFlush(?stdClass $message): void
+    {
+        $content = json_decode($message?->params?->content ?? 'null', false);
+
+        if (!isset($content->result)) {
+            return;
+        }
+
+        $ok = (int) $content->result === 0;
+        $configuration = $this->configurationDefinition();
+        $configuration->lastFlushResult = $ok ? 'ok' : (($content->err ?? '') ?: 'error_' . $content->result);
+
+        if ($ok) {
+            $configuration->lastFlushAt = (int) ($content->event_end ?? Carbon::now()->timestamp);
+        }
+
+        $this->getDevice()->update(['configuration' => $configuration->toArray()]);
+    }
+
+    /**
      * "Last used by" is device state, not history - it reflects whichever
      * pet was most recently resolved for this device, independent of which
      * topic/event that resolution came from.
@@ -304,10 +332,22 @@ class Device implements DeviceDefinition, BluetoothProxyInterface, HasCamera
      */
     private function prepareErrorReporting(stdClass $state): ?string
     {
+        if (($state->stgInstall ?? null) === 0) {
+            return 'tray_missing';
+        }
+
+        if (($state->wtInstall ?? null) === 0) {
+            return 'waste_tank_missing';
+        }
+
+        if (($state->cwtInstall ?? null) === 0) {
+            return 'clean_tank_missing';
+        }
+
         // The fault booleans are nested under `err` on the wire, not top-level.
         $err = $state->err ?? null;
 
-        if (($err->taryO ?? null) == 1) {
+        if (($err->taryO ?? null) == 1 || ($state->cwtState ?? null) == 2) {
             return 'water_tank_empty';
         }
 
