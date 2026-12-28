@@ -16,6 +16,7 @@ As an internal MQTT broker, [localkit-broker](https://github.com/dwyschka/localk
 **Litter boxes**
 - **Petkit Pura Max** (`t4`)
 - **Petkit Purobot Crystal** (`t7`)
+- **Petkit Purobot Max** (`t5`)
 - **Petkit Purobot Ultra** (`t6`)
 
 **Feeders**
@@ -42,6 +43,12 @@ have never seen.
 
 What it does give you is a starting point: everything such a device publishes over MQTT is written to
 `storage/logs/localkit_unknown_topics.log`, which is the raw material for adding real support for it.
+
+Want your model supported? Get in touch on [Discord](https://discord.gg/pprJVBsESd), open an
+[issue](https://github.com/dwyschka/localkit/issues/new) or write to
+[support@localkit.io](mailto:support@localkit.io). If the device already finished provisioning, a dump
+of its app image helps a lot — see
+[My Device Is Not Supported](https://localkit.io/unsupported-device.html).
 
 ## Provisioning
 
@@ -87,3 +94,19 @@ Coming from a version that shipped fixed credentials (up to 1.3)? See
 ## Documentation
 
 For full setup instructions, the complete list of exposed entities, and detailed documentation, visit [localkit.io](https://localkit.io).
+
+## Contact
+
+- Discord: [discord.gg/pprJVBsESd](https://discord.gg/pprJVBsESd)
+- GitHub: [issues](https://github.com/dwyschka/localkit/issues)
+- Email: [support@localkit.io](mailto:support@localkit.io)
+
+## Support
+
+Localkit is free and stays free; no feature is held back for supporters. Supporting the project is
+entirely optional — if it is useful to you and you would like to say thanks:
+
+<p>
+<a href="https://ko-fi.com/localkit"><img src="https://img.shields.io/badge/Ko--fi-Support-FF5E5B?logo=kofi&logoColor=white" alt="Ko-fi"></a>
+<a href="https://buymeacoffee.com/localkit"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-Support-FFDD00?logo=buymeacoffee&logoColor=black" alt="Buy Me a Coffee"></a>
+</p>
