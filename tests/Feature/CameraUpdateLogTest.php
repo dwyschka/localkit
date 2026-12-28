@@ -21,8 +21,8 @@ class CameraUpdateLogTest extends TestCase
 {
     use RefreshDatabase;
 
-    /** The installer log on the camera; false when it does not answer. */
-    private string|false $log = '';
+    /** The installer log on the camera; null when there is none, false when it does not answer. */
+    private string|false|null $log = '';
 
     /** @var list<string> */
     private array $commands = [];
@@ -62,7 +62,13 @@ class CameraUpdateLogTest extends TestCase
             return $command . "\r\n" . match (true) {
                 str_contains($command, 'wget') => "started\r\n",
                 str_contains($command, 'lk-log') => "lk-log-begin\r\n"
-                    . ($this->log === '' ? '' : str_replace("\n", "\r\n", $this->log) . "\r\n")
+                    . match (true) {
+                        // As busybox sh: the redirect fails before the command runs.
+                        $this->log === null => str_contains($command, 'test -f /tmp/localkit-update.log &&')
+                            ? '' : "-sh: can't open /tmp/localkit-update.log: no such file\r\n",
+                        $this->log === '' => '',
+                        default => str_replace("\n", "\r\n", $this->log) . "\r\n",
+                    }
                     . "\r\nlk-log-end\r\n",
                 str_contains($command, 'version') => "2.0.0\r\ndone\r\n",
                 default => "done\r\n",
@@ -132,6 +138,13 @@ class CameraUpdateLogTest extends TestCase
         $page->call('$refresh')
             ->assertMountedActionModalSee('REBOOT')
             ->assertMountedActionModalSee('The camera has restarted since');
+    }
+
+    public function test_a_camera_without_a_log_file_says_so(): void
+    {
+        $this->log = null;
+
+        $this->assertSame([], app(CameraInstaller::class)->log($this->device()));
     }
 
     public function test_a_camera_without_output_says_so(): void
