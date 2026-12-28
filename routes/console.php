@@ -10,3 +10,5 @@ Artisan::command('inspire', function () {
 
 Schedule::command('app:cleanup-activity-log --force')->daily();
 Schedule::command('app:check-updates')->twiceDaily(6, 18);
+// Not on the full five minutes, when most feedings are planned.
+Schedule::command('app:restore-skipped-feedings')->cron('2-59/5 * * * *');
