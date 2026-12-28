@@ -110,3 +110,7 @@ entirely optional — if it is useful to you and you would like to say thanks:
 <a href="https://ko-fi.com/localkit"><img src="https://img.shields.io/badge/Ko--fi-Support-FF5E5B?logo=kofi&logoColor=white" alt="Ko-fi"></a>
 <a href="https://buymeacoffee.com/localkit"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-Support-FFDD00?logo=buymeacoffee&logoColor=black" alt="Buy Me a Coffee"></a>
 </p>
+
+## License
+
+Localkit is licensed under the [GNU Affero General Public License v3.0 or later](LICENSE). You can use, change and share it freely. If you run a modified version for other people over a network, you have to make your changed source code available to them.
