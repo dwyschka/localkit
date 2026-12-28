@@ -1,7 +1,7 @@
 # Localkit
 
 <p align="center">
-<img src="resources/images/logo.svg" width="150px">
+<img src="public/images/logo.svg" width="150px" alt="Localkit">
 </p>
 
 
@@ -16,6 +16,7 @@ As an internal MQTT broker, [localkit-broker](https://github.com/dwyschka/localk
 **Litter boxes**
 - **Petkit Pura Max** (`t4`)
 - **Petkit Purobot Crystal** (`t7`)
+- **Petkit Purobot Max** (`t5`)
 - **Petkit Purobot Ultra** (`t6`)
 
 **Feeders**
@@ -43,6 +44,12 @@ have never seen.
 What it does give you is a starting point: everything such a device publishes over MQTT is written to
 `storage/logs/localkit_unknown_topics.log`, which is the raw material for adding real support for it.
 
+Want your model supported? Get in touch on [Discord](https://discord.gg/pprJVBsESd), open an
+[issue](https://github.com/dwyschka/localkit/issues/new) or write to
+[support@localkit.io](mailto:support@localkit.io). If the device already finished provisioning, a dump
+of its app image helps a lot — see
+[My Device Is Not Supported](https://localkit.io/unsupported-device.html).
+
 ## Provisioning
 
 New devices can be pointed at Localkit over Bluetooth, straight from the panel — no PetKit app, no
@@ -54,17 +61,52 @@ container serves it on 443) or via `localhost`, in Chrome or Edge on desktop or 
 says so itself when either is missing.
 
 Credentials go from the browser to the device directly and never reach this server. If every device
-joins the same network, set `LOCALKIT_PROVISIONING_WIFI_SSID` and `LOCALKIT_PROVISIONING_WIFI_PASSWORD`
-in your `.env` and the form opens with them filled in.
+joins the same network, enter it once under **System → Configuration → Devices** and the form opens
+with it filled in. Localkit then stores that password, encrypted.
 
 The Bluetooth provisioning protocol — both the Ingenic (`0xAAA0`) and ESP32/BLUFI (`0xFFFF`)
 variants — was mapped by [petkit-local](https://github.com/alex-so-3/petkit-local); the
 implementation here is our own.
 
+## Recordings
+
+Cameras upload their images and clips to Localkit. **System → Configuration → Storage** picks where
+they are kept: a local folder (`storage/app/recordings`, mount a volume or network share there) or any
+S3-compatible service, such as the bundled Garage. Switching does not move existing recordings.
+
 ## Home Assistant
 
 Localkit integrates with Home Assistant over MQTT, automatically exposing your Petkit devices as entities via MQTT discovery. See the [Home Assistant integration guide](https://localkit.io/overview/homeassistant.html) for setup details.
 
+## Running with Docker Compose
+
+`docker-compose.yml` reads its secrets from `.env`. Generate them once, then start:
+
+```sh
+cp .env.example .env   # unless you have one already
+./scripts/generate-secrets.sh
+docker compose up -d
+```
+
+Coming from a version that shipped fixed credentials (up to 1.3)? See
+[the migration steps](s3.md#umstieg-von-den-mitgelieferten-zugangsdaten).
+
 ## Documentation
 
 For full setup instructions, the complete list of exposed entities, and detailed documentation, visit [localkit.io](https://localkit.io).
+
+## Contact
+
+- Discord: [discord.gg/pprJVBsESd](https://discord.gg/pprJVBsESd)
+- GitHub: [issues](https://github.com/dwyschka/localkit/issues)
+- Email: [support@localkit.io](mailto:support@localkit.io)
+
+## Support
+
+Localkit is free and stays free; no feature is held back for supporters. Supporting the project is
+entirely optional — if it is useful to you and you would like to say thanks:
+
+<p>
+<a href="https://ko-fi.com/localkit"><img src="https://img.shields.io/badge/Ko--fi-Support-FF5E5B?logo=kofi&logoColor=white" alt="Ko-fi"></a>
+<a href="https://buymeacoffee.com/localkit"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-Support-FFDD00?logo=buymeacoffee&logoColor=black" alt="Buy Me a Coffee"></a>
+</p>

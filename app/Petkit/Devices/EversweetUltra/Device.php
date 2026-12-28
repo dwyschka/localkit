@@ -5,7 +5,7 @@ namespace App\Petkit\Devices\EversweetUltra;
 use stdClass;
 use App\DTOs\PetkitDTOInterface;
 use App\Helpers\JsonHelper;
-use App\Homeassistant\EventPublisher;
+use App\Events\DeviceActivity;
 use App\Homeassistant\HomeassistantTopic;
 use App\Jobs\AddWaterReset;
 use App\Jobs\ServiceBle;
@@ -16,6 +16,7 @@ use App\Models\BluetoothDevice;
 use App\Models\Device as DeviceModel;
 use App\Models\History;
 use App\Models\Pet;
+use App\MQTT\Broker;
 use App\MQTT\GenericReply;
 use App\Petkit\BluetoothDevices\BluetoothProxyInterface;
 use App\Petkit\BluetoothDevices\Message;
@@ -25,8 +26,6 @@ use App\Petkit\Devices\Configuration\ConfigurationInterface;
 use App\Petkit\DeviceStates;
 use App\Petkit\Interfaces\HasCamera;
 use Carbon\Carbon;
-use Illuminate\Support\Str;
-use PhpMqtt\Client\Facades\MQTT;
 
 /**
  * Device definition for the PetKit W7H "Eversweet Ultra" smart fountain
@@ -116,7 +115,7 @@ class Device implements DeviceDefinition, BluetoothProxyInterface, HasCamera
             sprintf('/sys/%s/%s/thing/event/error_start/post', $this->device->productKey(), $this->device->deviceName()) => function (DeviceModel $device, string $topic, stdClass|null $message) {
                 $this->parseState($device, $message);
                 $this->recordErrorEvent($device, json_decode($message?->params?->content ?? 'null', false));
-                EventPublisher::publish($device, 'error_start', ['error' => json_decode($message?->params?->content ?? '{}', true)['err'] ?? null]);
+                DeviceActivity::dispatch($device, 'error_start', ['error' => json_decode($message?->params?->content ?? '{}', true)['err'] ?? null]);
             },
             sprintf('/sys/%s/%s/thing/event/error_over/post', $this->device->productKey(), $this->device->deviceName()) => function (DeviceModel $device, string $topic, stdClass|null $message) {
                 // parseState() re-syncs `error` from the state's `err` flags via
@@ -124,7 +123,7 @@ class Device implements DeviceDefinition, BluetoothProxyInterface, HasCamera
                 // manual override needed here anymore.
                 $this->parseState($device, $message);
                 $this->recordErrorEvent($device, json_decode($message?->params?->content ?? 'null', false));
-                EventPublisher::publish($device, 'error_over', ['error' => json_decode($message?->params?->content ?? '{}', true)['err'] ?? null]);
+                DeviceActivity::dispatch($device, 'error_over', ['error' => json_decode($message?->params?->content ?? '{}', true)['err'] ?? null]);
             },
             sprintf('/sys/%s/%s/thing/event/work_start/post', $this->device->productKey(), $this->device->deviceName()) => function (DeviceModel $device, string $topic, stdClass|null $message) {
                 $this->parseState($device, $message);
@@ -137,7 +136,7 @@ class Device implements DeviceDefinition, BluetoothProxyInterface, HasCamera
                         'parameters' => json_decode($message->params->content ?? '{}', true),
                         'device_id' => $device->id,
                     ]);
-                    EventPublisher::publish($device, 'detect');
+                    DeviceActivity::dispatch($device, 'detect');
                 }
 
                 $this->parseState($device, $message);
@@ -164,14 +163,14 @@ class Device implements DeviceDefinition, BluetoothProxyInterface, HasCamera
                         'parameters' => json_decode($message->params->content ?? '{}', true),
                         'device_id' => $device->id,
                     ]);
-                    EventPublisher::publish($device, 'drink_start');
+                    DeviceActivity::dispatch($device, 'drink_start');
                 }
 
                 $this->parseState($device, $message);
             },
             sprintf('/sys/%s/%s/thing/event/drink_over/post', $this->device->productKey(), $this->device->deviceName()) => function (DeviceModel $device, string $topic, stdClass|null $message) {
                 $this->mergeHistory($message?->params?->event_id, $message?->params?->content);
-                EventPublisher::publish($device, 'drink_over');
+                DeviceActivity::dispatch($device, 'drink_over');
 
                 $this->parseState($device, $message);
             },
@@ -357,7 +356,7 @@ class Device implements DeviceDefinition, BluetoothProxyInterface, HasCamera
     private function reply(string $topic, ?stdClass $message)
     {
         $generic = GenericReply::reply($topic, $message);
-        MQTT::connection('publisher')->publish($generic->getTopic(), $generic->getMessage());
+        Broker::devices()->send($generic);
     }
 
     public function getDevice(): DeviceModel
@@ -440,7 +439,7 @@ class Device implements DeviceDefinition, BluetoothProxyInterface, HasCamera
 
     public function propertyChange(DeviceModel $device): void
     {
-        $difference = JsonHelper::difference($device->configuration['settings'], $device->getOriginal('configuration')['settings']);
+        $difference = JsonHelper::difference($device->configuration['settings'], $device->previousConfiguration()['settings']);
 
         $dto = $this->configurationDefinition();
 
@@ -556,14 +555,6 @@ class Device implements DeviceDefinition, BluetoothProxyInterface, HasCamera
     private function updateConfiguration(mixed $content): array
     {
         $settings = $this->getDevice()->configuration();
-
-        //IP - reported inside the `other` string, key/value may or may not be quoted (e.g. Ip:x.x.x.x, Ip:"x.x.x.x" or "Ip":x.x.x.x)
-        $pattern = '/"?Ip"?:\\\\?"?(\d{1,3}(?:\.\d{1,3}){3})/';
-        $match = Str::of($content->other ?? '')->match($pattern);
-
-        if ($match->value() !== null) {
-            $settings->ipAddress = $match->value();
-        }
 
         // Fault flags - IMPLEMENT/w7h_error_states.csv, nested under `err`.
         if (isset($content->err) && is_object($content->err)) {

@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <!-- Basis-Verlauf: Blau (oben links) bis Orange (unten rechts) -->
+    <linearGradient id="bgBase" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4a8df6"/>
+      <stop offset="45%" stop-color="#7c3aed"/>
+      <stop offset="100%" stop-color="#e07a3f"/>
+    </linearGradient>
+    <!-- Lila-Boost unten -->
+    <radialGradient id="purpleGlow" cx="50%" cy="85%" r="75%">
+      <stop offset="0%" stop-color="#8b17f5" stop-opacity="0.9"/>
+      <stop offset="60%" stop-color="#8b17f5" stop-opacity="0.25"/>
+      <stop offset="100%" stop-color="#8b17f5" stop-opacity="0"/>
+    </radialGradient>
+    <!-- Blau-Boost oben links -->
+    <radialGradient id="blueGlow" cx="10%" cy="10%" r="60%">
+      <stop offset="0%" stop-color="#4aa3f7" stop-opacity="0.85"/>
+      <stop offset="60%" stop-color="#4aa3f7" stop-opacity="0.2"/>
+      <stop offset="100%" stop-color="#4aa3f7" stop-opacity="0"/>
+    </radialGradient>
+    <!-- Orange-Boost rechts -->
+    <radialGradient id="orangeGlow" cx="90%" cy="55%" r="65%">
+      <stop offset="0%" stop-color="#f0994e" stop-opacity="0.8"/>
+      <stop offset="55%" stop-color="#f0994e" stop-opacity="0.25"/>
+      <stop offset="100%" stop-color="#f0994e" stop-opacity="0"/>
+    </radialGradient>
+    <!-- Weicher Schatten unter dem Icon -->
+    <filter id="softShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="18" flood-color="#6d4aff" flood-opacity="0.35"/>
+    </filter>
+    <clipPath id="iconShape">
+      <rect x="16" y="16" width="480" height="480" rx="112" ry="112"/>
+    </clipPath>
+  </defs>
+
+  <!-- Icon-Körper -->
+  <g filter="url(#softShadow)">
+    <rect x="16" y="16" width="480" height="480" rx="112" ry="112" fill="url(#bgBase)"/>
+    <g clip-path="url(#iconShape)">
+      <rect x="16" y="16" width="480" height="480" fill="url(#blueGlow)"/>
+      <rect x="16" y="16" width="480" height="480" fill="url(#orangeGlow)"/>
+      <rect x="16" y="16" width="480" height="480" fill="url(#purpleGlow)"/>
+    </g>
+
+    <!-- Das "L" -->
+    <path d="M 192 156 L 192 356 L 320 356"
+          fill="none" stroke="#ffffff" stroke-width="54"
+          stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

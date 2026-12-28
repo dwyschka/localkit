@@ -39,10 +39,9 @@ class HomeassistantTopicService
                     $instance = $attribute->newInstance();
                     if ($instance->getTopic($device) == $topic) {
 
-                        // The devices were loaded once when this long-running
-                        // process started. A command saves the whole
-                        // configuration, so without reloading first it would
-                        // write that old copy over every state reported since.
+                        // A command saves the whole configuration, so it must
+                        // not start from a copy older than the last state
+                        // the device reported.
                         $device->refresh();
                         $definition->{$method->getName()}($message);
 

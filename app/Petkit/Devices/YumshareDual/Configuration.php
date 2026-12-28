@@ -13,6 +13,7 @@ use App\Models\BluetoothDevice;
 use App\Models\Device;
 use App\Petkit\Devices\Configuration\ConfigurationInterface;
 use App\Petkit\Interfaces\HasCamera;
+use App\Petkit\Interfaces\HasSpeaker;
 use WendellAdriel\ValidatedDTO\Casting\ArrayCast;
 use WendellAdriel\ValidatedDTO\Casting\BooleanCast;
 use WendellAdriel\ValidatedDTO\Casting\DTOCast;
@@ -34,7 +35,7 @@ use App\Petkit\Devices\Concerns\HasDeviceStatus;
  * The real device uses a mix of snake_case (e.g. logo_cn) and
  * camelCase (e.g. moveDetection) setting keys - both are kept verbatim below.
  */
-class Configuration extends DeviceConfigurationDTO implements ConfigurationInterface, Video, HasCamera
+class Configuration extends DeviceConfigurationDTO implements ConfigurationInterface, Video, HasCamera, HasSpeaker
 {
     use HasCameraStream;
     use HasIpAddress;

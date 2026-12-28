@@ -7,7 +7,7 @@ use Throwable;
 use App\DTOs\MultiRangeDTO;
 use App\DTOs\PetkitDTOInterface;
 use App\Helpers\JsonHelper;
-use App\Homeassistant\EventPublisher;
+use App\Events\DeviceActivity;
 use App\Homeassistant\HomeassistantTopic;
 use App\Jobs\ServiceBle;
 use App\Jobs\ServiceConnect;
@@ -20,6 +20,7 @@ use App\Jobs\SetProperty;
 use App\Models\BluetoothDevice;
 use App\Models\Device as DeviceModel;
 use App\Models\History;
+use App\MQTT\Broker;
 use App\MQTT\GenericReply;
 use App\Petkit\BluetoothDevices\BluetoothProxyInterface;
 use App\Petkit\BluetoothDevices\Message;
@@ -30,7 +31,6 @@ use App\Petkit\DeviceStates;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
-use PhpMqtt\Client\Facades\MQTT;
 
 /**
  * PetKit Purobot Max (T5) - a camera equipped self-cleaning litter box with
@@ -214,7 +214,7 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
                         'parameters' => json_decode($message->params->content ?? '{}', true),
                         'device_id' => $device->id,
                     ]);
-                    EventPublisher::publish($device, 'in_use_start');
+                    DeviceActivity::dispatch($device, 'in_use_start');
                 }
 
                 $device->update(['working_state' => DeviceStates::PET_IN->value]);
@@ -222,7 +222,7 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
             },
             sprintf('/sys/%s/%s/thing/event/pet_out/post', $this->device->productKey(), $this->device->deviceName()) => function (DeviceModel $device, string $topic, stdClass|null $message) {
                 $this->mergeHistory($message?->params?->event_id, $message?->params?->content);
-                EventPublisher::publish($device, 'in_use_over');
+                DeviceActivity::dispatch($device, 'in_use_over');
 
                 $device->update(['working_state' => DeviceStates::IDLE->value]);
                 $this->reply($topic, $message);
@@ -235,7 +235,7 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
                         'parameters' => json_decode($message->params->content ?? '{}', true),
                         'device_id' => $device->id,
                     ]);
-                    EventPublisher::publish($device, 'detect');
+                    DeviceActivity::dispatch($device, 'detect');
                 }
 
                 $state = $this->decodeState($message);
@@ -272,7 +272,7 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
                         'parameters' => $content,
                         'device_id' => $device->id,
                     ]);
-                    EventPublisher::publish($device, 'error_start');
+                    DeviceActivity::dispatch($device, 'error_start');
                 }
 
                 $device->update(['error' => $content['err'] ?? $content['msg'] ?? null]);
@@ -280,7 +280,7 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
             },
             sprintf('/sys/%s/%s/thing/event/error_over/post', $this->device->productKey(), $this->device->deviceName()) => function (DeviceModel $device, string $topic, stdClass|null $message) {
                 $this->mergeHistory($message?->params?->event_id, $message?->params?->content);
-                EventPublisher::publish($device, 'error_over');
+                DeviceActivity::dispatch($device, 'error_over');
 
                 $device->update(['error' => null]);
                 $this->reply($topic, $message);
@@ -324,9 +324,9 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
             ]);
 
             if ($action === self::WORK_MODE_CLEAN) {
-                EventPublisher::publish($device, 'cleaning');
+                DeviceActivity::dispatch($device, 'cleaning');
             } elseif ($action === self::WORK_MODE_MAINTENANCE) {
-                EventPublisher::publish($device, 'maintenance');
+                DeviceActivity::dispatch($device, 'maintenance');
             }
         }
 
@@ -373,7 +373,7 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
     private function reply(string $topic, ?stdClass $message)
     {
         $generic = GenericReply::reply($topic, $message);
-        MQTT::connection('publisher')->publish($generic->getTopic(), $generic->getMessage());
+        Broker::devices()->send($generic);
     }
 
     public function getDevice(): DeviceModel
@@ -451,7 +451,7 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
 
     public function propertyChange(DeviceModel $device): void
     {
-        $difference = JsonHelper::difference($device->configuration['settings'], $device->getOriginal('configuration')['settings']);
+        $difference = JsonHelper::difference($device->configuration['settings'], $device->previousConfiguration()['settings']);
 
         $dto = $this->configurationDefinition();
 
@@ -996,15 +996,6 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
                     return $settings->toArray();
                 }
 
-                // IP is embedded in ctrl_t5's `other` string as Ip:"x.x.x.x"
-                // (optionally quoted/escaped).
-                $pattern = '/(?:^|,)Ip:\\\\?"(\d{1,3}(?:\.\d{1,3}){3})\\\\?"/';
-                $match = Str::of((string) ($state->other ?? ''))->match($pattern);
-
-                if ($match->value() !== null && ! $settings->ipAddressOverride) {
-                    $settings->ipAddress = $match->value();
-                }
-
                 if (isset($state->workState->workMode)) {
                     $settings->workMode = (int) $state->workState->workMode;
                 }
@@ -1086,8 +1077,9 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
 
             return $settings->toArray();
         } catch (Throwable $exception) {
-            Log::error('T5 Update', [
-                'msg' => $exception->getMessage(),
+            Log::error('[Device] Applying the reported state failed', [
+                'device' => $this->device->id,
+                'exception' => $exception,
             ]);
         }
 

@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Http\Middleware\RedirectPanelToHttps;
 use Filament\Pages\Dashboard;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -42,15 +43,32 @@ class PetkitPanelProvider extends PanelProvider
             ->default()
             ->id('petkit')
             ->path('')
+            // Dark only, without the theme switcher in the user menu.
+            ->darkMode(true, isForced: true)
+            // The logo replaces the name in the header and on the login page.
+            ->brandName('Localkit')
+            ->brandLogo(fn () => asset('images/logo.svg'))
+            ->brandLogoHeight('2.25rem')
+            ->favicon(fn () => asset('images/logo.svg'))
             ->login()
             ->topNavigation()
             ->breadcrumbs(false)
+            ->databaseNotifications()
             ->navigationGroups([
                 'System',
             ])
+            /*
+             * Taken from the logo (public/images/logo.svg): violet carries it
+             * (#7c3aed, Tailwind's violet-600), blue comes in at the top left
+             * (#4a8df6) and orange at the bottom right (#e07a3f). Tailwind's
+             * own scales for each, so every shade is balanced; slate is the
+             * cool grey that sits with blue and violet.
+             */
             ->colors([
-                'primary' => Color::Amber,
-                'purple' => Color::Purple,
+                'primary' => Color::Violet,
+                'info' => Color::Blue,
+                'warning' => Color::Orange,
+                'gray' => Color::Slate,
                 'pink' => Color::Pink,
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')
@@ -60,6 +78,7 @@ class PetkitPanelProvider extends PanelProvider
             ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\\Filament\\Widgets')
             ->middleware([
+                RedirectPanelToHttps::class,
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
                 StartSession::class,
@@ -71,6 +90,7 @@ class PetkitPanelProvider extends PanelProvider
                 DispatchServingFilamentEvent::class,
             ])
             ->assets([
+                Css::make('localkit-brand', resource_path('css/localkit-brand.css')),
                 Css::make('petkit-activities', resource_path('css/petkit-activities.css')),
                 Css::make('petkit-timeline', resource_path('css/petkit-timeline.css'))->loadedOnRequest(),
                 Css::make('petkit-activity-detail', resource_path('css/petkit-activity-detail.css'))->loadedOnRequest(),

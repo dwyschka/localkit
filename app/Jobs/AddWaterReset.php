@@ -4,9 +4,9 @@ namespace App\Jobs;
 
 use App\Models\Device;
 use App\MQTT\AddWaterResetMessage;
+use App\MQTT\Broker;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
-use PhpMqtt\Client\Facades\MQTT;
 
 class AddWaterReset implements ShouldQueue
 {
@@ -25,10 +25,6 @@ class AddWaterReset implements ShouldQueue
      */
     public function handle(): void
     {
-        $message = AddWaterResetMessage::send($this->device);
-
-        $connection = MQTT::connection('publisher');
-        $connection->publish($message->getTopic(), $message->getMessage());
-        $connection->disconnect();
+        Broker::devices()->send(AddWaterResetMessage::send($this->device));
     }
 }

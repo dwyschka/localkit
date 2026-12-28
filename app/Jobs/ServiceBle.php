@@ -4,10 +4,10 @@ namespace App\Jobs;
 
 use App\Models\BluetoothDevice;
 use App\Models\Device;
+use App\MQTT\Broker;
 use App\MQTT\ServiceBleMessage;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
-use PhpMqtt\Client\Facades\MQTT;
 
 class ServiceBle implements ShouldQueue
 {
@@ -35,10 +35,6 @@ class ServiceBle implements ShouldQueue
      */
     public function handle(): void
     {
-        $message = ServiceBleMessage::send($this->device, $this->bluetoothDevice, $this->commandBase64, $this->cmd);
-
-        $connection = MQTT::connection('publisher');
-        $connection->publish($message->getTopic(), $message->getMessage());
-        $connection->disconnect();
+        Broker::devices()->send(ServiceBleMessage::send($this->device, $this->bluetoothDevice, $this->commandBase64, $this->cmd));
     }
 }

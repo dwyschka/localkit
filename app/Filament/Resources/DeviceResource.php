@@ -11,7 +11,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ViewColumn;
 use Filament\Support\Enums\TextSize;
 use Filament\Tables\Columns\IconColumn;
-use App\Management\Rtsp;
+use App\Management\Thumbnail;
 use Filament\Actions\EditAction;
 use Filament\Actions\Action;
 use App\Filament\Pages\ActivitiesPage;
@@ -94,7 +94,7 @@ class DeviceResource extends Resource
                         TextInput::make('mqtt_subdomain')->columnSpan('half'),
                         Toggle::make('debug_mode')
                             ->columnSpan('half')
-                            ->helperText('Logs all incoming HTTP requests from this device to storage/logs/device_{serial}.log'),
+                            ->helperText('Logs all incoming HTTP requests from this device to storage/logs/device_{serial}-{date}.log'),
                     ]),
 
                 Fieldset::make('OTA')
@@ -119,7 +119,7 @@ class DeviceResource extends Resource
                     ->columnSpanFull()
                     ->columns(1)
                     ->schema([
-                        ...$schema->getModelInstance()->ui()->formFields(),
+                        ...($schema->getModelInstance()?->ui()->formFields() ?? []),
                     ])
 
             ]);
@@ -217,9 +217,8 @@ class DeviceResource extends Resource
                     ViewColumn::make('camera_stream_tile')
                         ->view('tables.columns.camera-stream-tile')
                         ->viewData(fn (Device $record) => [
-                            'thumbnail' => ($record->isNextGen() ?? false) && app(Rtsp::class)->available($record)
-                                ? app(Rtsp::class)->thumbnailUrl($record)
-                                : null,
+                            'thumbnail' => ($record->isNextGen() ?? false) ? app(Thumbnail::class)->url($record) : null,
+                            'offline' => app(Thumbnail::class)->offline($record),
                         ]),
                 ])->space(3),
             ])
@@ -234,7 +233,7 @@ class DeviceResource extends Resource
                 Action::make('view_activities')
                     ->label('Activities')
                     ->icon('heroicon-m-bolt')
-                    ->color('purple')
+                    ->color('info')
                     ->button()
                     ->size('sm')
                     ->url(fn($record) => ActivitiesPage::getUrl(['devices' => [$record->id]])),
@@ -244,7 +243,7 @@ class DeviceResource extends Resource
                         $name = $action->getName();
 
                         // De-emphasise maintenance/reset actions so the card isn't a wall of primary buttons.
-                        $isMaintenance = preg_match('/^(Reset|Drain|Reboot|Deep Clean|Stop)/i', $name) === 1;
+                        $isMaintenance = preg_match('/^(Reset|Drain|Reboot|Deep Clean|Stop|updateLog)/i', $name) === 1;
 
                         return $action
                             ->button()
@@ -264,7 +263,8 @@ class DeviceResource extends Resource
     protected static function actionIcon(string $name): string
     {
         return match (true) {
-            str_contains($name, 'OTA') => 'heroicon-m-arrow-down-tray',
+            str_contains($name, 'OTA'), $name === 'Update' => 'heroicon-m-arrow-down-tray',
+            $name === 'updateLog' => 'heroicon-m-command-line',
             str_starts_with($name, 'Start Cleaning') => 'heroicon-m-sparkles',
             str_contains($name, 'Feeding') => 'heroicon-m-cake',
             str_contains($name, 'Deodorize'), str_contains($name, 'Odour') => 'heroicon-m-beaker',

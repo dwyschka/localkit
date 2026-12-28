@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Petkit;
 
 use App\Http\Controllers\Controller;
 use App\Petkit\Storage\DeviceObjectStorage;
+use App\Petkit\Storage\UploadToken;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Log;
@@ -17,8 +18,9 @@ use Throwable;
  * OSS-style headers (Authorization: OSS <key>:<sig>, x-oss-security-token,
  * x-oss-object-acl) against the pre-authenticated URL handed out by
  * `dev_oss_sts_info_new_v2`, and read them back with a GET against the
- * domain URL. We don't verify those headers - the URL's random token is the
- * only thing that gates access here - so any well-formed PUT is accepted.
+ * domain URL. We don't verify those headers - uploads are gated by the token
+ * in the URL, which only opens the folder of the device it was issued to (see
+ * UploadToken). Reads are not gated.
  * The `{namespace}`/`{bucket}` path segments are cosmetic; every object is
  * keyed by its full path.
  */
@@ -36,24 +38,38 @@ class ObjectStorageController extends Controller
      */
     public function put(Request $request, string $token, string $namespace, string $bucket, string $object): Response
     {
+        abort_unless((bool) config('localkit.storage.enabled'), 404);
+
+        if (! UploadToken::allows($token, $object)) {
+            Log::warning('[Storage] Upload rejected, invalid or expired token', [
+                'object' => $object,
+                'ip' => $request->ip(),
+            ]);
+
+            return response('Forbidden', Response::HTTP_FORBIDDEN);
+        }
+
         $contents = $request->getContent(asResource: true);
+
+        $error = null;
 
         try {
             $stored = $contents !== false && $this->storage->disk()->put($object, $contents);
         } catch (Throwable $e) {
             $stored = false;
-            Log::error('Object storage upload failed', ['object' => $object, 'error' => $e->getMessage()]);
+            $error = $e->getMessage();
         }
-
-        Log::info('Object storage upload', [
-            'object' => $object,
-            'stored' => $stored,
-            'size' => $request->header('Content-Length'),
-        ]);
 
         if (! $stored) {
+            Log::error('[Storage] Upload failed', ['object' => $object, 'error' => $error]);
+
             return response('Storage backend unavailable', Response::HTTP_BAD_GATEWAY);
         }
+
+        Log::info('[Storage] Object uploaded', [
+            'object' => $object,
+            'size' => $request->header('Content-Length'),
+        ]);
 
         return response('', Response::HTTP_OK)
             ->header('ETag', '"' . md5($object) . '"');
@@ -64,6 +80,8 @@ class ObjectStorageController extends Controller
      */
     public function get(string $namespace, string $bucket, string $object): StreamedResponse|Response
     {
+        abort_unless((bool) config('localkit.storage.enabled'), 404);
+
         $disk = $this->storage->disk();
 
         try {
@@ -73,7 +91,7 @@ class ObjectStorageController extends Controller
 
             return $disk->response($object);
         } catch (Throwable $e) {
-            Log::error('Object storage read failed', ['object' => $object, 'error' => $e->getMessage()]);
+            Log::error('[Storage] Read failed', ['object' => $object, 'error' => $e->getMessage()]);
 
             return response('Storage backend unavailable', Response::HTTP_BAD_GATEWAY);
         }

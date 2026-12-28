@@ -3,14 +3,13 @@
 namespace App\Petkit\Devices\Concerns;
 
 use App\Helpers\Time;
-use App\Homeassistant\EventPublisher;
+use App\Events\DeviceActivity;
 use App\Jobs\FeedRealtime;
 use App\Jobs\ServiceStart;
 use App\Models\Device as DeviceModel;
 use App\Models\History;
 use App\Petkit\DeviceStates;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\Log;
 
 /**
  * Single source of truth for "how many hopper amounts does this feeder's
@@ -87,19 +86,6 @@ trait HandlesFeederSchedule
         // ascending by proximity; nextTick is the *last* (farthest) of them
         // - see the trait-level docblock for the live-capture evidence.
         $nextTick = last($latest) ?: static::nextTickDefault();
-
-        // Temporary timing instrumentation: microsecond-precision pair with
-        // the '[TIMING] publishing' line in SetProperty::handle(), to
-        // measure how much (if any) of a gap survives between 't'/nextTick
-        // being computed here (off Carbon::now()) and the moment the
-        // payload actually goes out over publish(). Remove once the
-        // staleness hypothesis is confirmed or ruled out.
-        Log::debug(sprintf(
-            '[TIMING] toFeed computed for device %s at %s (nextTick t=%d)',
-            $device->serial_number,
-            now()->format('H:i:s.u'),
-            $nextTick['t']
-        ));
 
         return json_encode([
             'schedule' => array_map(
@@ -226,7 +212,7 @@ trait HandlesFeederSchedule
     {
         $content = json_decode($rawContent ?? '{}', true) ?? [];
 
-        EventPublisher::publish($device, 'dispense', [
+        DeviceActivity::dispatch($device, 'dispense', [
             'source' => match (true) {
                 (int) ($content['manual'] ?? 0) === 1 => 'manual',
                 str_starts_with((string) ($content['id'] ?? ''), 'r_') => 'remote',

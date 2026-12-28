@@ -3,11 +3,11 @@
 namespace App\Jobs;
 
 use App\Models\Device;
+use App\MQTT\Broker;
 use App\MQTT\PropertySetMessage;
 use App\MQTT\ServiceStartMessage;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
-use PhpMqtt\Client\Facades\MQTT;
 
 class ServiceStart implements ShouldQueue
 {
@@ -26,10 +26,6 @@ class ServiceStart implements ShouldQueue
      */
     public function handle(): void
     {
-        $message = ServiceStartMessage::send($this->device, $this->startAction);
-
-        $connection = MQTT::connection('publisher');
-        $connection->publish($message->getTopic(), $message->getMessage());
-        $connection->disconnect();
+        Broker::devices()->send(ServiceStartMessage::send($this->device, $this->startAction));
     }
 }

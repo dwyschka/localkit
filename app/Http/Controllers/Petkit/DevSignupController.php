@@ -36,7 +36,7 @@ class DevSignupController extends Controller
             'device_type' => $deviceType,
         ];
 
-        Log::info('DevSignupController', $update);
+        Log::info('[Device] Sign-up received', ['serial' => $request->get('sn'), ...$update]);
 
         if($request->get('id')) {
             $update['petkit_id'] = $request->get('id');
@@ -44,8 +44,8 @@ class DevSignupController extends Controller
 
         // Everything from here on is wrapped: a device that gets a 500 back from
         // its sign-up has no id, no secret and no way to report the problem, so
-        // it goes quiet and the only trace left is this log. An answer it can
-        // parse at least ends up in its own logs - and in ours.
+        // it goes quiet. It gets an answer it can parse; the details stay in
+        // our log, as this endpoint is open to anyone.
         try {
             /** @var Device $device */
             $device = Device::updateOrCreate([
@@ -77,13 +77,13 @@ class DevSignupController extends Controller
 
             return new DevSignupResource($device);
         } catch (Throwable $e) {
-            Log::error('DevSignupController failed', [
-                'sn' => $request->get('sn'),
+            Log::error('[Device] Sign-up failed', [
+                'serial' => $request->get('sn'),
                 'device_type' => $deviceType,
                 'exception' => $e,
             ]);
 
-            return new JsonResponse(['result' => 'error', 'message' => $e->getMessage(), 'trace' => $e->getTraceAsString()]);
+            return new JsonResponse(['result' => 'error', 'message' => 'Sign-up failed']);
         }
     }
 }

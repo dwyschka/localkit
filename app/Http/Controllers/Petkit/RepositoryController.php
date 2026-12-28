@@ -21,10 +21,17 @@ class RepositoryController extends Controller
 {
     public function __invoke(Request $request, string $path): Response
     {
-        $upstream = 'http://tool.localkit.io/repository/';
+        abort_unless((bool) config('localkit.firmware_proxy'), 404);
+
+        // OTA::toOTA() only swaps the host in the firmware URLs, so the path
+        // here is the one the configured repository published.
+        $repository = parse_url((string) config('localkit.ota_repository'));
+        $host = $repository['host'] . (isset($repository['port']) ? ':' . $repository['port'] : '');
+        $upstream = sprintf('%s://%s/repository/', $repository['scheme'], $host);
 
         if (str_ends_with($path, '.bin') && !str_contains($path, '..')) {
-            $cacheKey = 'firmware-cache/' . $path;
+            // Per host, so changing the repository never serves the old one's image.
+            $cacheKey = 'firmware-cache/' . str_replace(':', '_', $host) . '/' . $path;
             $disk = Storage::disk('local');
 
             if (!$disk->exists($cacheKey)) {

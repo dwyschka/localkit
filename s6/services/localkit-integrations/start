@@ -1,0 +1,13 @@
+#!/command/with-contenv sh
+# Starts the services of the enabled integrations. They are not part of the
+# user bundle, so a disabled integration has no service at all. Runs after the
+# Laravel automations, as the settings live in the migrated database.
+cd /var/www/html || exit 0
+
+if php artisan localkit:homeassistant --check; then
+    # s6-rc is still busy with this boot: wait for its lock in the background.
+    s6-rc -b -u change localkit-homeassistant &
+fi
+
+# An integration must never keep the container from starting.
+exit 0

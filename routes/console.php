@@ -9,3 +9,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('app:cleanup-activity-log --force')->daily();
+Schedule::command('app:check-updates')->twiceDaily(6, 18);

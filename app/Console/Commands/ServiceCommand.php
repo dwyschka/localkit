@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use Exception;
 use App\Management\S6;
+use App\Models\Service;
 use Illuminate\Console\Command;
 
 class ServiceCommand extends Command
@@ -26,10 +27,6 @@ class ServiceCommand extends Command
         'start', 'stop', 'restart'
     ];
 
-    protected array $services = [
-        'localkit-homeassistant', 'localkit-listen'
-    ];
-
     /**
      * Execute the console command.
      */
@@ -37,7 +34,7 @@ class ServiceCommand extends Command
     {
         $action = $this->argument('action');
 
-        if(!in_array($action, $this->actions) || !in_array($this->argument('serviceName'), $this->services)) {
+        if(!in_array($action, $this->actions) || !in_array($this->argument('serviceName'), Service::NAMES)) {
             $this->error('Invalid action/service');
             return;
         }
@@ -47,7 +44,7 @@ class ServiceCommand extends Command
         $s6 = app(S6::class);
 
         try {
-            $s6->running($serviceName);
+            $s6->isRunning($serviceName);
         }catch (Exception $e) {
             $this->error($e->getMessage());
             return;
@@ -67,13 +64,13 @@ class ServiceCommand extends Command
         }
 
         try {
-            $s6->running($serviceName);
+            $s6->isRunning($serviceName);
         }catch (Exception $e) {
             $this->error($e->getMessage());
             return;
         }
 
-        $this->info(sprintf('Service %s is %s', $serviceName, $s6->running($serviceName) ? 'running' : 'not running'));
+        $this->info(sprintf('Service %s is %s', $serviceName, $s6->isRunning($serviceName) ? 'running' : 'not running'));
 
     }
 }

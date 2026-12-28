@@ -16,7 +16,7 @@ class DevOtaCompleteController extends Controller
         $deviceId = PetkitHeader::petkitId($request->header('X-Device'));
         $device = Device::wherePetkitId($deviceId)->first();
 
-        Log::info('OTA', [$request->toArray()]);
+        Log::debug('[OTA] Result reported', ['device' => $device?->id, 'request' => $request->toArray()]);
 
         if ($device?->ota_state) {
             if ($request->input('success') === '1') {
@@ -26,7 +26,7 @@ class DevOtaCompleteController extends Controller
                     'working_state' => DeviceStates::IDLE->value,
                     'error' => null,
                 ]);
-                Log::info('Ota Complete', ['device' => $device->id]);
+                Log::info('[OTA] Update completed', ['device' => $device->id]);
             } else {
                 // Failure: errmsg is "otafail-<code>" (OTA-State +0x50, §8).
                 // Surface it as the device error so it shows up in HA.
@@ -35,9 +35,9 @@ class DevOtaCompleteController extends Controller
                     'working_state' => DeviceStates::IDLE->value,
                     'error' => self::mapOtaFailure($request->input('errmsg')),
                 ]);
-                Log::warning('Ota Failed', [
+                Log::warning('[OTA] Update failed', [
                     'device' => $device->id,
-                    'errmsg' => $request->input('errmsg'),
+                    'error' => $request->input('errmsg'),
                 ]);
             }
         }

@@ -7,7 +7,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Device;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Log;
 
 /**
  * Legacy `dev_upload_file_info` endpoint. The cloud binary still calls this
@@ -27,11 +26,6 @@ class DevUploadFileInfoController extends Controller
 
         $fileInfo = json_decode((string) $request->input('fileInfo', '[]'), true);
         $fileInfos = is_array($fileInfo) ? [$fileInfo] : [];
-
-        Log::info('dev_upload_file_info received', [
-            'deviceId' => $deviceId,
-            'fileInfos' => $fileInfos,
-        ]);
 
         return $v2->processFileInfos($deviceType, $deviceId, $device, $fileInfos);
     }

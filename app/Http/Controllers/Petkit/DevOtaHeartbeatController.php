@@ -21,10 +21,10 @@ class DevOtaHeartbeatController extends Controller
         $deviceId = PetkitHeader::petkitId($request->header('X-Device'));
         $device = Device::wherePetkitId($deviceId)->first();
 
-        Log::info('OTA heartbeat', [
+        Log::debug('[OTA] Heartbeat', [
             'device' => $device?->id,
-            'deviceType' => $deviceType,
-            'data' => $request->except(['firmwareDetails']),
+            'device_type' => $deviceType,
+            'request' => $request->except(['firmwareDetails']),
         ]);
 
         return response()->json(['result' => 'success']);

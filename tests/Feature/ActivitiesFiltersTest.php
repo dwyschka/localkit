@@ -37,6 +37,16 @@ class ActivitiesFiltersTest extends ActivityTestCase
         $this->assertCount(40, $page->getHistories()->items());
     }
 
+    public function test_the_custom_result_cap_is_applied(): void
+    {
+        Livewire::test(ActivitiesPage::class)
+            ->assertSeeHtml('wire:change="setMaxResults($event.target.value)"')
+            ->call('setMaxResults', '75')
+            ->assertSet('maxResults', 75)
+            ->call('setMaxResults', '')
+            ->assertSet('maxResults', 0);
+    }
+
     public function test_device_type_and_unknown_pet_filters_compose(): void
     {
         DB::table('pets')->insert(['id' => 1, 'name' => 'Ada']);

@@ -45,9 +45,10 @@ class LogDeviceHttpRequests
     private function log(Request $request, Response $response, Device $device): void
     {
         $channel = Log::build([
-            'driver' => 'single',
+            'driver' => 'daily',
             'path' => storage_path('logs/device_' . $device->serial_number . '.log'),
             'level' => 'debug',
+            'days' => config('logging.channels.daily.days'),
         ]);
 
         $context = [
@@ -60,6 +61,6 @@ class LogDeviceHttpRequests
             'response_body' => $response->getContent(),
         ];
 
-        Log::stack([$channel, 'single'])->debug('[HTTP] ' . $request->method() . ' ' . $request->path(), $context);
+        Log::stack([$channel, config('logging.default')])->debug('[HTTP] ' . $request->method() . ' ' . $request->path(), $context);
     }
 }

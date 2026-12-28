@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use Exception;
+use App\Management\Thumbnail;
 use App\Petkit\Devices\PuraMax\Device as PuraMaxDevice;
 use App\Petkit\Devices\PuraMax\UI as PuraMaxUI;
 use App\Petkit\Devices\PuraMax\Configuration as PuraMaxConfiguration;
@@ -33,7 +33,7 @@ use App\Petkit\Devices\EversweetUltra\Configuration as EversweetUltraConfigurati
 use App\Petkit\Devices\Unknown\Device as UnknownDevice;
 use App\Petkit\Devices\Unknown\UI as UnknownUI;
 use App\Petkit\Devices\Unknown\Configuration as UnknownConfiguration;
-use App\Helpers\HomeassistantHelper;
+use App\Events\DeviceUpdated;
 use App\Helpers\JsonHelper;
 use App\Jobs\SetProperty;
 use App\Petkit\DeviceDefinition;
@@ -45,7 +45,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use PhpMqtt\Client\Facades\MQTT;
+use Throwable;
 
 class Device extends Model
 {
@@ -66,13 +66,15 @@ class Device extends Model
             }
         });
 
+        self::deleted(fn ($device) => app(Thumbnail::class)->delete($device));
+
         self::updated(function ($device) {
 
             try {
                 if (isset($device->getChanges()['configuration'])) {
                     $device->definition()->propertyChange($device);
                 }
-            } catch (Exception $e) {
+            } catch (Throwable $e) {
                 // propertyChange() runs the whole config->wire pipeline
                 // (schedule normalization, MQTT publish via
                 // SetProperty::dispatchSync()) synchronously right here.
@@ -82,25 +84,13 @@ class Device extends Model
                 // device push with zero trace anywhere. Log it so failures
                 // are actually diagnosable instead of just "the device
                 // didn't update and nothing explains why".
-                Log::error('propertyChange failed for device ' . $device->id, [
+                Log::error('[Device] Pushing changed properties failed', [
+                    'device' => $device->id,
                     'exception' => $e,
                 ]);
             }
 
-//            if(config('petkit.homeassistant.enabled')) {
-            $definition = $device->definition();
-
-            if (config('app.enable.homeassistant')) {
-
-                MQTT::connection('homeassistant-publisher')
-                    ->publish(HomeassistantHelper::deviceTopic($device), $definition->toHomeassistant(), 0, true);
-            }
-
-            if (config('app.enable.homeassistant')) {
-
-                MQTT::connection('homeassistant-publisher')->disconnect();
-            }
-//            }
+            DeviceUpdated::dispatch($device);
         });
 
         self::updating(function ($device) {
@@ -113,6 +103,19 @@ class Device extends Model
             $device->configuration = $configuration->toArray();
 
         });
+    }
+
+    /**
+     * The configuration before the current update, to find out what changed.
+     *
+     * A device that just signed up has none stored yet, so its defaults stand
+     * in: filling those in is no change that has to be sent to the device.
+     */
+    public function previousConfiguration(): array
+    {
+        return $this->getOriginal('configuration')
+            // Through JSON, as they compare against what the column stores.
+            ?? json_decode(json_encode($this->definition()->resetConfiguration()), true);
     }
 
     /**

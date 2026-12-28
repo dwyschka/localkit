@@ -14,6 +14,7 @@ use App\Models\BluetoothDevice;
 use App\Models\Device;
 use App\Petkit\Devices\Configuration\ConfigurationInterface;
 use App\Petkit\Interfaces\HasCamera;
+use App\Petkit\Interfaces\HasSpeaker;
 use WendellAdriel\ValidatedDTO\Casting\ArrayCast;
 use WendellAdriel\ValidatedDTO\Casting\BooleanCast;
 use WendellAdriel\ValidatedDTO\Casting\FloatCast;
@@ -49,7 +50,7 @@ use App\Petkit\Devices\Concerns\HasDeviceStatus;
  * dead/shared-SDK leftovers from other device families (D4sh, T6, T7, AQ1S)
  * and are never exposed to W7H users.
  */
-class Configuration extends DeviceConfigurationDTO implements ConfigurationInterface, Video, HasCamera
+class Configuration extends DeviceConfigurationDTO implements ConfigurationInterface, Video, HasCamera, HasSpeaker
 {
     use HasCameraStream;
     use HasIpAddress;

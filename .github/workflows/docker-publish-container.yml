@@ -12,7 +12,14 @@ env:
   IMAGE_NAME: ${{ github.repository }}
 
 jobs:
+  # Ohne grüne Tests wird kein Image veröffentlicht
+  test:
+    uses: ./.github/workflows/tests.yml
+    permissions:
+      contents: read
+
   build:
+    needs: test
     runs-on: ubuntu-latest
     permissions:
       contents: read

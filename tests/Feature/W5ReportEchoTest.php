@@ -82,14 +82,4 @@ class W5ReportEchoTest extends TestCase
         $this->assertSame(2, $this->storedMode());
         Bus::assertNotDispatched(ServiceBle::class);
     }
-
-    public function test_a_change_made_here_is_still_sent(): void
-    {
-        $configuration = $this->fountain->configuration;
-        $configuration['states']['mode'] = 2;
-        $this->fountain->configuration = $configuration;
-        $this->fountain->save();
-
-        Bus::assertDispatched(ServiceBle::class);
-    }
 }

@@ -13,17 +13,15 @@ return [
      *
      * `local_ip` has no default of its own any more: 127.0.0.1 was never
      * reachable from a device, and giving it a fallback here would silently
-     * outrank the default. LOCALKIT_STORAGE_ENDPOINT (config/localkit.php) reads
-     * PETKIT_LOCAL_IP separately and keeps its own fallback.
+     * outrank the default. Camera uploads follow it unless
+     * LOCALKIT_STORAGE_ENDPOINT says otherwise.
      */
     'provision_server' => env('PETKIT_PROVISION_SERVER'),
     'local_ip' => env('PETKIT_LOCAL_IP'),
-    'discovery_prefix' => env('HOMEASSISTANT_DISCOVERY_PREFIX', 'homeassistant'),
+    // Set from the panel (System -> Configuration), see App\Homeassistant\Settings.
+    'discovery_prefix' => 'homeassistant',
     'bypass_auth' => env('BYPASS_AUTH', true),
     'bypass_auth_id' => env('BYPASS_AUTH_ID', 1),
-    'homeassistant' => [
-        'enabled' => env('HOMEASSISTANT_ENABLED', false),
-    ],
 
     // Root telnet credentials for NextGen devices' built-in telnetd (see
     // DeviceActions::actions()'s "Reboot (Telnet)" action) - no default

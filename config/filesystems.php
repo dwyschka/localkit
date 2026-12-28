@@ -64,8 +64,12 @@ return [
         ],
 
         // Object storage backing the OCI/S3 emulation that PetKit camera
-        // devices (e.g. the D4s) upload their event images and clips to.
-        // Backed by the bundled Garage S3 service (see docker-compose.yml).
+        // devices (e.g. the D4s) upload their event images and clips to. Which
+        // of the two is used is picked in the panel (System -> Configuration ->
+        // Storage); LOCALKIT_STORAGE_DISK is the default until then.
+        //
+        // Any S3-compatible service, by default the bundled Garage (see
+        // docker-compose.yml).
         'localkit_storage' => [
             'driver' => env('LOCALKIT_S3_DRIVER', 's3'),
             'key' => env('LOCALKIT_S3_KEY'),
@@ -74,6 +78,16 @@ return [
             'bucket' => env('LOCALKIT_S3_BUCKET', 'localkit'),
             'endpoint' => env('LOCALKIT_S3_ENDPOINT', 'http://localkit-storage:3900'),
             'use_path_style_endpoint' => env('LOCALKIT_S3_PATH_STYLE', true),
+            'throw' => false,
+            'report' => false,
+        ],
+
+        // A plain folder. Fixed on purpose: devices read and write this disk
+        // without a login, and the Media page can wipe it, so it must never
+        // hold anything else. Mount a volume or network share there instead.
+        'localkit_storage_local' => [
+            'driver' => 'local',
+            'root' => storage_path('app/recordings'),
             'throw' => false,
             'report' => false,
         ],

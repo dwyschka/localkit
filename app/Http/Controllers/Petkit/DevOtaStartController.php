@@ -16,13 +16,13 @@ class DevOtaStartController extends Controller
         $deviceId = PetkitHeader::petkitId($request->header('X-Device'));
         $device = Device::wherePetkitId($deviceId)->first();
 
-        Log::info('OTA', [$request->toArray()]);
+        Log::debug('[OTA] Start reported', ['device' => $device?->id, 'request' => $request->toArray()]);
 
         if ($device?->ota_state) {
             $device->update([
                 'working_state' => DeviceStates::UPDATING->value,
             ]);
-            Log::info('Ota Start', ['device' => $device->id]);
+            Log::info('[OTA] Update started', ['device' => $device->id]);
         }
 
         $data = ['result' => 'success'];

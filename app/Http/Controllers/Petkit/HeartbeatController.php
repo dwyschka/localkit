@@ -40,7 +40,7 @@ class HeartbeatController extends Controller
             'last_heartbeat' => time()
         ]);
 
-        Log::info('Heartbeat', ['device' => $deviceId, 'request' => $request->all()]);
+        Log::debug('[Device] Heartbeat', ['device' => $device->id, 'request' => $request->all()]);
 
         // A device we provisioned over BLE has no telnetd running yet. While the
         // flag is set, every heartbeat carries the command to start one, so

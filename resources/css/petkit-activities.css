@@ -11,18 +11,18 @@
    -------------------------------------------------------------------------- */
 
 /* Lay the per-card control buttons out as a tidy 2-per-row grid. */
-.fi-ta-content-ctn .fi-ta-actions {
+.fi-ta-content-grid .fi-ta-actions {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.5rem;
     width: 100%;
 }
 
-.fi-ta-content-ctn .fi-ta-actions > * {
+.fi-ta-content-grid .fi-ta-actions > * {
     width: 100%;
 }
 
-.fi-ta-content-ctn .fi-ta-actions .fi-btn {
+.fi-ta-content-grid .fi-ta-actions .fi-btn {
     width: 100%;
     justify-content: center;
 }
@@ -411,4 +411,45 @@ video:-moz-full-screen {
     object-fit: contain !important;
     border-radius: 0 !important;
     background: #000000 !important;
+}
+
+/* --------------------------------------------------------------------------
+   Services page log
+   -------------------------------------------------------------------------- */
+
+.petkit-service-log {
+    height: 60vh;
+    overflow: auto;
+    padding: 0.5rem 0;
+    border-radius: 0.5rem;
+    background: rgb(0 0 0 / 0.35);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+    color: #d1d5db;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.75rem;
+    line-height: 1.25rem;
+}
+
+/* One line per row, no wrapping - long lines scroll sideways. */
+.petkit-service-log-line {
+    width: max-content;
+    min-width: 100%;
+    padding: 0 1rem;
+    white-space: pre;
+}
+
+.petkit-service-log-line:hover {
+    background: rgb(255 255 255 / 0.04);
+}
+
+.petkit-service-log-time {
+    display: inline-block;
+    margin-right: 1rem;
+    color: #6b7280;
+    user-select: none;
+}
+
+.petkit-service-log-empty {
+    font-size: 0.875rem;
+    color: #6b7280;
 }

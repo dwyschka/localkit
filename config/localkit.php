@@ -1,5 +1,8 @@
 <?php
 
+// Most of these, and those in petkit.php and camera.php, can be changed in the
+// panel (System -> Configuration). What is saved there overrides the values
+// here, see App\Localkit\Settings.
 return [
     'firmware_proxy' => env('LOCALKIT_FIRMWARE_PROXY', false),
 
@@ -10,7 +13,7 @@ return [
     |
     | The panel offers a link to the same page over https whenever it is opened
     | over plain http (App\Localkit\HttpsUpgrade). The container serves both,
-    | with the self-signed certificate at /etc/ssl/private/self-signed-web.*,
+    | with the self-signed certificate generated on first start,
     | but the two are published on different ports - 8080:80 and 8081:443 in
     | docker-compose.yml - so a plain scheme swap would link to a port that only
     | speaks http.
@@ -30,10 +33,33 @@ return [
     */
     'https' => [
         'port' => env('LOCALKIT_HTTPS_PORT'),
+        // Send the panel (not the device API) from http to that https page,
+        // see App\Http\Middleware\RedirectPanelToHttps.
+        'redirect' => (bool) env('LOCALKIT_HTTPS_REDIRECT', true),
         'trusted_proxies' => env('LOCALKIT_TRUSTED_PROXIES'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Integrations
+    |--------------------------------------------------------------------------
+    |
+    | Optional smart-home integrations that receive device updates and
+    | activity (App\Integrations\Integration). Each decides itself whether it
+    | is enabled and runs isolated, so a broken or unreachable one never
+    | affects the others or device handling.
+    |
+    */
+    'integrations' => [
+        App\Homeassistant\HomeassistantIntegration::class,
+    ],
+
     'ota_repository' => env('OTA_REPOSITORY', 'https://tool.localkit.io'),
+
+    // Look for new versions of Localkit (on GitHub) and of the camera
+    // installers (in the repository above) twice a day, see
+    // App\Localkit\UpdateCheck.
+    'update_check' => env('LOCALKIT_UPDATE_CHECK', true),
 
     /*
     |--------------------------------------------------------------------------
@@ -120,8 +146,8 @@ return [
     |
     | Localkit answers with an OCI-shaped response but points every URL back at
     | itself. The `oci` emulation routes (see routes/web.php) then persist the
-    | uploads to the `disk` below, which by default is the bundled Garage S3
-    | service defined in docker-compose.yml.
+    | uploads to the `disk` below: the bundled Garage S3 service defined in
+    | docker-compose.yml by default, or a local folder.
     |
     */
     'storage' => [
@@ -134,8 +160,9 @@ return [
         'type' => env('LOCALKIT_STORAGE_TYPE', 'oci'),
 
         // Public base URL the *device* uses to reach the emulation endpoints.
-        // Must be reachable from the camera. Defaults to the localkit host.
-        'endpoint' => env('LOCALKIT_STORAGE_ENDPOINT', 'http://' . env('PETKIT_LOCAL_IP', '127.0.0.1')),
+        // Must be reachable from the camera. Unset, it follows the address
+        // devices send their API calls to (DeviceObjectStorage::endpoint()).
+        'endpoint' => env('LOCALKIT_STORAGE_ENDPOINT'),
 
         // Cosmetic OCI namespace/bucket names echoed back in the response.
         'namespace' => env('LOCALKIT_STORAGE_NAMESPACE', 'localkit'),

@@ -3,6 +3,7 @@
 use App\Http\Controllers\CameraLiveController;
 use App\Http\Controllers\CameraPtzController;
 use App\Http\Controllers\CameraThumbnailController;
+use App\Http\Controllers\CameraWhipController;
 use App\Http\Controllers\HttpsHintDismissController;
 use App\Http\Controllers\LogDownloadController;
 use App\Http\Controllers\MediaDownloadController;
@@ -10,12 +11,12 @@ use App\Http\Controllers\MediaFileController;
 use App\Http\Controllers\PetMediaController;
 use App\Http\Controllers\Petkit\ObjectStorageController;
 use App\Http\Controllers\Petkit\RepositoryController;
+use App\Management\Webrtc;
 use Illuminate\Support\Facades\Route;
 
-
-if (config('localkit.firmware_proxy')) {
-    Route::any('repository/{path}', RepositoryController::class)->where('path', '.*');
-}
+// Answers 404 while the firmware proxy is off. Checked per request, not here:
+// it can be switched in the panel, and routes are cached.
+Route::any('repository/{path}', RepositoryController::class)->where('path', '.*');
 
 // Dismiss the "you are on plain HTTP" hint for this session. A plain POST
 // rather than a Livewire call: the hint also greets the login page, which has
@@ -53,6 +54,16 @@ Route::get('camera/{device}/live.ts', CameraLiveController::class)
     ->middleware('auth')
     ->name('camera.live');
 
+// Live view over WebRTC: only the signalling is relayed, the media goes straight
+// from the device to the browser.
+Route::post('camera/{device}/whip', [CameraWhipController::class, 'store'])
+    ->middleware('auth')
+    ->name('camera.whip');
+Route::delete('camera/{device}/whip/{session}', [CameraWhipController::class, 'destroy'])
+    ->where('session', Webrtc::SESSION_PATTERN)
+    ->middleware('auth')
+    ->name('camera.whip.end');
+
 // Pan motor (devices implementing HasPtz): relays one command to the device's
 // rptz server, so neither the device nor its password is exposed to the browser.
 Route::post('camera/{device}/ptz', CameraPtzController::class)
@@ -75,11 +86,10 @@ Route::get('devices/{device}/activities', fn ($device) => redirect(\App\Filament
  * OCI-compatible object storage emulation used by PetKit cameras.
  * Upload URL (pre-authenticated) is prefixed with `/p/{token}`; the read/domain
  * URL is not. `{object}` captures the full object path after `/o/`.
+ * Answers 404 while recordings are off (checked per request, see above).
  */
-if (config('localkit.storage.enabled')) {
-    Route::match(['put', 'post'], 'oci/p/{token}/n/{namespace}/b/{bucket}/o/{object}', [ObjectStorageController::class, 'put'])
-        ->where('object', '.*');
+Route::match(['put', 'post'], 'oci/p/{token}/n/{namespace}/b/{bucket}/o/{object}', [ObjectStorageController::class, 'put'])
+    ->where('object', '.*');
 
-    Route::get('oci/n/{namespace}/b/{bucket}/o/{object}', [ObjectStorageController::class, 'get'])
-        ->where('object', '.*');
-}
+Route::get('oci/n/{namespace}/b/{bucket}/o/{object}', [ObjectStorageController::class, 'get'])
+    ->where('object', '.*');

@@ -79,7 +79,7 @@ class Ptz
                 ]);
         } catch (ConnectionException $e) {
             // Never log the URL with its query - it carries the password.
-            Log::warning('PTZ request failed', [
+            Log::warning('[Camera] PTZ request failed', [
                 'device' => $device->getKey(),
                 'cmd' => $command,
                 'error' => $e->getMessage(),
@@ -91,7 +91,7 @@ class Ptz
         if (! $response->successful()) {
             $error = $response->json('error') ?? $response->reason();
 
-            Log::warning('PTZ request refused', [
+            Log::warning('[Camera] PTZ request refused', [
                 'device' => $device->getKey(),
                 'cmd' => $command,
                 'status' => $response->status(),

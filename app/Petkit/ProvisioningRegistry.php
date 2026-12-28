@@ -218,7 +218,7 @@ class ProvisioningRegistry
          * Debug logging comes on with the flag: the minutes right after a
          * provisioning are when a device is most likely to go wrong and hardest
          * to ask anything of, and its per-device log
-         * (storage/logs/device_<sn>.log) is the only account of what it asked
+         * (storage/logs/device_<sn>-<date>.log) is the only account of what it asked
          * for and what it was told. Both come off again once telnet answers.
          */
         $device->update(['provisioning' => true, 'debug_mode' => true]);

@@ -35,6 +35,8 @@ return Application::configure(basePath: dirname(__DIR__))
             ? config('localkit.https.trusted_proxies')
             : null);
 
+        $middleware->append(\App\Http\Middleware\SeparateSecureSessionCookie::class);
+
         $middleware->validateCsrfTokens(except: [
            't6/*',
            'oci/*'

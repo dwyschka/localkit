@@ -54,14 +54,15 @@ return [
 
         'stack' => [
             'driver' => 'stack',
-            'channels' => explode(',', env('LOG_STACK', 'single')),
+            'channels' => explode(',', env('LOG_STACK', 'daily')),
             'ignore_exceptions' => false,
         ],
 
         'unmatched' => [
-            'driver' => 'single',
+            'driver' => 'daily',
             'path' => storage_path('logs/unmatched.log'),
             'level' => 'debug',
+            'days' => env('LOG_DAILY_DAYS', 14),
         ],
 
         'single' => [

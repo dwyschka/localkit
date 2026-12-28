@@ -438,7 +438,7 @@ trait InteractsWithProvisioning
         }
 
         if (empty($username) || empty($password)) {
-            return ['ok' => false, 'output' => '', 'error' => 'Telnet credentials are not configured (DEVICE_TELNET_USERNAME / DEVICE_TELNET_PASSWORD).'];
+            return ['ok' => false, 'output' => '', 'error' => 'Telnet credentials are not configured (System -> Configuration -> Devices).'];
         }
 
         $telnet = new TelnetClient($ip);
@@ -452,8 +452,8 @@ trait InteractsWithProvisioning
                 'error' => null,
             ];
         } catch (Throwable $e) {
-            Log::warning('Telnet command on a provisioned device failed', [
-                'device_id' => $device?->id,
+            Log::warning('[Telnet] Command failed', [
+                'device' => $device?->id,
                 'ip' => $ip,
                 'error' => $e->getMessage(),
             ]);

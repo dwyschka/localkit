@@ -5,14 +5,14 @@ namespace App\Models;
 use Exception;
 use App\Petkit\BluetoothDevices\K3\Configuration;
 use App\Petkit\BluetoothDevices\K3\UI;
-use App\Helpers\HomeassistantHelper;
+use App\Events\DeviceUpdated;
 use App\Petkit\BluetoothDevices\K3;
 use App\Petkit\BluetoothDevices\W5;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use League\CommonMark\Extension\CommonMark\Node\Inline\Link;
-use PhpMqtt\Client\Facades\MQTT;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 class BluetoothDevice extends Model
 {
@@ -47,24 +47,15 @@ class BluetoothDevice extends Model
             if (isset($device->getChanges()['configuration'])) {
                 try {
                     $device->device()->propertyChange($device);
-                } catch (Exception $e) {
+                } catch (Throwable $e) {
+                    Log::error('[BLE] Pushing changed properties failed', [
+                        'bluetooth_device' => $device->id,
+                        'exception' => $e,
+                    ]);
                 }
             }
 
-            $definition = $device->device();
-
-            if(config('app.enable.homeassistant')) {
-                // Disconnect like Device's hook does: left open, the
-                // connection goes idle until the broker times it out, and
-                // the next Home Assistant publish in this process (e.g. a
-                // feed event) is written to the dead socket and lost.
-                try {
-                    $mqtt = MQTT::connection('homeassistant-publisher');
-                    $mqtt->publish(HomeassistantHelper::deviceTopic($device), $definition->toHomeassistant(), 0, true);
-                    $mqtt->disconnect();
-                } catch (Exception $e) {
-                }
-            }
+            DeviceUpdated::dispatch($device);
 
         });
     }

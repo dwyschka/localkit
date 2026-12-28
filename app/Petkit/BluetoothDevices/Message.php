@@ -11,15 +11,15 @@ class Message
 
     public static function handleProxyMessage(stdClass $message)
     {
-        Log::info('BLE Message Received', ['msg' => $message]);
+        Log::debug('[BLE] Message received', ['message' => $message]);
         $btDevice = BluetoothDevice::where('mac', $message->device->mac)->first();
 
         if(!$btDevice) {
-            Log::info('No BTDevice Found', ['msg' => $message]);
+            Log::warning('[BLE] Message from an unknown device ignored', ['mac' => $message->device->mac]);
             return;
         }
         if(!($btDevice->device() instanceof HasParserInterface)) {
-            Log::info('BTDevice does not implement HasParserInterface', ['msg' => $message]);
+            Log::warning('[BLE] No parser for this device, message ignored', ['bluetooth_device' => $btDevice->id]);
             return;
         }
 

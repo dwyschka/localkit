@@ -1,0 +1,36 @@
+name: Tests
+
+on:
+  # Aufgerufen vom Docker-Workflow, vor dem Bauen des Images
+  workflow_call:
+  # Eigene Branches testet schon der Push, hier geht es um Forks
+  pull_request:
+
+jobs:
+  phpunit:
+    if: >-
+      github.event_name != 'pull_request' ||
+      github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Gleiche PHP-Version wie im Image
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: intl, pdo_sqlite, zip
+          coverage: none
+
+      - name: Install dependencies
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Run tests
+        run: |
+          cp .env.example .env
+          php artisan test

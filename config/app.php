@@ -123,8 +123,9 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    // Set from the panel (System -> Configuration), see App\Homeassistant\Settings.
     'enable' => [
-        'homeassistant' => env('LOCALKIT_HOMEASSISTANT_ENABLE', true),
+        'homeassistant' => false,
     ]
 
 ];

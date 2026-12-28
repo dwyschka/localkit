@@ -4,12 +4,17 @@ namespace App\Providers;
 
 use Exception;
 use App\Localkit\OTA;
+use App\Localkit\Settings as LocalkitSettings;
 use App\Management\Ptz;
 use App\Management\Rtsp;
 use App\Management\S6;
+use App\Homeassistant\Settings as HomeassistantSettings;
+use App\Integrations\IntegrationDispatcher;
 use App\Models\User;
+use App\MQTT\Broker;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,7 +24,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Shared, so everything in a process publishes over the connection it listens on.
+        $this->app->singleton('mqtt.devices', fn () => new Broker('localkit'));
+        $this->app->singleton('mqtt.homeassistant', fn () => new Broker('homeassistant'));
     }
 
     /**
@@ -64,6 +71,12 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(Ptz::class, fn() => new Ptz());
 
         $this->app->bind(OTA::class, fn() => new OTA());
+
+        Event::subscribe(IntegrationDispatcher::class);
+
+        // Panel-edited settings (System -> Configuration) override the config defaults.
+        LocalkitSettings::apply();
+        HomeassistantSettings::apply();
 
     }
 }

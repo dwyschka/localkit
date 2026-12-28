@@ -14,9 +14,10 @@ class ExtractedAssetsTest extends TestCase
         foreach (FilamentAsset::getStyles(['app']) as $asset) {
             $this->assertFileExists($asset->getPublicPath());
             $this->assertSame(file_get_contents($asset->getPath()), file_get_contents($asset->getPublicPath()));
-            $this->assertSame($asset->getId() !== 'petkit-activities', $asset->isLoadedOnRequest());
+            // Brand and activities on every page, the rest where it is used.
+            $this->assertSame(! in_array($asset->getId(), ['localkit-brand', 'petkit-activities'], true), $asset->isLoadedOnRequest());
         }
-        $this->assertCount(4, FilamentAsset::getStyles(['app']));
+        $this->assertCount(5, FilamentAsset::getStyles(['app']));
         $scripts = FilamentAsset::getScripts(['app']);
         $this->assertCount(1, $scripts);
         $script = array_values($scripts)[0];

@@ -18,11 +18,16 @@
         </include>
     </source>
     <php>
+        <!-- server, not env: these must win over variables set in the container
+             and over a cached config, or RefreshDatabase wipes the real database. -->
+        <server name="APP_CONFIG_CACHE" value="bootstrap/cache/config.testing.php"/>
+        <server name="DB_CONNECTION" value="sqlite"/>
+        <server name="DB_DATABASE" value=":memory:"/>
+        <server name="LOG_CHANNEL" value="null"/>
         <env name="APP_ENV" value="testing"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="CACHE_STORE" value="array"/>
-        <env name="DB_DATABASE" value="testing"/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
