@@ -49,7 +49,7 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
 
     public function subscribedTopics(): array
     {
-        return [
+        return array_values(array_unique([
             sprintf('/ota/device/upgrade/%s/%s', $this->device->productKey(), $this->device->deviceName()),
             sprintf('/sys/%s/%s/thing/service/property/set', $this->device->productKey(), $this->device->deviceName()),
             sprintf('/sys/%s/%s/thing/service/discern', $this->device->productKey(), $this->device->deviceName()),
@@ -59,7 +59,10 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
             sprintf('/sys/%s/%s/thing/event/ble_relay_start/post_reply', $this->device->productKey(), $this->device->deviceName()),
             sprintf('/sys/%s/%s/thing/event/ble_relay_over/post_reply', $this->device->productKey(), $this->device->deviceName()),
             sprintf('/sys/%s/%s/thing/event/ble_response/post_reply', $this->device->productKey(), $this->device->deviceName()),
-        ];
+            // The feeder repeats feed_start and feed_over until it gets the reply,
+            // and the broker only passes on topics listed here.
+            ...array_map(fn(string $topic) => $topic . '_reply', array_keys($this->stateTopics())),
+        ]));
     }
 
     public static function deviceName()
