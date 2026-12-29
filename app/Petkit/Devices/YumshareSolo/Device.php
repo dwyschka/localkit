@@ -359,6 +359,17 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
             }
         }
 
+        if (array_key_exists('surplusControl', $difference)
+            || array_key_exists('surplusStandard', $difference)) {
+            $difference['surplusControl'] = self::surplusThreshold(
+                (int) $dto->surplusControl,
+                (int) $dto->surplusStandard
+            );
+            $difference['surplusStandard'] = self::surplusStandardForWire(
+                (int) $dto->surplusStandard
+            );
+        }
+
         if ($scheduleChanged) {
             $difference['feed'] = $this->toFeed($device);
         }
