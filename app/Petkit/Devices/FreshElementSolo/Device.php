@@ -40,6 +40,7 @@ class Device implements DeviceDefinition, ReportsBleRelayInterface
 
     protected array $actions = [
         DeviceActions::START_FEEDING,
+        DeviceActions::SKIP_FEEDING,
         DeviceActions::RESET_DESICCANT,
     ];
     public static $workingStates = [

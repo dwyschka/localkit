@@ -10,6 +10,7 @@ use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -227,6 +228,42 @@ class SkipFeedingTest extends TestCase
 
         Bus::assertDispatchedSync(SetProperty::class, 1);
         $this->assertSame('1,3,4,5,6,7', $this->days()['n_84600']);
+    }
+
+    /** @return array<string, array{string}> */
+    public static function singleHopperFeeders(): array
+    {
+        return ['Fresh Element 3' => ['d3'], 'Fresh Element Solo' => ['d4'], 'YumShare Solo' => ['d4h']];
+    }
+
+    #[DataProvider('singleHopperFeeders')]
+    public function test_the_other_feeders_can_skip_too(string $type): void
+    {
+        $this->actingAs(User::factory()->create());
+        $this->device = Device::create([
+            ...$this->device->only(['secret', 'mqtt_subdomain', 'firmware', 'chip_id', 'timezone', 'locale', 'mqtt_connected']),
+            'serial_number' => 'FEEDER0002', 'device_type' => $type, 'mac' => 'aa:bb:cc:dd:ee:01',
+            'bt_mac' => 'aa:bb:cc:dd:ee:02', 'ap_mac' => 'aa:bb:cc:dd:ee:03',
+        ]);
+        $this->plan([['re' => self::EVERY_DAY, 'it' => [
+            ['id' => 'n_25200', 'a' => 2, 't' => 25200], ['id' => 'n_84600', 'a' => 5, 't' => 84600],
+        ]]]);
+
+        Livewire::test(EditDevice::class, ['record' => $this->device->id])
+            ->mountAction('Feedings Today')
+            ->assertMountedActionModalSee(['23:30', 'Amount: 5'])
+            ->setActionData(['feedings' => ['n_84600' => false]])
+            ->callMountedAction()
+            ->assertNotified('Skipped today: 23:30');
+
+        Bus::assertDispatchedSync(SetProperty::class, 1);
+        $this->assertSame(['n_25200' => self::EVERY_DAY, 'n_84600' => '1,3,4,5,6,7'], $this->days());
+        $this->assertSame(['id' => 'n_84600', 'a' => 5, 't' => 84600], $this->sent()['schedule'][1]['it'][0]);
+
+        $this->travelTo(Carbon::parse('2026-12-29 00:02'));
+        $this->artisan('app:restore-skipped-feedings');
+        Bus::assertDispatchedSync(SetProperty::class, 2);
+        $this->assertSame(array_fill_keys(['n_25200', 'n_84600'], self::EVERY_DAY), $this->days());
     }
 
     public function test_nothing_is_skipped_when_sending_fails(): void

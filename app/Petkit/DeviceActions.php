@@ -73,13 +73,6 @@ class DeviceActions
     public const CONTINUE_CLEAN = 'continue_clean';
     public const TERMINATE_CLEAN = 'terminate_clean';
 
-    /**
-     * Every action here sends a command over MQTT, so none of them do
-     * anything useful (and would just sit forever waiting for a reply) if
-     * the device isn't currently connected - gate all of them on
-     * mqtt_connected in one place rather than repeating the check in every
-     * action's own visible() closure.
-     */
     /** Today's feedings with a switch each, to skip one just for today. */
     public static function feedingsToday(): Action
     {
@@ -126,6 +119,13 @@ class DeviceActions
             });
     }
 
+    /**
+     * Every action here sends a command over MQTT, so none of them do
+     * anything useful (and would just sit forever waiting for a reply) if
+     * the device isn't currently connected - gate all of them on
+     * mqtt_connected in one place rather than repeating the check in every
+     * action's own visible() closure.
+     */
     private static function visible(Device $record, string $action): bool
     {
         return (bool) $record->mqtt_connected && $record->definition()->hasAction($action);

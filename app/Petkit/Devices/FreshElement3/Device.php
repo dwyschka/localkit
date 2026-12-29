@@ -39,6 +39,7 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
 
     protected array $actions = [
         DeviceActions::START_FEEDING,
+        DeviceActions::SKIP_FEEDING,
         DeviceActions::RESET_DESICCANT,
     ];
     public static $workingStates = [
