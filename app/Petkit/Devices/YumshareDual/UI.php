@@ -362,7 +362,9 @@ class UI
                     ->helperText('Activate the sound alarm when the food container runs empty. To end the alarm press the dispense button')
                     ->label('Refill Alarm'),
 
-                Section::make('Alarm Period')->schema([
+                Section::make('Alarm Period')
+                    ->statePath('configuration.settings.foodWarnRange')
+                    ->schema([
                     MinutesTimePicker::make('from'),
 
                     MinutesTimePicker::make('till')
