@@ -541,9 +541,10 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
     }
 
     public function toDeviceMultiConfig(): array {
+        $settings = $this->device->configuration['settings'];
         return [
             "detectMultiRange" => json_encode([
-                "detectMultiRange" => [[0, 1440]]
+                "detectMultiRange" => $settings['detectMultiRange']
             ]),
             "cameraMultiNew" => json_encode([
                 "cameraMultiNew" => [
@@ -555,10 +556,10 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
                 ]
             ]),
             "toneMultiRange" => json_encode([
-                "toneMultiRange" => [[1320, 360]]
+                "toneMultiRange" => $settings['toneMultiRange']
             ]),
             "lightMultiRange" => json_encode([
-                "lightMultiRange" => [[0, 1440]]
+                "lightMultiRange" => $settings['lightMultiRange']
             ])
         ];
     }
