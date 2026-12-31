@@ -39,7 +39,11 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->validateCsrfTokens(except: [
            't6/*',
-           'oci/*'
+           'oci/*',
+           'd3/*',
+           'd4/*',
+           'd4h/*',
+           'd4sh/*',
         ]);
         $middleware->appendToGroup('api', \App\Http\Middleware\LogDeviceHttpRequests::class);
     })

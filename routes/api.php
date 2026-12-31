@@ -34,6 +34,15 @@ use App\Http\Controllers\Petkit\DevSandtrayAuthController;
 use \App\Http\Controllers\Petkit\DevUploadLogTokenController;
 
 use Illuminate\Support\Facades\Route;
+use \App\Http\Controllers\Petkit\AppFeedPlanController;
+
+// PetKit app (cloud) daily-feed endpoints, also under the /6 API prefix so
+// they can be reached the same way as the device-facing endpoints.
+foreach (['d3', 'd4', 'd4h', 'd4sh'] as $feederType) {
+    Route::post($feederType . '/removeDailyFeed', [AppFeedPlanController::class, 'removeDailyFeed']);
+    Route::post($feederType . '/restoreDailyFeed', [AppFeedPlanController::class, 'restoreDailyFeed']);
+    Route::post($feederType . '/dailyFeeds', [AppFeedPlanController::class, 'dailyFeeds']);
+}
 
 Route::prefix('{deviceType}')->group(function () {
     Route::post('dev_signup', DevSignupController::class);

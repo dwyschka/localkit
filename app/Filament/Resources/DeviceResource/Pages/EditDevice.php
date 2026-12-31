@@ -8,6 +8,7 @@ use App\Filament\Resources\DeviceResource;
 use App\Models\Device;
 use App\Petkit\DeviceActions;
 use Filament\Actions;
+use Filament\Forms\Components\CheckboxList;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 
@@ -116,6 +117,54 @@ class EditDevice extends EditRecord
             DeviceActions::update()
                 ->icon('heroicon-o-arrow-down-tray'),
             DeviceActions::updateLog(),
+            Action::make('skipFeedings')
+                ->label('Skip Feedings')
+                ->icon('heroicon-o-forward')
+                ->color('gray')
+                ->visible(fn (Device $record): bool => $this->hasSchedule($record))
+                ->modalHeading('Temporarily disable feedings')
+                ->modalDescription('Checked feedings are skipped once - only that single occurrence is left out. Future days keep their normal schedule.')
+                ->modalSubmitActionLabel('Save')
+                ->form(function (Device $record): array {
+                    $occurrences = $record->upcomingScheduleOccurrences(7);
+                    $options = [];
+                    $selected = [];
+
+                    foreach ($occurrences as $occurrence) {
+                        $item = $occurrence['amount'];
+                        if (array_key_exists('a1', $item) || array_key_exists('a2', $item)) {
+                            $amount = trim(($item['a1'] ?? 0) . ' / ' . ($item['a2'] ?? 0)) . ' portions';
+                        } else {
+                            $amount = ($item['a'] ?? 0) . ' portions';
+                        }
+
+                        $options[$occurrence['key']] = $occurrence['date']->format('D, d.m.Y H:i')
+                            . ' - ' . $amount;
+
+                        if ($occurrence['skipped']) {
+                            $selected[] = $occurrence['key'];
+                        }
+                    }
+
+                    return [
+                        CheckboxList::make('skipped')
+                            ->label('Skip once')
+                            ->options($options)
+                            ->default($selected)
+                            ->columns(1),
+                    ];
+                })
+                ->action(function (array $data, Device $record): void {
+                    $occurrences = $record->upcomingScheduleOccurrences(7);
+                    $managedKeys = array_column($occurrences, 'key');
+
+                    $record->syncScheduleSkips($managedKeys, $data['skipped'] ?? []);
+
+                    Notification::make()
+                        ->title('Feed plan updated')
+                        ->success()
+                        ->send();
+                }),
             Action::make('resetConfig')
                 ->label('Reset Config')
                 ->color('danger')

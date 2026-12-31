@@ -9,10 +9,20 @@ use App\Http\Controllers\LogDownloadController;
 use App\Http\Controllers\MediaDownloadController;
 use App\Http\Controllers\MediaFileController;
 use App\Http\Controllers\PetMediaController;
+use App\Http\Controllers\Petkit\AppFeedPlanController;
 use App\Http\Controllers\Petkit\ObjectStorageController;
 use App\Http\Controllers\Petkit\RepositoryController;
 use App\Management\Webrtc;
 use Illuminate\Support\Facades\Route;
+
+// PetKit app (cloud) daily-feed endpoints - same paths the app calls on the
+// PetKit API host. Used to temporarily disable ("skip once") individual
+// scheduled feedings; also exposed under /6 for parity with device routes.
+foreach (['d3', 'd4', 'd4h', 'd4sh'] as $feederType) {
+    Route::post($feederType . '/removeDailyFeed', [AppFeedPlanController::class, 'removeDailyFeed']);
+    Route::post($feederType . '/restoreDailyFeed', [AppFeedPlanController::class, 'restoreDailyFeed']);
+    Route::post($feederType . '/dailyFeeds', [AppFeedPlanController::class, 'dailyFeeds']);
+}
 
 // Answers 404 while the firmware proxy is off. Checked per request, not here:
 // it can be switched in the panel, and routes are cached.

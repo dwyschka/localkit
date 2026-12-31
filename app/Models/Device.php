@@ -164,6 +164,355 @@ class Device extends Model
     }
 
     /**
+     * Single feeding occurrences temporarily disabled for this device - see
+     * DeviceScheduleSkip / the removeDailyFeed/restoreDailyFeed cloud API.
+     */
+    public function scheduleSkips(): HasMany
+    {
+        return $this->hasMany(DeviceScheduleSkip::class);
+    }
+
+    /**
+     * Normalises the many date spellings used by the app/cloud API and the
+     * panel (YYYYMMDD, YYYY-MM-DD, Carbon) into the stored YYYYMMDD day key.
+     */
+    public static function normalizeScheduleDay(mixed $day): string
+    {
+        if ($day instanceof \DateTimeInterface) {
+            return $day->format('Ymd');
+        }
+
+        $value = preg_replace('/[^0-9]/', '', (string) $day);
+
+        if (strlen($value) === 8) {
+            return $value;
+        }
+
+        if (strlen($value) === 14) {
+            return substr($value, 0, 8);
+        }
+
+        return \Illuminate\Support\Carbon::parse((string) $day)->format('Ymd');
+    }
+
+    /**
+     * All pending "skip once" rows for a schedule, as plain arrays. The
+     * schedule wire payload builder (Time::calculateLatest) consumes this.
+     */
+    public function skippedScheduleOccurrences(string $key = 'default'): array
+    {
+        return $this->scheduleSkips()
+            ->where('schedule_key', $key)
+            ->get(['item_id', 't', 'day'])
+            ->map(fn (DeviceScheduleSkip $skip) => [
+                'item_id' => (string) $skip->item_id,
+                't' => (int) $skip->t,
+                'day' => (string) $skip->day,
+            ])
+            ->all();
+    }
+
+    /**
+     * Marks one occurrence (a schedule item on one calendar day) as skipped.
+     * This is intentionally idempotent so repeated removeDailyFeed calls from
+     * the app do not create duplicate rows.
+     */
+    public function skipScheduleOccurrence(
+        string $itemId,
+        ?int $t,
+        mixed $day,
+        string $key = 'default',
+    ): DeviceScheduleSkip {
+        $day = self::normalizeScheduleDay($day);
+        $t = (int) ($t ?? 0);
+
+        // If only a time was supplied (e.g. the app's synthetic "d60780" id),
+        // resolve it against the stored schedule so item_id is always stable.
+        if ($itemId === '' && $t > 0) {
+            $itemId = (string) ($this->findScheduleItemByTime($t, $key)['id'] ?? '');
+        }
+
+        $skip = DeviceScheduleSkip::firstOrCreate(
+            [
+                'device_id' => $this->id,
+                'schedule_key' => $key,
+                'item_id' => $itemId,
+                't' => $t,
+                'day' => $day,
+            ],
+        );
+
+        if ($skip->wasRecentlyCreated) {
+            $this->pushFeedScheduleAfterSkipChange($key);
+        }
+
+        return $skip;
+    }
+
+    /**
+     * App/cloud-named convenience wrapper: removeDailyFeed(deviceId, day, id).
+     */
+    public function removeDailyFeed(string $id, mixed $day, string $key = 'default'): ?DeviceScheduleSkip
+    {
+        $item = $this->findScheduleItem($id, $key);
+        if (! $item) {
+            return null;
+        }
+
+        return $this->skipScheduleOccurrence(
+            (string) ($item['id'] ?? ''),
+            isset($item['t']) ? (int) $item['t'] : null,
+            $day,
+            $key,
+        );
+    }
+
+    /**
+     * App/cloud-named convenience wrapper: restoreDailyFeed(deviceId, day, id).
+     */
+    public function restoreDailyFeed(string $id, mixed $day, string $key = 'default'): int
+    {
+        $item = $this->findScheduleItem($id, $key);
+        if (! $item) {
+            return 0;
+        }
+
+        return $this->restoreScheduleOccurrence(
+            (string) ($item['id'] ?? ''),
+            isset($item['t']) ? (int) $item['t'] : null,
+            $day,
+            $key,
+        );
+    }
+
+    /**
+     * Removes a pending skip for one occurrence (restoreDailyFeed). Returns
+     * how many rows were removed.
+     */
+    public function restoreScheduleOccurrence(
+        string $itemId,
+        ?int $t,
+        mixed $day,
+        string $key = 'default',
+    ): int {
+        $day = self::normalizeScheduleDay($day);
+        $t = (int) ($t ?? 0);
+
+        if ($itemId === '' && $t > 0) {
+            $itemId = (string) ($this->findScheduleItemByTime($t, $key)['id'] ?? '');
+        }
+
+        $deleted = $this->scheduleSkips()
+            ->where('schedule_key', $key)
+            ->where('day', $day)
+            ->where(function ($query) use ($itemId, $t) {
+                $query->where(function ($q) use ($itemId, $t) {
+                    $q->where('item_id', $itemId)->where('t', $t);
+                });
+
+                // Also clean up rows that were created with only a time or
+                // synthetic daily id, so restore is the exact inverse of
+                // remove even across app/server id spellings.
+                if ($t > 0) {
+                    $query->orWhere(fn ($q) => $q->where('t', $t)->where('item_id', ''));
+                }
+            })
+            ->delete();
+
+        if ($deleted > 0) {
+            $this->pushFeedScheduleAfterSkipChange($key);
+        }
+
+        return $deleted;
+    }
+
+    /**
+     * Find a schedule item by its wire-level id or time. Accepts the app's
+     * daily id ("d60780"), the wire id ("n_60780"), a numeric time, or the
+     * latest id ("s_20261231_60780").
+     */
+    public function findScheduleItem(string $id, string $key = 'default', ?string $day = null): ?array
+    {
+        $t = self::scheduleTimeFromId($id);
+        $normalizedId = trim($id);
+
+        foreach ($this->scheduleGroups($key) as $group) {
+            foreach ($group['it'] as $item) {
+                if ($item['id'] === $normalizedId) {
+                    return $item;
+                }
+                if ($t !== null && (int) ($item['t'] ?? -1) === $t) {
+                    return $item;
+                }
+            }
+        }
+
+        if ($t !== null) {
+            return ['id' => '', 't' => $t];
+        }
+
+        return null;
+    }
+
+    public function findScheduleItemByTime(int $t, string $key = 'default'): ?array
+    {
+        foreach ($this->scheduleGroups($key) as $group) {
+            foreach ($group['it'] as $item) {
+                if ((int) ($item['t'] ?? -1) === $t) {
+                    return $item;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Extract the seconds-from-midnight out of any of the id formats the app
+     * and cloud use: "d60780", "n_60780", "60780", "s_20260414_60780".
+     */
+    public static function scheduleTimeFromId(string $id): ?int
+    {
+        $id = trim($id);
+
+        if (preg_match('/^s_\d{8}_(\d+)$/', $id, $m)) {
+            return (int) $m[1];
+        }
+
+        if (preg_match('/^[dn]?_?(\d+)$/', $id, $m)) {
+            return (int) $m[1];
+        }
+
+        return null;
+    }
+
+    /**
+     * Every upcoming occurrence in the next $days days, with a stable key
+     * ("<Ymd>|<item_id>|<t>") and its current skipped state. Used by the panel
+     * UI to offer a per-feeding skip toggle.
+     */
+    public function upcomingScheduleOccurrences(int $days = 7, string $key = 'default'): array
+    {
+        $skips = $this->skippedScheduleOccurrences($key);
+        $groups = $this->scheduleGroups($key);
+        $now = \Illuminate\Support\Carbon::now();
+        $occurrences = [];
+
+        for ($offset = 0; $offset <= $days; $offset++) {
+            $date = $now->copy()->addDays($offset);
+            $weekday = ($date->dayOfWeek + 1) . ''; // 1 = Sunday .. 7 = Saturday (PetKit)
+
+            foreach ($groups as $group) {
+                $daysOfWeek = array_filter(array_map('trim', explode(',', (string) ($group['re'] ?? ''))));
+                if (! in_array($weekday, $daysOfWeek, true)) {
+                    continue;
+                }
+
+                foreach ($group['it'] as $item) {
+                    $t = (int) ($item['t'] ?? 0);
+                    $occurrenceAt = $date->copy()->startOfDay()->addSeconds($t);
+                    if ($occurrenceAt->lessThanOrEqualTo($now)) {
+                        continue;
+                    }
+
+                    $dayKey = $date->format('Ymd');
+                    $itemId = (string) ($item['id'] ?? '');
+                    $isSkipped = \App\Helpers\Time::isOccurrenceSkipped($item, $dayKey, $skips);
+
+                    $occurrences[] = [
+                        'key' => $dayKey . '|' . $itemId . '|' . $t,
+                        'day' => $dayKey,
+                        'date' => $occurrenceAt,
+                        'item_id' => $itemId,
+                        't' => $t,
+                        'amount' => $item,
+                        'skipped' => $isSkipped,
+                    ];
+                }
+            }
+        }
+
+        usort($occurrences, fn ($a, $b) => $a['date'] <=> $b['date']);
+
+        return $occurrences;
+    }
+
+    /**
+     * Applies a set of checked/selected occurrence keys (from the UI) - anything
+     * listed in $skippedKeys becomes skipped, everything else in $managedKeys
+     * is restored.
+     */
+    public function syncScheduleSkips(array $managedKeys, array $skippedKeys, string $key = 'default'): void
+    {
+        $skipped = array_flip($skippedKeys);
+        $changed = false;
+
+        foreach ($managedKeys as $occurrenceKey) {
+            $parts = explode('|', (string) $occurrenceKey);
+            if (count($parts) !== 3) {
+                continue;
+            }
+            [$day, $itemId, $t] = $parts;
+            $t = (int) $t;
+
+            if (isset($skipped[$occurrenceKey])) {
+                $exists = $this->scheduleSkips()
+                    ->where('schedule_key', $key)
+                    ->where('item_id', $itemId)
+                    ->where('t', $t)
+                    ->where('day', $day)
+                    ->exists();
+                if (! $exists) {
+                    $this->scheduleSkips()->create([
+                        'schedule_key' => $key,
+                        'item_id' => $itemId,
+                        't' => $t,
+                        'day' => $day,
+                    ]);
+                    $changed = true;
+                }
+            } else {
+                $deleted = $this->scheduleSkips()
+                    ->where('schedule_key', $key)
+                    ->where('item_id', $itemId)
+                    ->where('t', $t)
+                    ->where('day', $day)
+                    ->delete();
+                if ($deleted > 0) {
+                    $changed = true;
+                }
+            }
+        }
+
+        if ($changed) {
+            $this->pushFeedScheduleAfterSkipChange($key);
+        }
+    }
+
+    /**
+     * Bumping the checksum makes Device::updated()'s propertyChange() see a
+     * schedule change and push a fresh `feed` payload (with recalculated
+     * `latest[]`) over MQTT - the same thing the PetKit cloud does after
+     * removeDailyFeed/restoreDailyFeed.
+     */
+    protected function pushFeedScheduleAfterSkipChange(string $key): void
+    {
+        if (! method_exists($this->definition(), 'toFeed')) {
+            return;
+        }
+
+        $configuration = $this->configuration;
+        $configuration['schedule'] = $configuration['schedule'] ?? ['key' => $key, 'checksum' => ''];
+        $configuration['schedule']['key'] = $key;
+        $configuration['schedule']['checksum'] = md5(json_encode([
+            $this->scheduleGroups($key),
+            $this->skippedScheduleOccurrences($key),
+        ]));
+
+        $this->update(['configuration' => $configuration]);
+    }
+
+    /**
      * Reconstructs the ['re' => ..., 'it' => [...]] day-group array
      * Time::calculateLatest()/normalizeScheduleGroupForWire() expect, from
      * the normalized tables. 'key' lets a device eventually carry more than

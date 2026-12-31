@@ -66,6 +66,147 @@ class Time
     }
 
     /**
+     * Accepts the skip rows in a few convenient shapes (DeviceScheduleSkip
+     * models, rows from Device::skippedScheduleOccurrences(), a plain list of
+     * YYYYMMDD/YYYY-MM-DD days, or item_id => [days]) and flattens them into
+     * ['item_id' => string, 't' => ?int, 'day' => YYYYMMDD].
+     */
+    public static function normalizeSkippedOccurrences(iterable $skipped): array
+    {
+        $normalized = [];
+
+        $add = function (string $itemId, ?int $t, mixed $day) use (&$normalized) {
+            $normalized[] = [
+                'item_id' => $itemId,
+                't' => $t,
+                'day' => self::normalizeDayKey($day),
+            ];
+        };
+
+        foreach ($skipped as $key => $entry) {
+            if ($entry instanceof \App\Models\DeviceScheduleSkip) {
+                $entry = $entry->only(['item_id', 't', 'day']);
+            }
+
+            if (is_array($entry) && (array_key_exists('day', $entry) || array_key_exists('date', $entry))) {
+                $day = $entry['day'] ?? $entry['date'];
+                $itemId = (string) ($entry['item_id'] ?? $entry['id'] ?? '');
+                $t = array_key_exists('t', $entry) && $entry['t'] !== null && $entry['t'] !== ''
+                    ? (int) $entry['t']
+                    : null;
+                $add($itemId, $t, $day);
+                continue;
+            }
+
+            if (is_string($entry) || is_int($entry)) {
+                if (self::looksLikeDayKey($entry)) {
+                    // Plain list of days: skip every item on those days. If
+                    // the key is a non-numeric item id, it scopes the skip.
+                    $itemId = is_string($key) && ! is_numeric($key) && ! self::looksLikeDayKey($key)
+                        ? $key
+                        : '';
+                    $add($itemId, null, $entry);
+                } elseif (is_string($key) && self::looksLikeDayKey($key)) {
+                    $add((string) $entry, null, $key);
+                }
+                continue;
+            }
+
+            if (is_array($entry) && is_string($key) && ! is_numeric($key)) {
+                if (self::looksLikeDayKey($key)) {
+                    // day => [item_id, ...]
+                    foreach ($entry as $item) {
+                        if (is_array($item)) {
+                            $add((string) ($item['item_id'] ?? $item['id'] ?? ''), isset($item['t']) ? (int) $item['t'] : null, $key);
+                        } else {
+                            $add((string) $item, null, $key);
+                        }
+                    }
+                } else {
+                    // item_id => [day, ...]
+                    foreach ($entry as $day) {
+                        $add($key, null, $day);
+                    }
+                }
+            }
+        }
+
+        return $normalized;
+    }
+
+    protected static function looksLikeDayKey(mixed $value): bool
+    {
+        if ($value instanceof \DateTimeInterface) {
+            return true;
+        }
+
+        $digits = preg_replace('/[^0-9]/', '', (string) $value);
+
+        return strlen($digits) === 8 && preg_match('/^(19|20)\d{6}$/', $digits) === 1;
+    }
+
+    protected static function normalizeDayKey(mixed $day): string
+    {
+        if ($day instanceof \DateTimeInterface) {
+            return $day->format('Ymd');
+        }
+
+        $digits = preg_replace('/[^0-9]/', '', (string) $day);
+
+        if (strlen($digits) >= 8) {
+            return substr($digits, 0, 8);
+        }
+
+        return Carbon::parse((string) $day)->format('Ymd');
+    }
+
+    /**
+     * Whether this schedule item's occurrence on $date is temporarily
+     * disabled. Matches both the wire-level item id (n_60780) and the app's
+     * synthetic daily id (d60780), as well as t-only rows.
+     */
+    public static function isOccurrenceSkipped(array $item, mixed $date, iterable $skips): bool
+    {
+        $day = self::normalizeDayKey($date);
+        $itemId = (string) ($item['id'] ?? '');
+        $itemT = (int) ($item['t'] ?? 0);
+        $ids = array_unique(array_filter([
+            $itemId,
+            'd' . $itemT,
+            'n_' . $itemT,
+            (string) $itemT,
+        ], fn ($value) => $value !== ''));
+
+        foreach (self::normalizeSkippedOccurrences($skips) as $skip) {
+            if ($skip['day'] !== $day) {
+                continue;
+            }
+
+            $skipId = (string) $skip['item_id'];
+            $skipT = $skip['t'];
+
+            if ($skipId === '') {
+                if ($skipT === null || (int) $skipT === $itemT) {
+                    return true;
+                }
+                continue;
+            }
+
+            if (in_array($skipId, $ids, true)) {
+                return true;
+            }
+
+            if (preg_match('/^[dn]?_?(\d+)$/', $skipId, $m) && (int) $m[1] === $itemT) {
+                if ($skipT === null || (int) $skipT === $itemT) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * One 'latest[]' entry per schedule item - each item's own next future
      * occurrence, not a globally-sorted "soonest N across everything" list.
      * Corrected 2026-08-23 against a real capture from the actual Petkit
@@ -76,13 +217,14 @@ class Time
      * take(N) guess (3, then 2) - there's no fixed cap at all, it's simply
      * "however many items the schedule has, over all its groups".
      */
-    public static function calculateLatest(array $schedules)
+    public static function calculateLatest(array $schedules, array $skipped = [])
     {
         $current = Carbon::now();
         $latest = [];
+        $skips = self::normalizeSkippedOccurrences($skipped);
 
         foreach ($schedules as $schedule) {
-            $days = explode(',', $schedule['re']);
+            $days = array_filter(array_map('trim', explode(',', (string) ($schedule['re'] ?? ''))));
 
             foreach ($schedule['it'] as $item) {
                 [$hour, $minute] = explode(':', self::toTimeFromSeconds($item['t']));
@@ -92,6 +234,10 @@ class Time
                 // the whole schedule.
                 $next = null;
                 foreach ($days as $day) {
+                    if (! isset(self::$days[$day])) {
+                        continue;
+                    }
+
                     $date = $current->copy()->next(self::$days[$day]);
                     if (self::$days[$day] == $current->dayOfWeek) {
                         $date = $current->copy();
@@ -104,6 +250,16 @@ class Time
                     // 're' mask might still be closer than that, so both
                     // stay in the running below).
                     if ($date->lessThanOrEqualTo($current)) {
+                        $date->addWeek();
+                    }
+
+                    // Temporarily disabled ("skip once") occurrences are
+                    // simply skipped in the `latest[]` list - identical to
+                    // what the PetKit cloud sends after removeDailyFeed.
+                    // Keep advancing by whole weeks for as long as the
+                    // resulting date is skipped.
+                    $guard = 0;
+                    while (self::isOccurrenceSkipped($item, $date, $skips) && $guard++ < 520) {
                         $date->addWeek();
                     }
 

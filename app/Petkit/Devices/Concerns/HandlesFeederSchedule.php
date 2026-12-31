@@ -80,8 +80,11 @@ trait HandlesFeederSchedule
         // device_schedules/device_schedule_items, see Device::scheduleGroups().
         $key = $device->configuration['schedule']['key'] ?? 'default';
         $schedule = $device->scheduleGroups($key);
+        $skipped = method_exists($device, 'skippedScheduleOccurrences')
+            ? $device->skippedScheduleOccurrences($key)
+            : [];
 
-        $latest = Time::calculateLatest($schedule);
+        $latest = Time::calculateLatest($schedule, $skipped);
         // calculateLatest() returns one entry per schedule item, sorted
         // ascending by proximity; nextTick is the *last* (farthest) of them
         // - see the trait-level docblock for the live-capture evidence.
@@ -116,7 +119,10 @@ trait HandlesFeederSchedule
         $unusedDays = [1, 2, 3, 4, 5, 6, 7];
         $key = $this->device->configuration['schedule']['key'] ?? 'default';
         $schedules = $this->device->scheduleGroups($key);
-        $latest = Time::calculateLatest($schedules);
+        $skipped = method_exists($this->device, 'skippedScheduleOccurrences')
+            ? $this->device->skippedScheduleOccurrences($key)
+            : [];
+        $latest = Time::calculateLatest($schedules, $skipped);
         // calculateLatest() returns one entry per schedule item, sorted
         // ascending by proximity; nextTick is the *last* (farthest) of them
         // - see the trait-level docblock for the live-capture evidence.
