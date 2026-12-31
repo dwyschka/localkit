@@ -229,6 +229,294 @@ trait HandlesFeederSchedule
         ]);
     }
 
+    /**
+     * OpenPetBowl protocol payload for the Dispenser Schedule Card
+     * (https://github.com/cristianchelu/dispenser-schedule-card).
+     *
+     * The card discovers an entity on the Home Assistant device whose
+     * attributes include `device_id`, `capabilities` and `schedule`. Localkit
+     * publishes this under `feeding_schedule` in the device state JSON (see
+     * App\Homeassistant\ScheduleCardEntity for the MQTT discovery config).
+     */
+    public function toScheduleCard(): array
+    {
+        $device = $this->device;
+        $key = $device->configuration['schedule']['key'] ?? 'default';
+        $groups = $device->scheduleGroups($key);
+        $skips = method_exists($device, 'skippedScheduleOccurrences')
+            ? $device->skippedScheduleOccurrences($key)
+            : [];
+
+        $now = \Illuminate\Support\Carbon::now();
+        $dayKey = $now->format('Ymd');
+        $isoToday = $now->dayOfWeekIso;
+        $nowSeconds = $now->hour * 3600 + $now->minute * 60 + $now->second;
+
+        $histories = History::query()
+            ->where('device_id', $device->id)
+            ->where('type', DeviceStates::WORKING->value)
+            ->whereDate('created_at', $now->toDateString())
+            ->get();
+
+        $rows = [];
+        $rowMap = [];
+
+        foreach ($groups as $groupIndex => $group) {
+            $weekdays = self::petkitDaysToIsoWeekdays((string) ($group['re'] ?? ''));
+
+            foreach ($group['it'] as $item) {
+                $t = (int) ($item['t'] ?? 0);
+                $hour = intdiv($t, 3600);
+                $minute = intdiv($t % 3600, 60);
+                $values = static::FEEDER_COUNT > 1
+                    ? [(int) ($item['a1'] ?? 0), (int) ($item['a2'] ?? 0)]
+                    : [(int) ($item['a'] ?? 0)];
+
+                $baseKey = ! empty($item['id']) ? (string) $item['id'] : 'n_' . $t;
+                $rowKey = $baseKey;
+                $suffix = 2;
+                while (isset($rowMap[$rowKey])) {
+                    $rowKey = $baseKey . '#' . $suffix++;
+                }
+
+                $runsToday = empty($weekdays) || in_array($isoToday, $weekdays, true);
+                [$status, $nativeStatus] = $this->scheduleCardStatus(
+                    $item,
+                    $t,
+                    $runsToday,
+                    $skippedToday = Time::isOccurrenceSkipped($item, $dayKey, $skips),
+                    $histories,
+                    $nowSeconds,
+                    $now,
+                    $dayKey,
+                );
+
+                $row = [
+                    'key' => $rowKey,
+                    'hour' => $hour,
+                    'minute' => $minute,
+                    'values' => $values,
+                    'weekdays' => $weekdays,
+                    'today' => $runsToday,
+                    'enabled' => true,
+                    'status' => $status,
+                ];
+
+                if ($nativeStatus !== null) {
+                    $row['native_status'] = $nativeStatus;
+                }
+
+                // Internal metadata used by the companion Home Assistant
+                // services (add/edit/remove/skip); stripped from the card
+                // visible schedule below.
+                $rowMap[$rowKey] = [
+                    'row' => $row,
+                    'item_id' => (string) ($item['id'] ?? ''),
+                    't' => $t,
+                    'weekdays' => $weekdays,
+                ];
+            }
+        }
+
+        $rows = array_map(fn (array $entry) => $entry['row'], array_values($rowMap));
+        usort($rows, fn ($a, $b) => [$a['hour'], $a['minute'], $a['key']] <=> [$b['hour'], $b['minute'], $b['key']]);
+
+        // Next scheduled occurrence for a useful sensor state.
+        $latest = Time::calculateLatest($groups, $skips);
+        $next = ! empty($latest)
+            ? $now->copy()->addSeconds((int) min(array_column($latest, 't')))->format('Y-m-d H:i')
+            : 'idle';
+
+        return [
+            'state' => $next,
+            'attributes' => [
+                'device_id' => (string) ($device->serial_number ?: $device->petkit_id),
+                'capabilities' => $this->scheduleCardCapabilities(count($rows)),
+                'schedule' => $rows,
+            ],
+        ];
+    }
+
+    /**
+     * The same detailed row list used internally by the HA service endpoints.
+     *
+     * @return array<int, array{key:string,item_id:string,t:int,hour:int,minute:int,values:array,weekdays:array,label:?string}>
+     */
+    public function scheduleCardDetailedRows(): array
+    {
+        $device = $this->device;
+        $key = $device->configuration['schedule']['key'] ?? 'default';
+        $groups = $device->scheduleGroups($key);
+        $entries = [];
+        $seen = [];
+
+        foreach ($groups as $group) {
+            $weekdays = self::petkitDaysToIsoWeekdays((string) ($group['re'] ?? ''));
+
+            foreach ($group['it'] as $item) {
+                $t = (int) ($item['t'] ?? 0);
+                $values = static::FEEDER_COUNT > 1
+                    ? [(int) ($item['a1'] ?? 0), (int) ($item['a2'] ?? 0)]
+                    : [(int) ($item['a'] ?? 0)];
+
+                $baseKey = ! empty($item['id']) ? (string) $item['id'] : 'n_' . $t;
+                $rowKey = $baseKey;
+                $suffix = 2;
+                while (isset($seen[$rowKey])) {
+                    $rowKey = $baseKey . '#' . $suffix++;
+                }
+                $seen[$rowKey] = true;
+
+                $entries[] = [
+                    'key' => $rowKey,
+                    'item_id' => (string) ($item['id'] ?? ''),
+                    't' => $t,
+                    'hour' => intdiv($t, 3600),
+                    'minute' => intdiv($t % 3600, 60),
+                    'values' => $values,
+                    'weekdays' => $weekdays,
+                    'label' => null,
+                ];
+            }
+        }
+
+        usort($entries, fn ($a, $b) => [$a['hour'], $a['minute'], $a['key']] <=> [$b['hour'], $b['minute'], $b['key']]);
+
+        return $entries;
+    }
+
+    protected function scheduleCardCapabilities(int $rowCount): array
+    {
+        $type = $this->device->device_type ?? '';
+        $dual = static::FEEDER_COUNT > 1;
+
+        return [
+            'compartments' => static::FEEDER_COUNT,
+            'amount' => [
+                'min' => $dual ? 0 : 1,
+                'max' => $type === 'd3' ? 100 : 50,
+                'step' => 1,
+                'unit' => $type === 'd3' ? 'g' : 'portions',
+            ],
+            'max_entries' => max(10, $rowCount),
+            'weekly' => true,
+            'today_skip' => true,
+            'global_toggle' => false,
+            'entry_toggle' => false,
+            'labels' => false,
+            'actions' => [
+                'add' => 'localkit_schedule.add_entry',
+                'edit' => 'localkit_schedule.edit_entry',
+                'remove' => 'localkit_schedule.remove_entry',
+                'set' => 'localkit_schedule.set_schedule',
+                'skip_today' => 'localkit_schedule.skip_today',
+                'unskip_today' => 'localkit_schedule.unskip_today',
+            ],
+        ];
+    }
+
+    protected function scheduleCardStatus(
+        array $item,
+        int $t,
+        bool $runsToday,
+        bool $skippedToday,
+        $histories,
+        int $nowSeconds,
+        \Illuminate\Support\Carbon $now,
+        string $dayKey,
+    ): array {
+        $candidateIds = array_values(array_unique(array_filter([
+            (string) ($item['id'] ?? ''),
+            's_' . $dayKey . '_' . $t,
+            'd' . $t,
+            'n_' . $t,
+        ], fn ($value) => $value !== '')));
+
+        $history = null;
+        foreach ($histories as $candidate) {
+            $params = is_array($candidate->parameters) ? $candidate->parameters : [];
+            $id = (string) ($params['id'] ?? '');
+            if (in_array($id, $candidateIds, true)) {
+                $history = $candidate;
+                break;
+            }
+            if ((int) ($params['manual'] ?? 0) === 0
+                && isset($params['time'])
+                && (int) $params['time'] === $t) {
+                $history = $candidate;
+                break;
+            }
+        }
+
+        if ($history !== null) {
+            $params = is_array($history->parameters) ? $history->parameters : [];
+            $result = (int) ($params['result'] ?? 0);
+            $manual = (int) ($params['manual'] ?? 0);
+            $id = (string) ($params['id'] ?? '');
+
+            if ($result === 8) {
+                return ['skipped', 'surplus_skipped'];
+            }
+            if ($result === 0) {
+                $native = $manual === 1
+                    ? 'dispensed_local'
+                    : (str_starts_with($id, 'r_') ? 'dispensed_remote' : 'dispensed_schedule');
+                return ['dispensed', $native];
+            }
+            if ($result === 7) {
+                return ['skipped', 'cancelled'];
+            }
+
+            return ['failed', 'error'];
+        }
+
+        if ($skippedToday) {
+            return ['skipped', 'cancelled'];
+        }
+
+        if ($runsToday && $t <= $nowSeconds) {
+            return ['unknown', 'past_unknown'];
+        }
+
+        return ['pending', null];
+    }
+
+    /** PetKit weekday mask ("1"=Sunday .. "7"=Saturday) to ISO weekdays (1=Monday .. 7=Sunday). */
+    public static function petkitDaysToIsoWeekdays(string $re): array
+    {
+        $map = ['1' => 7, '2' => 1, '3' => 2, '4' => 3, '5' => 4, '6' => 5, '7' => 6];
+        $days = [];
+        foreach (preg_split('/[^1-7]+/', $re, -1, PREG_SPLIT_NO_EMPTY) ?: [] as $day) {
+            if (isset($map[$day])) {
+                $days[$map[$day]] = (int) $map[$day];
+            }
+        }
+        if (empty($days)) {
+            return [1, 2, 3, 4, 5, 6, 7];
+        }
+        sort($days);
+
+        return array_values(array_unique($days));
+    }
+
+    /** ISO weekdays (1=Monday .. 7=Sunday) to PetKit weekday string ("1"=Sunday .. "7"=Saturday). */
+    public static function isoWeekdaysToPetkitDays(array $weekdays): string
+    {
+        $map = [1 => '2', 2 => '3', 3 => '4', 4 => '5', 5 => '6', 6 => '7', 7 => '1'];
+        $days = [];
+        foreach ($weekdays as $day) {
+            if (isset($map[(int) $day])) {
+                $days[$map[(int) $day]] = $map[(int) $day];
+            }
+        }
+        if (empty($days)) {
+            return '1,2,3,4,5,6,7';
+        }
+        ksort($days);
+
+        return implode(',', array_values($days));
+    }
+
     public function startFeeding(DeviceModel $record, ?int $amount = null, ?int $amount2 = null): void
     {
         $settings = $this->device->configuration['settings'];

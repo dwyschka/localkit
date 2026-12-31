@@ -56,6 +56,14 @@ return [
 
     'ota_repository' => env('OTA_REPOSITORY', 'https://tool.localkit.io'),
 
+    /*
+    | Optional shared token for the Home Assistant schedule-card service
+    | endpoints (/6/schedule/...). Empty disables the check.
+    */
+    'schedule_card' => [
+        'token' => env('LOCALKIT_SCHEDULE_TOKEN'),
+    ],
+
     // Look for new versions of Localkit (on GitHub) and of the camera
     // installers (in the repository above) twice a day, see
     // App\Localkit\UpdateCheck.

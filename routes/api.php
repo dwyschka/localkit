@@ -44,6 +44,16 @@ foreach (['d3', 'd4', 'd4h', 'd4sh'] as $feederType) {
     Route::post($feederType . '/dailyFeeds', [AppFeedPlanController::class, 'dailyFeeds']);
 }
 
+// Home Assistant companion services for cristianchelu/dispenser-schedule-card
+// (OpenPetBowl protocol). The entity itself is published over MQTT discovery.
+Route::get('schedule/{device}', [\App\Http\Controllers\Petkit\ScheduleCardController::class, 'show']);
+Route::post('schedule/{device}/set', [\App\Http\Controllers\Petkit\ScheduleCardController::class, 'setSchedule']);
+Route::post('schedule/{device}/add', [\App\Http\Controllers\Petkit\ScheduleCardController::class, 'addEntry']);
+Route::post('schedule/{device}/edit', [\App\Http\Controllers\Petkit\ScheduleCardController::class, 'editEntry']);
+Route::post('schedule/{device}/remove', [\App\Http\Controllers\Petkit\ScheduleCardController::class, 'removeEntry']);
+Route::post('schedule/{device}/skip_today', [\App\Http\Controllers\Petkit\ScheduleCardController::class, 'skipToday']);
+Route::post('schedule/{device}/unskip_today', [\App\Http\Controllers\Petkit\ScheduleCardController::class, 'unskipToday']);
+
 Route::prefix('{deviceType}')->group(function () {
     Route::post('dev_signup', DevSignupController::class);
     Route::get('dev_signup', DevSignupController::class);

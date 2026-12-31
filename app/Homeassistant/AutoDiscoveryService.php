@@ -41,6 +41,15 @@ class AutoDiscoveryService
             }
         }
 
+        // Feeders additionally expose their schedule in the OpenPetBowl
+        // format for the Dispenser Schedule Card.
+        $definition = $device instanceof BluetoothDevice ? $device->device() : $device->definition();
+        if (method_exists($definition, 'toScheduleCard')) {
+            $scheduleEntity = new ScheduleCardEntity();
+            $scheduleEntity->setDevice($device);
+            $this->mqttClient->publish($scheduleEntity->toTopic(), $scheduleEntity->toPayload(), 0, true);
+        }
+
         // Discovery configs are retained, so an entity that changed type
         // (say sensor -> number) would otherwise linger in Home Assistant
         // under its old topic. An empty retained payload removes it there.

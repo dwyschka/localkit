@@ -411,7 +411,10 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
 
     public function toHomeassistant()
     {
-        return json_encode($this->configurationDefinition()->toArray());
+        return json_encode([
+            ...$this->configurationDefinition()->toArray(),
+            'feeding_schedule' => $this->toScheduleCard(),
+        ]);
     }
 
     #[HomeassistantTopic(topic: 'setting/set')]
