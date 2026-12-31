@@ -405,12 +405,12 @@ trait HandlesFeederSchedule
             'entry_toggle' => false,
             'labels' => false,
             'actions' => [
-                'add' => 'localkit_schedule.add_entry',
-                'edit' => 'localkit_schedule.edit_entry',
-                'remove' => 'localkit_schedule.remove_entry',
-                'set' => 'localkit_schedule.set_schedule',
-                'skip_today' => 'localkit_schedule.skip_today',
-                'unskip_today' => 'localkit_schedule.unskip_today',
+                'add' => 'rest_command.localkit_add_entry',
+                'edit' => 'rest_command.localkit_edit_entry',
+                'remove' => 'rest_command.localkit_remove_entry',
+                'set' => 'rest_command.localkit_set_schedule',
+                'skip_today' => 'rest_command.localkit_skip_today',
+                'unskip_today' => 'rest_command.localkit_unskip_today',
             ],
         ];
     }

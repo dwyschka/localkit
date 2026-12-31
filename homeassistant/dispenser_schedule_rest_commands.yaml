@@ -1,0 +1,52 @@
+# Home Assistant package for cristianchelu/dispenser-schedule-card.
+#
+# The card edits schedules and skips meals through Home Assistant services.
+# Instead of a custom component, these six built-in `rest_command` services
+# forward the card's action calls to Localkit's /6/schedule/... API.
+#
+# Put this file in Home Assistant's config/packages/ directory (if packages are
+# enabled) or paste it into configuration.yaml, then replace the Localkit URL
+# below. If you set LOCALKIT_SCHEDULE_TOKEN in Localkit, add the header:
+#
+#   headers:
+#     X-Localkit-Token: "your-token"
+#
+# to every rest_command. The entity itself (sensor.*_feeding_schedule) comes
+# from Localkit's normal Home Assistant MQTT integration - no extra component.
+
+rest_command:
+  localkit_add_entry:
+    url: "http://localkit.local:8080/6/schedule/{{ device_id }}/add"
+    method: POST
+    content_type: "application/json"
+    payload: '{{ {"hour": hour, "minute": minute, "values": values, "weekdays": weekdays | default(none), "label": label | default("")} | tojson }}'
+
+  localkit_edit_entry:
+    url: "http://localkit.local:8080/6/schedule/{{ device_id }}/edit"
+    method: POST
+    content_type: "application/json"
+    payload: '{{ {"key": key, "hour": hour, "minute": minute, "values": values, "weekdays": weekdays | default(none), "label": label | default("")} | tojson }}'
+
+  localkit_remove_entry:
+    url: "http://localkit.local:8080/6/schedule/{{ device_id }}/remove"
+    method: POST
+    content_type: "application/json"
+    payload: '{{ {"key": key} | tojson }}'
+
+  localkit_set_schedule:
+    url: "http://localkit.local:8080/6/schedule/{{ device_id }}/set"
+    method: POST
+    content_type: "application/json"
+    payload: '{{ {"schedule": schedule} | tojson }}'
+
+  localkit_skip_today:
+    url: "http://localkit.local:8080/6/schedule/{{ device_id }}/skip_today"
+    method: POST
+    content_type: "application/json"
+    payload: '{{ {"key": key} | tojson }}'
+
+  localkit_unskip_today:
+    url: "http://localkit.local:8080/6/schedule/{{ device_id }}/unskip_today"
+    method: POST
+    content_type: "application/json"
+    payload: '{{ {"key": key} | tojson }}'
