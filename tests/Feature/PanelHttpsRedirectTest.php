@@ -61,4 +61,11 @@ class PanelHttpsRedirectTest extends TestCase
     {
         $this->get('http://localhost:8080/login')->assertOk();
     }
+
+    public function test_forwarded_https_without_a_trusted_proxy_is_ignored(): void
+    {
+        $this->withHeaders(['X-Forwarded-Proto' => 'https'])
+            ->get('http://petkit.lan:8080/login')
+            ->assertRedirect('https://petkit.lan:8081/login');
+    }
 }
