@@ -340,6 +340,15 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     )]
     public bool $systemSoundEnable;
 
+    #[SettingSwitch(
+        technicalName: 'feed_sound',
+        name: 'Feed Completion Sound',
+        icon: 'mdi:volume-high',
+        valueTemplate: '{{ value_json.settings.feedSound }}',
+        commandTemplate: '{"feedSound":{{ value }}}'
+    )]
+    public bool $feedSound;
+
     #[Number(
         technicalName: 'volume',
         name: 'Volume',
@@ -575,6 +584,7 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
             'toneMultiRange' => [],
             'soundEnable' => ['bool'],
             'systemSoundEnable' => ['bool'],
+            'feedSound' => ['bool'],
             'volume' => ['integer', 'min:0', 'max:9'],
             'selectedSound' => ['integer'],
 
@@ -663,6 +673,7 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
             ],
             'soundEnable' => false,
             'systemSoundEnable' => false,
+            'feedSound' => true,
             'volume' => 4,
             'selectedSound' => -1,
 
@@ -751,6 +762,7 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
             'toneMultiRange' => new DTOCast(MultiRangeDTO::class),
             'soundEnable' => new BooleanCast(),
             'systemSoundEnable' => new BooleanCast(),
+            'feedSound' => new BooleanCast(),
             'volume' => new IntegerCast(),
             'selectedSound' => new IntegerCast(),
 
@@ -845,6 +857,7 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
             $data['toneMultiRange'] = $settings['toneMultiRange'] ?? null;
             $data['soundEnable'] = $settings['soundEnable'] ?? null;
             $data['systemSoundEnable'] = $settings['systemSoundEnable'] ?? null;
+            $data['feedSound'] = $settings['feedSound'] ?? null;
             $data['volume'] = $settings['volume'] ?? null;
             $data['selectedSound'] = $settings['selectedSound'] ?? null;
 
@@ -933,6 +946,7 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
                 'toneMultiRange' => $this->toneMultiRange->toArray(),
                 'soundEnable' => $this->soundEnable,
                 'systemSoundEnable' => $this->systemSoundEnable,
+                'feedSound' => $this->feedSound,
                 'volume' => $this->volume,
                 'selectedSound' => $this->selectedSound,
 

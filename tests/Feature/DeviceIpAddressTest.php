@@ -64,6 +64,7 @@ class DeviceIpAddressTest extends TestCase
             'FreshElement3' => 'd3',
             'FreshElementSolo' => 'd4',
             'YumshareSolo' => 'd4h',
+            'YumshareSolo2' => 'd4h2',
             'YumshareDual' => 'd4sh',
             'PurobotCrystal' => 't7',
             'PurobotUltra' => 't6',

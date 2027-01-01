@@ -309,6 +309,7 @@ class UI
                 ]),
                 Toggle::make('configuration.settings.systemSoundEnable')->label('Voice Prompt'),
                 Toggle::make('configuration.settings.soundEnable')->label('Voice for Food Dispensing'),
+                Toggle::make('configuration.settings.feedSound')->label('Feed Completion Sound'),
 
                 Fieldset::make('Do not Disturb')->columns(1)->schema([
                     Toggle::make('configuration.settings.toneMode')->label('Do not disturb'),
