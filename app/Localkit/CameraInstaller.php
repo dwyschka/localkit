@@ -16,6 +16,7 @@ class CameraInstaller
     /** Device types there are installers for, and the names those go by. */
     private const TYPES = [
         'd4h' => 'd4h',
+        'd4h2' => 'd4h2',
         'd4sh' => 'd4sh2',
         'w7h' => 'w7h',
         't5' => 't5',
@@ -51,6 +52,10 @@ class CameraInstaller
 
     public static function type(Device $device): ?string
     {
+        if ($device->device_type === 'd4h' && $device->isD4h2()) {
+            return 'd4h2';
+        }
+
         return self::TYPES[$device->device_type] ?? null;
     }
 

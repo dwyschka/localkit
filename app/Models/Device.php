@@ -15,6 +15,9 @@ use App\Petkit\Devices\FreshElementSolo\Configuration as FreshElementSoloConfigu
 use App\Petkit\Devices\YumshareSolo\Device as YumshareSoloDevice;
 use App\Petkit\Devices\YumshareSolo\UI as YumshareSoloUI;
 use App\Petkit\Devices\YumshareSolo\Configuration as YumshareSoloConfiguration;
+use App\Petkit\Devices\YumshareSolo2\Device as YumshareSolo2Device;
+use App\Petkit\Devices\YumshareSolo2\UI as YumshareSolo2UI;
+use App\Petkit\Devices\YumshareSolo2\Configuration as YumshareSolo2Configuration;
 use App\Petkit\Devices\YumshareDual\Device as YumshareDualDevice;
 use App\Petkit\Devices\YumshareDual\UI as YumshareDualUI;
 use App\Petkit\Devices\YumshareDual\Configuration as YumshareDualConfiguration;
@@ -137,10 +140,12 @@ class Device extends Model
         'configuration' => 'array',
         'debug_mode' => 'boolean',
         'provisioning' => 'boolean',
+        'hardware' => 'integer',
+        'model_code' => 'integer',
     ];
 
     protected $fillable = [
-        'ota_state', 'ota_available', 'available_version', 'name', 'debug_mode', 'provisioning', 'device_type', 'firmware', 'mac', 'timezone', 'locale', 'petkit_id', 'serial_number', 'bt_mac', 'ap_mac', 'chip_id', 'mqtt_subdomain', 'last_heartbeat', 'working_state', 'error', 'mqtt_connected', 'configuration', 'secret', 'link_with'
+        'ota_state', 'ota_available', 'available_version', 'name', 'debug_mode', 'provisioning', 'device_type', 'firmware', 'mac', 'timezone', 'locale', 'petkit_id', 'serial_number', 'bt_mac', 'ap_mac', 'chip_id', 'hardware', 'model_code', 'mqtt_subdomain', 'last_heartbeat', 'working_state', 'error', 'mqtt_connected', 'configuration', 'secret', 'link_with'
     ];
 
     public function histories(): HasMany
@@ -221,9 +226,33 @@ class Device extends Model
         });
     }
 
+    /**
+     * D4H2 (gen2, Axera AX620Q) is stored as device_type d4h because it uses
+     * the same /6/d4h/* endpoints and MQTT device name; model_code == 1 marks
+     * the gen2 implementation.
+     */
+    public function isD4h2(): bool
+    {
+        if ($this->device_type === 'd4h2') {
+            return true;
+        }
+
+        if (! in_array($this->device_type, ['d4h'], true)) {
+            return false;
+        }
+
+        $config = $this->configuration ?? [];
+
+        return (int) $this->model_code === 1
+            || (int) ($config['settings']['modelCode'] ?? 0) === 1
+            || (int) ($this->hardware ?? 0) >= 2;
+    }
+
     public function deviceName()
     {
-        return sprintf('d_%s_%s', $this->device_type, $this->serial_number);
+        $type = $this->device_type === 'd4h2' ? 'd4h' : $this->device_type;
+
+        return sprintf('d_%s_%s', $type, $this->serial_number);
     }
 
     public function productKey()
@@ -239,7 +268,8 @@ class Device extends Model
             't4' => new PuraMaxDevice($this),
             'd3' => new FreshElement3Device($this),
             'd4' => new FreshElementSoloDevice($this),
-            'd4h' => new YumshareSoloDevice($this),
+            'd4h' => $this->isD4h2() ? new YumshareSolo2Device($this) : new YumshareSoloDevice($this),
+            'd4h2' => new YumshareSolo2Device($this),
             'd4sh' => new YumshareDualDevice($this),
             't7' => new PurobotCrystalDevice($this),
             't6' => new PurobotUltraDevice($this),
@@ -259,7 +289,8 @@ class Device extends Model
             't4' => PuraMaxConfiguration::fromDevice($this),
             'd3' => FreshElement3Configuration::fromDevice($this),
             'd4' => FreshElementSoloConfiguration::fromDevice($this),
-            'd4h' => YumshareSoloConfiguration::fromDevice($this),
+            'd4h' => $this->isD4h2() ? YumshareSolo2Configuration::fromDevice($this) : YumshareSoloConfiguration::fromDevice($this),
+            'd4h2' => YumshareSolo2Configuration::fromDevice($this),
             'd4sh' => YumshareDualConfiguration::fromDevice($this),
             't7' => PurobotCrystalConfiguration::fromDevice($this),
             't6' => PurobotUltraConfiguration::fromDevice($this),
@@ -276,7 +307,8 @@ class Device extends Model
             't4' => new PuraMaxUI($this),
             'd3' => new FreshElement3UI($this),
             'd4' => new FreshElementSoloUI($this),
-            'd4h' => new YumshareSoloUI($this),
+            'd4h' => $this->isD4h2() ? new YumshareSolo2UI($this) : new YumshareSoloUI($this),
+            'd4h2' => new YumshareSolo2UI($this),
             'd4sh' => new YumshareDualUI($this),
             't7' => new PurobotCrystalUI($this),
             't6' => new PurobotUltraUI($this),

@@ -20,8 +20,20 @@ class DevSignupController extends Controller
     {
 
 
+        $existing = Device::where('serial_number', $request->get('sn'))->first();
+
+        // Gen2 D4H2 (Axera AX620Q) uses the same /6/d4h/* endpoints as D4H
+        // gen1, but its signup GET carries a non-empty camelCase `chipId`
+        // (and hardware revision) where the gen1 D4H Solo sends none.
+        $isD4h2Signup = ($deviceType === 'd4h' && filled($request->query('chipId') ?? $request->input('chipId')))
+            || ($deviceType === 'd4h' && (int) $request->get('hardware', 0) >= 2)
+            || ($deviceType === 'd4h2')
+            || ($existing && $existing->isD4h2());
+
         $update = [
             'firmware' => $request->get('firmware'),
+            'hardware' => $request->filled('hardware') ? (int) $request->get('hardware') : ($existing?->hardware),
+            'model_code' => $isD4h2Signup ? 1 : (int) ($existing?->model_code ?? 0),
             'mac' => $request->get('mac'),
             // UTC offset in hours (DST-aware) of the device's reported locale
             // (e.g. America/Los_Angeles), falling back to APP_TIMEZONE.
@@ -32,7 +44,7 @@ class DevSignupController extends Controller
             'locale' => $request->get('locale'),
             'bt_mac' => $request->get('bt_mac'),
             'ap_mac' => $request->get('ap_mac'),
-            'chip_id' => $request->get('chipid'),
+            'chip_id' => $request->query('chipId') ?? $request->input('chipId') ?? $request->get('chipid'),
             'device_type' => $deviceType,
         ];
 
