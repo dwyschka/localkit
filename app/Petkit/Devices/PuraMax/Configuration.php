@@ -278,6 +278,15 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
     )]
     public bool $sandSaving;
 
+    #[SettingSwitch(
+        technicalName: 'fixed_time_refresh',
+        name: 'Scheduled Deodorizing',
+        icon: 'mdi:spray-bottle',
+        valueTemplate: '{{ value_json.settings.fixedTimeRefresh }}',
+        commandTemplate: '{"fixedTimeRefresh":{{ value }}}'
+    )]
+    public bool $fixedTimeRefresh;
+
     #[Select(
         technicalName: 'stop_time',
         name: 'Stop Time',
@@ -481,6 +490,7 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
             'underweight' => ['bool'],
             'kitten' => ['bool'],
             'sandSaving' => ['bool'],
+            'fixedTimeRefresh' => ['bool'],
             'stopTime' => ['integer', 'min:0'],
             'sandFullWeight' => ['array', 'size:5'],
             'sandFullWeight.*' => ['integer', 'min:0'],
@@ -527,6 +537,7 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
             'underweight' => false,
             'kitten' => false,
             'sandSaving' => false,
+            'fixedTimeRefresh' => false,
             'stopTime' => 600,
             'sandFullWeight' => [],
             'disturbMode' => false,
@@ -587,6 +598,7 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
             'underweight' => new BooleanCast(),
             'kitten' => new BooleanCast(),
             'sandSaving' => new BooleanCast(),
+            'fixedTimeRefresh' => new BooleanCast(),
             'stopTime' => new IntegerCast(),
             'sandFullWeight' => new DTOCast(SandFullWeightDTO::class),
             'disturbMode' => new BooleanCast(),
@@ -646,6 +658,7 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
         $data['underweight'] = $config['settings']['underweight'] ?? null;
         $data['kitten'] = $config['settings']['kitten'] ?? null;
         $data['sandSaving'] = $config['settings']['sandSaving'] ?? null;
+        $data['fixedTimeRefresh'] = $config['settings']['fixedTimeRefresh'] ?? null;
         $data['stopTime'] = $config['settings']['stopTime'] ?? null;
         $data['sandFullWeight'] = $config['settings']['sandFullWeight'] ?? null;
         $data['disturbMode'] = $config['settings']['disturbMode'] ?? null;
@@ -704,6 +717,7 @@ class Configuration extends DeviceConfigurationDTO implements ConfigurationInter
                 'underweight' => $this->underweight,
                 'kitten' => $this->kitten,
                 'sandSaving' => $this->sandSaving,
+                'fixedTimeRefresh' => $this->fixedTimeRefresh,
                 'stopTime' => $this->stopTime,
                 'sandFullWeight' => $this->sandFullWeight,
                 'disturbMode' => $this->disturbMode,

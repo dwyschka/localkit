@@ -12,6 +12,7 @@ use App\Homeassistant\Settings as HomeassistantSettings;
 use App\Integrations\IntegrationDispatcher;
 use App\Models\User;
 use App\MQTT\Broker;
+use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
@@ -78,5 +79,13 @@ class AppServiceProvider extends ServiceProvider
         LocalkitSettings::apply();
         HomeassistantSettings::apply();
 
+        // Trusted only when asked for: the shipped image terminates TLS itself
+        // and sets HTTPS, so trusting forwarded headers by default would let
+        // any client claim its connection is secure. A panel behind another
+        // reverse proxy opts in with LOCALKIT_TRUSTED_PROXIES - and must, or
+        // the https redirect/hint never sees the proxy's X-Forwarded-Proto.
+        if (filled($proxies = config('localkit.https.trusted_proxies'))) {
+            TrustProxies::at($proxies);
+        }
     }
 }

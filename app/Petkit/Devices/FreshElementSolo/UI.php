@@ -86,21 +86,15 @@ class UI
                     ->helperText('Indicator light work within the following period')
                     ->label('Indicator Light'),
 
-                Hidden::make('configuration.settings.lightMultiRange.name')->default('lightMultiRange'),
-                Repeater::make('configuration.settings.lightMultiRange.ranges')
-                    ->columns(2)
-                    ->label('Screen Period')
-                    ->schema(
-                        [
-                            MinutesTimePicker::make('from')
-                                ->label('From')
-                                ->required(),
+                Section::make('Indicator Light Period')->schema([
+                    MinutesTimePicker::make('configuration.settings.lightRange.from')
+                        ->label('From'),
 
-                            MinutesTimePicker::make('till')
-                                ->label('Till')
-                                ->required(),
-                        ]
-                    ),
+                    MinutesTimePicker::make('configuration.settings.lightRange.till')
+                        ->label('Till'),
+                ])
+                    ->columns(2)
+                    ->columnSpanFull(),
 
                 Toggle::make('configuration.settings.feedSound')
                     ->helperText('Turn on the prompt tone, it will ring when the food is dispensing')
