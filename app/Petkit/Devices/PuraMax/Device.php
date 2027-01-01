@@ -27,6 +27,7 @@ use App\Petkit\BluetoothDevices\K3\Configuration as K3Configuration;
 use App\Petkit\BluetoothDevices\Message;
 use App\Petkit\DeviceActions;
 use App\Petkit\DeviceDefinition;
+use App\Petkit\Devices\Concerns\HasMultiRangeWireFormat;
 use App\Petkit\Devices\Configuration\ConfigurationInterface;
 use App\Petkit\DeviceStates;
 use Carbon\Carbon;
@@ -36,6 +37,8 @@ use WendellAdriel\ValidatedDTO\SimpleDTO;
 
 class Device implements DeviceDefinition, BluetoothProxyInterface
 {
+    use HasMultiRangeWireFormat;
+
     protected array $actions = [
         DeviceActions::START_CLEAN,
         DeviceActions::START_MAINTENANCE,
@@ -332,7 +335,7 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
 
     public function stopLightning(DeviceModel $record)
     {
-        ServiceStart::dispatchSync($record, 7);
+        ServiceEnd::dispatchSync($record, 7);
     }
 
     public function resetN50(DeviceModel $record) {
@@ -571,11 +574,10 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
             'k3Id' => (int)($k3?->petkit_id ?? 0),
             'btMac' => $this->device->bt_mac,
             'settings' => [
-                //test
-                'disturbRage' => [40,520],
-                'lightRange' => [0,1440],
-                'sandSaving' => 0,
-                'fixedTimeRefresh' => '1',
+                'disturbRange' => $this->firstRange($config->disturbMultiRange),
+                'lightRange' => $this->firstRange($config->lightMultiRange),
+                'sandSaving' => (int)$config->sandSaving,
+                'fixedTimeRefresh' => (int)$config->fixedTimeRefresh,
                 'sandType' => (int)$config->sandType,
                 'manualLock' => (int)$config->manualLock,
                 'lightMode' => (int)$config->lightMode,
