@@ -21,35 +21,12 @@ class DevScheduleGetResource extends PetkitHttpResource
 
         // Device types that model their own schedule (currently the T5,
         // whose ctrl uses flat id/type/time/repeats rows) answer this
-        // themselves. Everything else keeps the legacy placeholder payload.
+        // themselves. Everything else has no stored schedule to report -
+        // answer empty rather than inventing placeholder feeding times.
         if (method_exists($definition, 'toScheduleGet')) {
             return $definition->toScheduleGet();
         }
 
-        return [
-            [
-                'id' => 0,
-                'deviceId' => $this->petkit_id,
-                'time' => 460,
-                'type' => 0,
-                'repeats' => '1,2,3,4,5,6,7',
-                'updatedAt' => now()->timestamp
-            ],             [
-                'id' => 0,
-                'deviceId' => $this->petkit_id,
-                'time' => 700,
-                'type' => 0,
-                'repeats' => '1,2,3,4,5,6,7',
-                'updatedAt' => now()->timestamp
-            ],             [
-                'id' => 0,
-                'deviceId' => $this->petkit_id,
-                'time' => 1000,
-                'type' => 0,
-                'repeats' => '1,2,3,4,5,6,7',
-                'updatedAt' => now()->timestamp
-            ]
-
-        ];
+        return [];
     }
 }

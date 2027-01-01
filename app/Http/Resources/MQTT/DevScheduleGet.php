@@ -11,30 +11,12 @@ class DevScheduleGet extends JsonResource
     {
         $definition = $this->resource->definition();
 
-        // The T5 models its own flat schedule (id/type/time/repeats); every
-        // other type keeps the legacy placeholder payload.
+        // The T5 models its own flat schedule (id/type/time/repeats); other
+        // devices have no stored schedule here and must not be sent
+        // placeholder feeding times.
         $schedule = method_exists($definition, 'toScheduleGet')
             ? $definition->toScheduleGet()
-            : [
-                [
-                    'repeats' => '1,2,3,4,5,6,7',
-                    'id' => 470613,
-                    'time' => 460,
-                    'type' => 0,
-                ],
-                [
-                    'repeats' => '1,2,3,4,5,6,7',
-                    'id' => 470614,
-                    'time' => 700,
-                    'type' => 0,
-                ],
-                [
-                    'repeats' => '1,2,3,4,5,6,7',
-                    'id' => 470615,
-                    'time' => 1000,
-                    'type' => 0,
-                ],
-            ];
+            : [];
 
         return [
             'msgType' => 0,

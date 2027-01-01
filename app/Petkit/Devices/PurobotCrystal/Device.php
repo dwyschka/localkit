@@ -23,6 +23,7 @@ use App\Petkit\BluetoothDevices\BluetoothProxyInterface;
 use App\Petkit\BluetoothDevices\Message;
 use App\Petkit\DeviceActions;
 use App\Petkit\DeviceDefinition;
+use App\Petkit\Devices\Concerns\HasMultiRangeWireFormat;
 use App\Petkit\Devices\Configuration\ConfigurationInterface;
 use App\Petkit\DeviceStates;
 use Carbon\Carbon;
@@ -31,6 +32,8 @@ use Illuminate\Support\Str;
 
 class Device implements DeviceDefinition, BluetoothProxyInterface
 {
+    use HasMultiRangeWireFormat;
+
     public static $workingStates = [
         DeviceStates::CLEANING, DeviceStates::IDLE, DeviceStates::PET_IN,
     ];
@@ -565,26 +568,16 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
         ];
     }
 
-    public function toDeviceMultiConfig(): array {
+    public function toDeviceMultiConfig(): array
+    {
+        $settings = $this->getDevice()->configuration['settings'] ?? [];
+
         return [
-            "detectMultiRange" => json_encode([
-                "detectMultiRange" => [[0, 1440]]
-            ]),
-            "cameraMultiNew" => json_encode([
-                "cameraMultiNew" => [
-                    [
-                        "enable" => 1,
-                        "rpt" => "1,2,3,4,5,6,7",
-                        "time" => [[0, 1440]]
-                    ]
-                ]
-            ]),
-            "toneMultiRange" => json_encode([
-                "toneMultiRange" => [[1320, 360]]
-            ]),
-            "lightMultiRange" => json_encode([
-                "lightMultiRange" => [[0, 1440]]
-            ])
+            'detectMultiRange' => $this->wrappedRange('detectMultiRange', $settings['detectMultiRange'] ?? []),
+            'cameraMultiNew' => $this->wrappedCameraRange('cameraMultiNew', $settings['cameraMultiRange'] ?? []),
+            'cameraMultiRange' => $this->wrappedCameraRange('cameraMultiRange', $settings['cameraMultiRange'] ?? []),
+            'toneMultiRange' => $this->wrappedRange('toneMultiRange', $settings['toneMultiRange'] ?? []),
+            'lightMultiRange' => $this->wrappedRange('lightMultiRange', $settings['lightMultiRange'] ?? []),
         ];
     }
 

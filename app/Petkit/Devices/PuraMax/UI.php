@@ -123,6 +123,10 @@ class UI
                     ->disabled()
                     ->label('Scheduled Cleaning'),
 
+                Toggle::make('configuration.settings.fixedTimeRefresh')
+                    ->helperText('Enable scheduled deodorizing (the schedule itself is managed by the PetKit cloud)')
+                    ->label('Scheduled Deodorizing'),
+
                 Select::make('configuration.settings.stillTime')
                     ->label('Delayed Cleaning')
                     ->helperText('Set time interval before device starts cleaning')
