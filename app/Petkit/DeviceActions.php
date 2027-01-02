@@ -6,6 +6,7 @@ use Filament\Actions\Action;
 use Filament\Schemas\Schema;
 use Filament\Schemas\Components\Utilities\Get;
 use App\Helpers\OTAHelper;
+use App\Helpers\Time;
 use App\Jobs\ServiceEnd;
 use App\Jobs\ServiceStart;
 use App\Localkit\CameraInstaller;
@@ -18,6 +19,7 @@ use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Support\Enums\Width;
 use Filament\Support\Exceptions\Halt;
@@ -46,6 +48,7 @@ class DeviceActions
     public const RESET_CARDBOARD = 'reset_cardboard';
     public const RESET_DESICCANT = 'reset_desiccant';
     public const START_FEEDING = 'start_feeder';
+    public const SKIP_FEEDING = 'skip_feeding';
 
     public const LINK_WITH_K3 = 'link_with_k3';
     public const UNLINK_WITH_K3 = 'unlink_with_k3';
@@ -69,6 +72,52 @@ class DeviceActions
     public const PAUSE_CLEAN = 'pause_clean';
     public const CONTINUE_CLEAN = 'continue_clean';
     public const TERMINATE_CLEAN = 'terminate_clean';
+
+    /** Today's feedings with a switch each, to skip one just for today. */
+    public static function feedingsToday(): Action
+    {
+        return Action::make('Feedings Today')
+            ->icon('heroicon-o-calendar-days')
+            ->visible(fn(Device $record) => self::visible($record, self::SKIP_FEEDING))
+            ->modalHeading('Feedings Today')
+            ->modalDescription('Switch a feeding off to skip it just for today. The feeding plan stays as it is.')
+            ->modalSubmitActionLabel('Save')
+            ->schema(function (Device $record) {
+                $feedings = $record->definition()->feedingsToday($record);
+
+                if ($feedings === []) {
+                    return [Placeholder::make('none')->hiddenLabel()->content('No feedings are planned for today.')];
+                }
+
+                return array_map(fn(array $feeding, string $id) => Toggle::make('feedings.' . $id)
+                    ->label(Time::toTimeFromSeconds($feeding['t']))
+                    ->helperText('Amount: ' . implode(' + ', $feeding['amounts']) . ($feeding['past'] ? ' (over)' : ''))
+                    ->default(!$feeding['skipped'])
+                    ->disabled($feeding['past']), $feedings, array_keys($feedings));
+            })
+            ->action(function (Device $record, array $data) {
+                $record->refresh();
+                $definition = $record->definition();
+
+                try {
+                    $definition->skipFeedingsToday($record, array_keys(array_filter($data['feedings'] ?? [], fn($on) => !$on)));
+                } catch (Throwable $e) {
+                    Log::error('[Feeder] Skipping a feeding failed', ['device' => $record->id, 'exception' => $e]);
+                    Notification::make()->title('The feeder could not be reached. Nothing was changed.')->danger()->send();
+
+                    return;
+                }
+
+                $skipped = array_filter($definition->feedingsToday($record), fn(array $feeding) => $feeding['skipped']);
+
+                Notification::make()
+                    ->title($skipped === []
+                        ? 'All feedings run today'
+                        : 'Skipped today: ' . implode(', ', array_map(fn(array $feeding) => Time::toTimeFromSeconds($feeding['t']), $skipped)))
+                    ->success()
+                    ->send();
+            });
+    }
 
     /**
      * Every action here sends a command over MQTT, so none of them do
@@ -407,6 +456,7 @@ class DeviceActions
                         $definition->startFeeding($record, (int) $data['amount']);
                     }
                 }),
+            self::feedingsToday(),
             Action::make('Reset Add Water')
                 ->visible(fn(Device $record) => self::visible($record, self::RESET_ADD_WATER))
                 ->requiresConfirmation()

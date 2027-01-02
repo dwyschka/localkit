@@ -39,7 +39,7 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
         DeviceStates::WORKING, DeviceStates::IDLE,
     ];
     protected array $actions = [
-        DeviceActions::START_FEEDING, DeviceActions::RESET_DESICCANT
+        DeviceActions::START_FEEDING, DeviceActions::SKIP_FEEDING, DeviceActions::RESET_DESICCANT
     ];
 
     public function __construct(protected DeviceModel $device)

@@ -10,6 +10,7 @@ use App\Petkit\DeviceActions;
 use Filament\Actions;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
+use Illuminate\Support\Arr;
 
 class EditDevice extends EditRecord
 {
@@ -86,6 +87,8 @@ class EditDevice extends EditRecord
             $data['configuration']['schedule'] = [
                 'key' => $key,
                 'checksum' => md5(json_encode($groups)),
+                // Feedings skipped today stay skipped when the plan is edited.
+                ...Arr::only($record->fresh()?->configuration['schedule'] ?? [], ['skip']),
             ];
         }
 
@@ -116,6 +119,7 @@ class EditDevice extends EditRecord
             DeviceActions::update()
                 ->icon('heroicon-o-arrow-down-tray'),
             DeviceActions::updateLog(),
+            DeviceActions::feedingsToday(),
             Action::make('resetConfig')
                 ->label('Reset Config')
                 ->color('danger')

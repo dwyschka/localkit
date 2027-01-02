@@ -6,10 +6,13 @@ use App\Helpers\Time;
 use App\Events\DeviceActivity;
 use App\Jobs\FeedRealtime;
 use App\Jobs\ServiceStart;
+use App\Jobs\SetProperty;
 use App\Models\Device as DeviceModel;
 use App\Models\History;
 use App\Petkit\DeviceStates;
+use Carbon\Carbon;
 use Illuminate\Support\Arr;
+use Throwable;
 
 /**
  * Single source of truth for "how many hopper amounts does this feeder's
@@ -78,8 +81,7 @@ trait HandlesFeederSchedule
         // configuration['schedule'] is now just a pointer (['key'=>..,
         // 'checksum'=>..]) - the actual day-groups live in
         // device_schedules/device_schedule_items, see Device::scheduleGroups().
-        $key = $device->configuration['schedule']['key'] ?? 'default';
-        $schedule = $device->scheduleGroups($key);
+        $schedule = $this->groupsToSend($device);
 
         $latest = Time::calculateLatest($schedule);
         // calculateLatest() returns one entry per schedule item, sorted
@@ -114,8 +116,7 @@ trait HandlesFeederSchedule
     public function toFeedGet(): array
     {
         $unusedDays = [1, 2, 3, 4, 5, 6, 7];
-        $key = $this->device->configuration['schedule']['key'] ?? 'default';
-        $schedules = $this->device->scheduleGroups($key);
+        $schedules = $this->groupsToSend($this->device);
         $latest = Time::calculateLatest($schedules);
         // calculateLatest() returns one entry per schedule item, sorted
         // ascending by proximity; nextTick is the *last* (farthest) of them
@@ -149,6 +150,148 @@ trait HandlesFeederSchedule
             'nextTick' => $nextTick['t'],
             'latest' => $latest,
         ];
+    }
+
+    /**
+     * The day-groups with today's skipped feedings moved to a group of their
+     * own that leaves out today. The firmware has no way to skip a single
+     * feeding. Should restoreSkippedFeedings() never get through, the feeding
+     * is only missed on this weekday instead of being gone for good.
+     */
+    private function groupsToSend(DeviceModel $device): array
+    {
+        $schedule = $device->configuration['schedule'] ?? [];
+        $groups = $device->scheduleGroups($schedule['key'] ?? 'default');
+        $skipped = self::skippedToday($device);
+
+        if ($skipped === []) {
+            return $groups;
+        }
+
+        $today = self::todayAsRepeatDay();
+        $result = [];
+
+        foreach ($groups as $group) {
+            $days = explode(',', $group['re']);
+            [$skip, $keep] = in_array($today, $days, true)
+                ? Arr::partition($group['it'], fn(array $item) => in_array($item['id'], $skipped, true))
+                : [[], $group['it']];
+            $otherDays = array_diff($days, [$today]);
+
+            if ($keep !== []) {
+                $result[] = [...$group, 'it' => array_values($keep)];
+            }
+
+            if ($skip !== [] && $otherDays !== []) {
+                $result[] = [...$group, 're' => implode(',', $otherDays), 'it' => array_values($skip)];
+            }
+        }
+
+        return $result;
+    }
+
+    /** Today in the numbering of `re`: 1 is Sunday, see Time::$days. */
+    private static function todayAsRepeatDay(): string
+    {
+        return (string) (Carbon::now()->dayOfWeek + 1);
+    }
+
+    /** @return string[] ids of the feedings skipped today; a skip from another day no longer counts. */
+    private static function skippedToday(DeviceModel $device): array
+    {
+        $skip = $device->configuration['schedule']['skip'] ?? [];
+
+        return ($skip['date'] ?? '') === Carbon::now()->toDateString()
+            ? $skip['items'] ?? []
+            : [];
+    }
+
+    /** @return array<string, array{t: int, amounts: int[], skipped: bool, past: bool}> today's feedings by id, in order. */
+    public function feedingsToday(DeviceModel $device): array
+    {
+        $skipped = self::skippedToday($device);
+        $now = Carbon::now()->secondsSinceMidnight();
+        $feedings = [];
+
+        foreach ($device->scheduleGroups($device->configuration['schedule']['key'] ?? 'default') as $group) {
+            if (!in_array(self::todayAsRepeatDay(), explode(',', $group['re']), true)) {
+                continue;
+            }
+
+            foreach ($group['it'] as $item) {
+                $feedings[$item['id']] = [
+                    't' => (int) $item['t'],
+                    'amounts' => array_map('intval', array_values(Arr::only($item, static::amountKeys()))),
+                    'skipped' => in_array($item['id'], $skipped, true),
+                    'past' => $item['t'] <= $now,
+                ];
+            }
+        }
+
+        return Arr::sort($feedings, 't');
+    }
+
+    /**
+     * Skips exactly these feedings for the rest of today. Feedings that are
+     * already over keep their state. The plan itself is not touched.
+     *
+     * @param  string[]  $ids
+     *
+     * @throws Throwable when it can't be sent; nothing is skipped then
+     */
+    public function skipFeedingsToday(DeviceModel $device, array $ids): void
+    {
+        $items = array_keys(array_filter(
+            $this->feedingsToday($device),
+            fn(array $feeding, string $id) => $feeding['past'] ? $feeding['skipped'] : in_array($id, $ids, true),
+            ARRAY_FILTER_USE_BOTH,
+        ));
+
+        $previous = $device->configuration['schedule']['skip'] ?? null;
+        $this->storeSkip($device, $items === [] ? null : ['date' => Carbon::now()->toDateString(), 'items' => $items]);
+
+        try {
+            // SetProperty builds the payload itself, from the current plan.
+            SetProperty::dispatchSync($device, ['feed' => '']);
+        } catch (Throwable $e) {
+            $this->storeSkip($device, $previous);
+
+            throw $e;
+        }
+    }
+
+    /** Without the update events: they would send the plan too, and hide it when that fails. */
+    private function storeSkip(DeviceModel $device, ?array $skip): void
+    {
+        // The device may have reported a new state in the meantime.
+        $configuration = $device->refresh()->configuration;
+        unset($configuration['schedule']['skip']);
+
+        if ($skip !== null) {
+            $configuration['schedule']['skip'] = $skip;
+        }
+
+        $device->forceFill(['configuration' => $configuration])->saveQuietly();
+    }
+
+    /**
+     * Sends the full plan again once the day of a skip is over. Sent before the
+     * skip is cleared, so that a failure is tried again on the next run.
+     *
+     * @return bool whether the plan was sent
+     */
+    public function restoreSkippedFeedings(DeviceModel $device): bool
+    {
+        $date = $device->configuration['schedule']['skip']['date'] ?? '';
+
+        if ($date === '' || $date === Carbon::now()->toDateString() || !$device->mqtt_connected) {
+            return false;
+        }
+
+        SetProperty::dispatchSync($device, ['feed' => '']);
+        $this->storeSkip($device, null);
+
+        return true;
     }
 
     /**
