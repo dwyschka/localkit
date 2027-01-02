@@ -39,11 +39,12 @@ class DeviceIpAddressTest extends TestCase
         return $out;
     }
 
-    private function device(string $type, string $serialNumber = 'IP000000001'): Device
+    private function device(string $type, string $serialNumber = 'IP000000001', int $modelCode = 0): Device
     {
         return Device::create([
             'serial_number' => $serialNumber,
             'device_type' => $type,
+            'model_code' => $modelCode,
             'secret' => 'secret',
             'mqtt_subdomain' => 'localkit',
             'firmware' => '1.0.0',
@@ -64,7 +65,8 @@ class DeviceIpAddressTest extends TestCase
             'FreshElement3' => 'd3',
             'FreshElementSolo' => 'd4',
             'YumshareSolo' => 'd4h',
-            'YumshareDual' => 'd4sh',
+            'YumshareSolo2' => 'd4h',
+            'YumshareDual2' => 'd4sh',
             'PurobotCrystal' => 't7',
             'PurobotUltra' => 't6',
             'PurobotMax' => 't5',
@@ -72,7 +74,7 @@ class DeviceIpAddressTest extends TestCase
             'Unknown' => 't9',
         };
 
-        $model = $this->device($typeCode);
+        $model = $this->device($typeCode, modelCode: $device === 'YumshareSolo2' ? 1 : 0);
         $configuration = $model->configuration;
         $configuration['states']['ipAddress'] = '192.168.1.33';
         $model->update(['configuration' => $configuration]);

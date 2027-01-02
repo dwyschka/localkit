@@ -2,7 +2,7 @@
 
 namespace Tests\Unit;
 
-use App\Petkit\Devices\YumshareDual\Device;
+use App\Petkit\Devices\YumshareDual2\Device;
 use App\Petkit\Devices\YumshareSolo\Device as SoloDevice;
 use PHPUnit\Framework\TestCase;
 

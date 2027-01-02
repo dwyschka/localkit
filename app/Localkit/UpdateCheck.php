@@ -32,6 +32,7 @@ class UpdateCheck
      */
     private const FIRST_WITH_VERSION_FILE = [
         'd4h' => '2.1.0',
+        'd4h2' => '1.0.0',
         'd4sh2' => '2.1.0',
         'w7h' => '2.1.0',
         't5' => '1.1.0',

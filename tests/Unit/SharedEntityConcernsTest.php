@@ -49,7 +49,7 @@ class SharedEntityConcernsTest extends TestCase
         'PurobotUltra' => [
             'error', 'device_status', 'last_used_by', 'night', 'microphone',
         ],
-        'YumshareDual' => [
+        'YumshareDual2' => [
             'error', 'device_status', 'last_used_by', 'night', 'microphone',
             'action_feed', 'action_reset_desiccant', 'desiccant_durability',
         ],

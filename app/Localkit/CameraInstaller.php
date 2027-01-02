@@ -3,6 +3,7 @@
 namespace App\Localkit;
 
 use App\Models\Device;
+use App\Petkit\DeviceRegistry;
 use App\Petkit\TelnetClient;
 use InvalidArgumentException;
 use RuntimeException;
@@ -13,16 +14,6 @@ use RuntimeException;
  */
 class CameraInstaller
 {
-    /** Device types there are installers for, and the names those go by. */
-    private const TYPES = [
-        'd4h' => 'd4h',
-        'd4sh' => 'd4sh2',
-        'w7h' => 'w7h',
-        't5' => 't5',
-        't6' => 't6',
-        't7' => 't7',
-    ];
-
     /**
      * Written by the installers to /system or /opt, depending on the model.
      * The quotes keep the echoed command, which the terminal may wrap
@@ -46,12 +37,12 @@ class CameraInstaller
     /** Not isNextGen(): the T5 has an installer, but no live view. */
     public static function supports(Device $device): bool
     {
-        return isset(self::TYPES[$device->device_type]);
+        return self::type($device) !== null;
     }
 
     public static function type(Device $device): ?string
     {
-        return self::TYPES[$device->device_type] ?? null;
+        return DeviceRegistry::installerType($device);
     }
 
     /**

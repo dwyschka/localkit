@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Petkit\Devices\YumshareDual;
+namespace App\Petkit\Devices\YumshareSolo2;
 
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\View;
@@ -44,10 +44,6 @@ class UI
                     ->helperText('Normally reported by the device. Set it by hand if it stays empty or wrong - the device overwrites it as soon as it reports an address itself.')
                     ->ip()
                     ->placeholder('192.168.1.42'),
-                TextInput::make('configuration.states.bowl')
-                    ->label('Bowl')
-                    ->readOnly()
-                    ->disabled(true),
             ]),
             Section::make('Consumables')->columns(2)->schema([
                 TextInput::make('configuration.consumables.desiccantDurability')->numeric(),
@@ -63,26 +59,17 @@ class UI
                 })->readOnly()->disabled(true),
             ]),
             Section::make('Feeding')->columns(2)->schema([
-                TextInput::make('configuration.settings.amount1')
-                    ->label('Feed Amount Hopper 1')
+                TextInput::make('configuration.settings.amount')
+                    ->label('Feeding Amount')
                     ->helperText('Default amount for manual feeding')
+                    ->numeric(),
+                TextInput::make('configuration.settings.factor')
+                    ->label('Factor')
+                    ->helperText('Grams per portion. The feeder only dispenses whole portions (amount / factor, rounded down) and reports each one as this many grams, so set it to your measured portion weight. 0 turns the conversion off: amounts are then counted in portions.')
                     ->numeric()
-                    ->minValue(0),
-                TextInput::make('configuration.settings.amount2')
-                    ->label('Feed Amount Hopper 2')
-                    ->helperText('Default amount for manual feeding')
-                    ->numeric()
-                    ->minValue(0),
-                TextInput::make('configuration.settings.factor1')
-                    ->label('Hopper 1 Calibration Factor')
-                    ->helperText('Grams per portion for the first hopper. The feeder only dispenses whole portions (amount / factor, rounded down) and reports each one as this many grams, so set it to your measured portion weight. 0 turns the conversion off: amounts are then counted in portions.')
-                    ->numeric()
-                    ->minValue(0),
-                TextInput::make('configuration.settings.factor2')
-                    ->label('Hopper 2 Calibration Factor')
-                    ->helperText('Grams per portion for the second hopper. The feeder only dispenses whole portions (amount / factor, rounded down) and reports each one as this many grams, so set it to your measured portion weight. 0 turns the conversion off: amounts are then counted in portions.')
-                    ->numeric()
-                    ->minValue(0),
+                    ->integer()
+                    ->minValue(0)
+                    ->maxValue(100),
             ]),
             Section::make('Media')->schema([
                 View::make('camera_stream')->viewData(fn($record): array => [
@@ -116,13 +103,13 @@ class UI
                 Toggle::make('configuration.settings.timeDisplay')
                     ->label('Timestamp Display'),
 
+                Toggle::make('configuration.settings.eatVideo')
+                    ->helperText('Feature not Available: YUMSHARE video/photo will not be uploaded to the cloud after turning off')
+                    ->label('YUMSHARE Video/Photo Upload'),
+
                 Toggle::make('configuration.settings.smartFrame')
                     ->label('Pet Tracking')
                     ->helperText('Highlight the pet when it is detected'),
-
-                Toggle::make('configuration.settings.feedPicture')
-                    ->label('Feeding Photo')
-                    ->helperText('Save a photo to the cloud when food is dispensed'),
 
                 Fieldset::make('Detection')->schema([
                     Toggle::make('configuration.settings.petDetection')
@@ -164,15 +151,8 @@ class UI
                             2 => 2,
                             3 => 3,
                             4 => 4
-                        ]),
-
-                    TextInput::make('configuration.settings.detectInterval')
-                        ->label('Detection Interval')
-                        ->helperText('Minimum time between detection notifications (seconds)')
-                        ->numeric()
-                        ->minValue(0)
-                        ->suffix('sec'),
-                ])->columnSpanFull(),
+                        ])
+                ])->columnSpanFull()
             ]),
 
             Section::make('Feeding Plan')
@@ -241,16 +221,8 @@ class UI
                                         ->label('id')
                                         ->required(),
 
-                                    TextInput::make('a1')
-                                        ->label('Amount Hopper 1')
-                                        ->numeric()
-                                        ->required()
-                                        ->integer()
-                                        ->dehydrateStateUsing(fn($state) => (int)$state)
-                                        ->suffix('amount'),
-
-                                    TextInput::make('a2')
-                                        ->label('Amount Hopper 2')
+                                    TextInput::make('a')
+                                        ->label('Amount')
                                         ->numeric()
                                         ->required()
                                         ->integer()
@@ -261,7 +233,7 @@ class UI
                                         ->label('Time (seconds)')
                                         ->required(),
                                 ])
-                                ->columns(3)
+                                ->columns(2)
                                 ->addActionLabel('Add Schedule Item')
                                 ->minItems(1)
                                 ->collapsible()
@@ -282,8 +254,7 @@ class UI
                                     });
 
                                     $data = collect($state)->map(fn($s) => [
-                                        'a1' => $s['a1'],
-                                        'a2' => $s['a2'],
+                                        'a' => $s['a'],
                                         'id' => $s['id'],
                                         't' => $s['t'],
                                     ])->toArray();
@@ -298,9 +269,8 @@ class UI
                                         $minutes = floor(($seconds % 3600) / 60);
                                         $time = sprintf('%02d:%02d', $hours, $minutes);
                                     }
-                                    $amount1 = $state['a1'] ?? '';
-                                    $amount2 = $state['a2'] ?? '';
-                                    return $time ? "{$time} ({$amount1}g / {$amount2}g)" : 'New Item';
+                                    $amount = $state['a'] ?? '';
+                                    return $time ? "{$time} ({$amount}g)" : 'New Item';
                                 }),
                         ])
                         ->columns(1)
@@ -341,20 +311,21 @@ class UI
                 Toggle::make('configuration.settings.soundEnable')->label('Voice for Food Dispensing'),
                 Toggle::make('configuration.settings.feedSound')->label('Feed Completion Sound'),
 
-
                 Fieldset::make('Do not Disturb')->columns(1)->schema([
                     Toggle::make('configuration.settings.toneMode')->label('Do not disturb'),
-                    Repeater::make('configuration.settings.toneMultiRange')
+                    Hidden::make('configuration.settings.toneMultiRange.name')->default('toneMultiRange'),
+                    Repeater::make('configuration.settings.toneMultiRange.ranges')
                         ->columns(2)
                         ->label('Undisturbed Period')
                         ->reorderableWithButtons()
                         ->schema([
-                            MinutesTimePicker::make('0')
-                                ->label('From'),
+                            MinutesTimePicker::make('from'),
 
-                            MinutesTimePicker::make('1')
-                                ->label('Till')
+                            MinutesTimePicker::make('till')
                         ])
+                        ->dehydrateStateUsing(function ($state) {
+                            return $state;
+                        })
                 ])->columnSpanFull(),
             ]),
             Section::make('Settings')->columns(2)->schema([
@@ -362,9 +333,7 @@ class UI
                     ->helperText('Activate the sound alarm when the food container runs empty. To end the alarm press the dispense button')
                     ->label('Refill Alarm'),
 
-                Section::make('Alarm Period')
-                    ->statePath('configuration.settings.foodWarnRange')
-                    ->schema([
+                Section::make('Alarm Period')->schema([
                     MinutesTimePicker::make('from'),
 
                     MinutesTimePicker::make('till')
@@ -382,17 +351,17 @@ class UI
                     ->helperText('Indicator light work within the following period')
                     ->label('Indicator Light'),
 
-                Repeater::make('configuration.settings.lightMultiRange')
+                Hidden::make('configuration.settings.lightMultiRange.name')->default('lightMultiRange'),
+                Repeater::make('configuration.settings.lightMultiRange.ranges')
                     ->columns(2)
-                    ->columnSpanFull()
                     ->label('Screen Period')
                     ->schema(
                         [
-                            MinutesTimePicker::make('0')
+                            MinutesTimePicker::make('from')
                                 ->label('From')
                                 ->required(),
 
-                            MinutesTimePicker::make('1')
+                            MinutesTimePicker::make('till')
                                 ->label('Till')
                                 ->required(),
                         ]
@@ -400,13 +369,10 @@ class UI
 
             ]),
             Section::make('AI LAB')->columns(2)->schema([
-                Toggle::make('configuration.settings.vomitDetection')
-                    ->label('Vomit Detection')
-                    ->helperText('Uses AI behavior recognition to detect signs of vomiting in cats and sends an instant notification'),
-
-                // Same values as the Petkit app's D4SH "Surplus Food Control"
-                // screen (ControlFoodMainFragment): an on/off switch plus a
-                // Low/Moderate/Full level, defaulting to Moderate when enabled.
+                // Same values as the Petkit app's "Surplus Food Control"
+                // screen: an on/off switch plus a Low/Moderate/Full level,
+                // defaulting to Moderate when enabled. Device::toDeviceInfo()
+                // turns them into the percentage the firmware expects.
                 Select::make('configuration.settings.surplusControl')
                     ->label('Surplus Food Control')
                     ->helperText('Pause scheduled feeds while the camera sees leftover food in the bowl')
@@ -414,6 +380,8 @@ class UI
                         0 => 'off',
                         1 => 'on',
                     ])
+                    // Older configs stored a percentage here (default 60) - any non-zero value is "on".
+                    ->formatStateUsing(fn ($state) => (int) $state > 0 ? 1 : 0)
                     ->live()
                     ->afterStateUpdated(function (Get $get, Set $set, $state) {
                         if ((int) $state === 1 && !in_array((int) $get('configuration.settings.surplusStandard'), [1, 2, 3], true)) {
@@ -429,7 +397,18 @@ class UI
                         2 => 'Moderate',
                         3 => 'Full',
                     ])
-                    ->visible(fn (Get $get) => (int) $get('configuration.settings.surplusControl') === 1),
+                    ->visible(fn (Get $get) => (int) $get('configuration.settings.surplusControl') > 0),
+            ]),
+
+            Section::make('Gen 2 (D4H2)')->columns(2)->schema([
+                Toggle::make('configuration.settings.moveTracking')->label('Move Tracking'),
+                Toggle::make('configuration.settings.petTracking')->label('Pet Tracking'),
+                TextInput::make('configuration.settings.trackerLimit')->label('Tracker Limit')->numeric()->integer()->minValue(0),
+                TextInput::make('configuration.settings.trackerInterval')->label('Tracker Interval')->numeric()->integer()->minValue(0),
+                Toggle::make('configuration.settings.vomitDetection')->label('Vomit Detection'),
+                Toggle::make('configuration.settings.lapseVideo')->label('Time Lapse Video'),
+                TextInput::make('configuration.settings.lapseTime')->label('Time Lapse Interval')->numeric()->integer()->minValue(0),
+                TextInput::make('configuration.settings.lapseEnd')->label('Time Lapse End')->numeric()->integer()->minValue(0),
             ]),
 
             Section::make('Unknown')->columns(3)->schema([
@@ -437,10 +416,6 @@ class UI
                     ->columnSpanFull()
                     ->view('filament.forms.warning')
                     ->viewData(['message' => 'Its Unknown, because the changes are not verified']),
-                Toggle::make('configuration.settings.upload')
-                    ->label('Upload')
-                    ->helperText('Enable cloud upload (unverified)'),
-
             ]),
 
 

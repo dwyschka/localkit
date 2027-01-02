@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Filament\Resources\DeviceResource\Pages\EditDevice;
 use App\Models\Device;
-use App\Petkit\Devices\YumshareDual\UI;
+use App\Petkit\Devices\YumshareDual2\UI;
 use Filament\Schemas\Concerns\InteractsWithSchemas;
 use Filament\Schemas\Contracts\HasSchemas;
 use Filament\Schemas\Schema;

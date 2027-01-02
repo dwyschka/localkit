@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Petkit\Devices\YumshareDual;
+namespace App\Petkit\Devices\YumshareSolo2;
 
 use stdClass;
 use App\DTOs\PetkitDTOInterface;
@@ -14,7 +14,6 @@ use App\Jobs\SetProperty;
 use App\Models\BluetoothDevice;
 use App\Models\Device as DeviceModel;
 use App\Models\History;
-use App\Models\Pet;
 use App\MQTT\Broker;
 use App\MQTT\GenericReply;
 use App\Petkit\BluetoothDevices\BluetoothProxyInterface;
@@ -32,8 +31,8 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
     use HandlesFeederSchedule;
     use HandlesSurplusControl;
 
-    /** schedule.md §4e/§4f: this is D4SH, the one confirmed dual-hopper feeder (a1/a2). */
-    public const FEEDER_COUNT = 2;
+    /** schedule.md §4e: confirmed single-hopper (only 'a', never 'a1'/'a2') at the wire-protocol level. */
+    public const FEEDER_COUNT = 1;
 
     public static $workingStates = [
         DeviceStates::WORKING, DeviceStates::IDLE,
@@ -47,27 +46,44 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
 
     }
 
+    /**
+     * Identify the AX620Q Gen 2 from its sign-up payload.
+     *
+     * Both D4H generations use the same /6/d4h endpoint. The AX620Q firmware
+     * sends a non-empty camelCase `chipId` and a hardware revision; the
+     * Ingenic Gen 1 D4H sends neither.
+     *
+     * @param array<string, mixed> $signup
+     */
+    public static function matchesSignup(array $signup): bool
+    {
+        return filled($signup['chipId'] ?? null)
+            || (int) ($signup['hardware'] ?? 0) >= 2;
+    }
+
     public function subscribedTopics(): array
     {
-        return array_values(array_unique([
+        return [
             sprintf('/ota/device/upgrade/%s/%s', $this->device->productKey(), $this->device->deviceName()),
             sprintf('/sys/%s/%s/thing/service/property/set', $this->device->productKey(), $this->device->deviceName()),
-            sprintf('/sys/%s/%s/thing/service/discern', $this->device->productKey(), $this->device->deviceName()),
             sprintf('/sys/%s/%s/thing/service/feed_realtime', $this->device->productKey(), $this->device->deviceName()),
             sprintf('/sys/%s/%s/thing/service/connect', $this->device->productKey(), $this->device->deviceName()),
             sprintf('/sys/%s/%s/thing/service/ble', $this->device->productKey(), $this->device->deviceName()),
+            sprintf('/sys/%s/%s/thing/service/power', $this->device->productKey(), $this->device->deviceName()),
+            sprintf('/sys/%s/%s/thing/service/reset_pet', $this->device->productKey(), $this->device->deviceName()),
+            sprintf('/sys/%s/%s/thing/service/lapse', $this->device->productKey(), $this->device->deviceName()),
+            sprintf('/sys/%s/%s/thing/service/feed_realtime_cancel', $this->device->productKey(), $this->device->deviceName()),
+            sprintf('/sys/%s/%s/thing/service/play_sound', $this->device->productKey(), $this->device->deviceName()),
+            sprintf('/sys/%s/%s/thing/service/privacy', $this->device->productKey(), $this->device->deviceName()),
             sprintf('/sys/%s/%s/thing/event/ble_relay_start/post_reply', $this->device->productKey(), $this->device->deviceName()),
             sprintf('/sys/%s/%s/thing/event/ble_relay_over/post_reply', $this->device->productKey(), $this->device->deviceName()),
             sprintf('/sys/%s/%s/thing/event/ble_response/post_reply', $this->device->productKey(), $this->device->deviceName()),
-            // The feeder repeats feed_start and feed_over until it gets the reply,
-            // and the broker only passes on topics listed here.
-            ...array_map(fn(string $topic) => $topic . '_reply', array_keys($this->stateTopics())),
-        ]));
+        ];
     }
 
     public static function deviceName()
     {
-        return 'Petkit YumShare Dual';
+        return 'Petkit YumShare Solo 2';
     }
 
     public function stateTopics(): array
@@ -77,31 +93,45 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
                 $content = json_decode($message?->params?->content, false);
                 Message::handleProxyMessage($content);
 
-                $this->parseState($device, $message);
-
                 $this->reply($topic, $message);
             },
             sprintf('/sys/%s/%s/thing/event/feed_stop/post', $this->device->productKey(), $this->device->deviceName()) => function (DeviceModel $device, string $topic, stdClass|null $message) {
-                $this->parseState($device, $message);
-                $this->reply($topic, $message);
+                $state = json_decode($message?->params?->state, false);
+                $device->update([
+                    'working_state' => DeviceStates::IDLE->value,
+                    'error' => $this->prepareErrorReporting($state),
+                    'configuration' => $this->updateConfiguration($state)
+                ]);
             },
             sprintf('/sys/%s/%s/thing/event/property_post/post', $this->device->productKey(), $this->device->deviceName()) => function (DeviceModel $device, string $topic, stdClass|null $message) {
-                $this->parseState($device, $message);
-                $this->reply($topic, $message);
+                $state = json_decode($message?->params?->state, false);
+                $device->update([
+                    'working_state' => DeviceStates::IDLE->value,
+                    'error' => $this->prepareErrorReporting($state),
+                    'configuration' => $this->updateConfiguration($state)
+                ]);
             },
             sprintf('/sys/%s/%s/thing/event/feed_over/post', $this->device->productKey(), $this->device->deviceName()) => function (DeviceModel $device, string $topic, stdClass|null $message) {
                 $this->mergeHistory($message?->params?->event_id ?? null, $message?->params?->content ?? null, DeviceStates::WORKING->value);
                 $this->publishDispenseEvent($device, $message?->params?->content ?? null);
 
-                $this->parseState($device, $message);
-                $this->reply($topic, $message);
+                $state = json_decode($message?->params?->state, false);
+                $device->update([
+                    'working_state' => DeviceStates::IDLE->value,
+                    'error' => $this->prepareErrorReporting($state),
+                    'configuration' => $this->updateConfiguration($state)
+                ]);
             },
             sprintf('/sys/%s/%s/thing/event/eat_over/post', $this->device->productKey(), $this->device->deviceName()) => function (DeviceModel $device, string $topic, stdClass|null $message) {
                 $this->mergeHistory($message?->params?->event_id, $message?->params?->content);
                 DeviceActivity::dispatch($device, 'eat_over');
 
-                $this->parseState($device, $message);
-                $this->reply($topic, $message);
+                $state = json_decode($message?->params?->state, false);
+                $device->update([
+                    'working_state' => DeviceStates::IDLE->value,
+                    'error' => $this->prepareErrorReporting($state),
+                    'configuration' => $this->updateConfiguration($state)
+                ]);
             },
             sprintf('/sys/%s/%s/thing/event/eat_start/post', $this->device->productKey(), $this->device->deviceName()) => function (DeviceModel $device, string $topic, stdClass|null $message) {
                 if (isset($message->params->event_id)) {
@@ -114,12 +144,21 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
                     DeviceActivity::dispatch($device, 'eat_start');
                 }
 
-                $this->parseState($device, $message);
-                $this->reply($topic, $message);
+                $state = json_decode($message?->params?->state, false);
+                $device->update([
+                    'working_state' => DeviceStates::IDLE->value,
+                    'error' => $this->prepareErrorReporting($state),
+                    'configuration' => $this->updateConfiguration($state)
+                ]);
             },
             sprintf('/sys/%s/%s/thing/event/move_detect/post', $this->device->productKey(), $this->device->deviceName()) => function (DeviceModel $device, string $topic, stdClass|null $message) {
-                $this->parseState($device, $message);
-                $this->reply($topic, $message);
+                $state = json_decode($message?->params?->state, false);
+
+                $device->update([
+                    'working_state' => DeviceStates::IDLE->value,
+                    'error' => $this->prepareErrorReporting($state),
+                    'configuration' => $this->updateConfiguration($state)
+                ]);
             },
             sprintf('/sys/%s/%s/thing/event/pet_detect/post', $this->device->productKey(), $this->device->deviceName()) => function (DeviceModel $device, string $topic, stdClass|null $message) {
                 if (isset($message->params->event_id)) {
@@ -132,19 +171,17 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
                     DeviceActivity::dispatch($device, 'detect');
                 }
 
-                $this->parseState($device, $message);
-                $this->reply($topic, $message);
-            },
-            sprintf('/sys/%s/%s/thing/event/pet_discern/post', $this->device->productKey(), $this->device->deviceName()) => function (DeviceModel $device, string $topic, stdClass|null $message) {
-                $content = json_decode($message?->params?->content ?? '{}', true);
+                $state = json_decode($message?->params?->state, false);
 
-                $this->mergeHistory($content['related_event'] ?? null, $message?->params?->content);
-
-                $this->parseState($device, $message);
-                $this->reply($topic, $message);
+                $device->update([
+                    'working_state' => DeviceStates::IDLE->value,
+                    'error' => $this->prepareErrorReporting($state),
+                    'configuration' => $this->updateConfiguration($state)
+                ]);
             },
             sprintf('/sys/%s/%s/thing/event/feed_start/post', $this->device->productKey(), $this->device->deviceName()) => function (DeviceModel $device, string $topic, stdClass|null $message) {
                 $content = json_decode($message?->params?->content, false);
+                $state = json_decode($message?->params?->state, false);
 
                 History::updateOrCreate(['messageId' => $message->params->event_id], [
                     'pet_id' => null,
@@ -153,8 +190,11 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
                     'device_id' => $device->id
                 ]);
 
-                $this->parseState($device, $message, DeviceStates::WORKING->value);
-                $this->reply($topic, $message);
+                $device->update([
+                    'working_state' => DeviceStates::WORKING->value,
+                    'error' => $this->prepareErrorReporting($state),
+                    'configuration' => $this->updateConfiguration($state)
+                ]);
             },
             // error_start/error_over do NOT share one event_id the way
             // feed_start/feed_over does - each derives its own event_id
@@ -165,8 +205,8 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
             // ({"start_time":<int>,"err":"<string>"}) - reconstruct
             // error_start's messageId from it by swapping this event's own
             // timestamp suffix for that start_time. Distinct from
-            // parseState()'s state-embedded error flag - this logs an
-            // actual ERROR-type activity entry with a start/end.
+            // prepareErrorReporting()'s state-embedded flag above - this
+            // logs an actual ERROR-type activity entry with a start/end.
             sprintf('/sys/%s/%s/thing/event/error_start/post', $this->device->productKey(), $this->device->deviceName()) => function (DeviceModel $device, string $topic, stdClass|null $message) {
                 $content = json_decode($message?->params?->content ?? '{}', true) ?? [];
 
@@ -202,20 +242,11 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
 
     /**
      * Merges a follow-up event's content into the History row created for
-     * the event it belongs to (found by messageId - either the same
-     * event_id for start/over pairs like eat_start/eat_over, or a
-     * related_event back-reference like pet_discern -> pet_detect).
-     * Silently does nothing if there's no matching row (e.g. the start
-     * event arrived before this code existed, or was never sent).
-     *
-     * pet_discern arrives asynchronously after pet_detect and carries the
-     * actually-identified pet in content.pet_id (0 means no match, per
-     * confirmed live capture) - that needs to land on the row's own pet_id
-     * column, not just get folded into parameters, or $history->pet stays
-     * null forever even once the device has resolved who it saw.
+     * the event it belongs to (found by messageId - the same event_id for
+     * start/over pairs like eat_start/eat_over).
      *
      * A scheduled (device-triggered) feed never sends feed_start at all -
-     * only feed_over fires (confirmed via a live D4SH capture,
+     * only feed_over fires (confirmed via a live D4H-family capture,
      * content.manual=0 with no preceding feed_start event_id) - so with no
      * $type given, this used to silently drop the whole feed. Passing
      * $type lets a caller opt into creating the row itself from *_over's
@@ -238,7 +269,7 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
 
             History::create([
                 'messageId' => $messageId,
-                'pet_id' => !empty($content['pet_id']) ? $content['pet_id'] : null,
+                'pet_id' => null,
                 'type' => $type,
                 'parameters' => $content,
                 'device_id' => $this->device->id,
@@ -252,59 +283,7 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
                 ...$history->parameters,
                 ...$content,
             ],
-            ...(!empty($content['pet_id']) ? ['pet_id' => $content['pet_id']] : []),
         ]);
-
-        if (!empty($content['pet_id'])) {
-            $this->setLastUsedBy((int) $content['pet_id']);
-        }
-    }
-
-    /**
-     * "Last used by" is device state, not history - it reflects whichever
-     * pet was most recently resolved for this device, independent of which
-     * topic/event that resolution came from.
-     */
-    private function setLastUsedBy(int $petId): void
-    {
-        $configuration = $this->configurationDefinition();
-        $configuration->lastUsedByPetId = $petId;
-        $configuration->lastUsedByName = Pet::find($petId)?->name;
-
-        $this->getDevice()->update([
-            'configuration' => $configuration->toArray(),
-        ]);
-    }
-
-    /**
-     * Checks the message for a `state` attribute and, if present, parses it the
-     * same way the property_post topic does: updating the working state, error
-     * reporting and the stored configuration.
-     *
-     * @param callable(stdClass):void|null $mutate Optional hook applied to the
-     *         decoded state after the base update (used for transient detection flags).
-     */
-    private function parseState(DeviceModel $device, ?stdClass $message, string $workingState = DeviceStates::IDLE->value, ?callable $mutate = null): void
-    {
-        if (!isset($message->params->state)) {
-            return;
-        }
-
-        $state = json_decode($message->params->state, false);
-
-        if (is_null($state)) {
-            return;
-        }
-
-        $device->update([
-            'working_state' => $workingState,
-            'error' => $this->prepareErrorReporting($state),
-            'configuration' => $this->updateConfiguration($state)
-        ]);
-
-        if ($mutate !== null) {
-            $mutate($state);
-        }
     }
 
     private function reply(string $topic, ?stdClass $message)
@@ -315,7 +294,7 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
 
     private function updateDevice(?stdClass $message)
     {
-        $hasError = $message->params->food1 == 0 || $message->params->food2 == 0;
+        $hasError = $message->params->food == 0;
         $isFeeding = $message->params->feeding == 1;
         $err = null;
 
@@ -378,9 +357,9 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
     /**
      * Settings and schedule can both change in the same save (e.g. toggling
      * camera while also editing feed times) - the device takes those
-     * together in one property_set, same as W5's combined setMode() write,
-     * so both diffs are merged into a single dispatch rather than the
-     * settings diff silently winning over a schedule change or vice versa.
+     * together in one property_set, so both diffs are merged into a single
+     * dispatch rather than the settings diff silently winning over a
+     * schedule change or vice versa.
      */
     public function propertyChange(DeviceModel $device): void
     {
@@ -443,16 +422,10 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
     #[HomeassistantTopic('action/start')]
     public function action(stdClass $message): void
     {
-        $action = $message->action ?? null;
+        $action = $message->action;
         switch ($action) {
             case 'feed':
                 $this->startFeeding($this->getDevice());
-                break;
-            case 'feed_hopper_1':
-                $this->startFeeding($this->getDevice(), null, 0);
-                break;
-            case 'feed_hopper_2':
-                $this->startFeeding($this->getDevice(), 0, null);
                 break;
             case 'reset_desiccant':
                 $this->resetDesiccant($this->getDevice());
@@ -471,7 +444,6 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
     {
         $config = $this->device->configuration['settings'];
 
-
         return [
             'id' => $this->device->petkit_id,
             'mac' => $this->device->mac,
@@ -479,8 +451,10 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
             'secret' => $this->device->secret ?? '',
             'timezone' => $this->device->timezone,
             'locale' => $this->device->locale,
-            'shareOpen' => (int)$config['shareOpen'],
-            'typeCode' => (int)$config['typeCode'] ?? 0
+            'shareOpen' => (int) ($config['shareOpen'] ?? 0),
+            'typeCode' => (int) ($config['typeCode'] ?? 1),
+            'modelCode' => 1,
+            'hardware' => (int) ($this->device->hardware ?? 1),
         ];
     }
 
@@ -497,81 +471,97 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
             'timezone' => $this->device->timezone,
             'signupAt' => $this->device->created_at->format('Y-m-d\TH:i:s.v\+0000'),
             'locale' => $this->device->locale,
-            'shareOpen' => (int)$config['shareOpen'],
-            'autoUpgrade' => (int)$config['autoUpgrade'],
-            'modelCode' => 0,
+            'hardware' => (int) ($this->device->hardware ?? 1),
+            'shareOpen' => (int) ($config['shareOpen'] ?? 0),
+            'autoUpgrade' => (int) ($config['autoUpgrade'] ?? 0),
+            'modelCode' => 1,
             'familyId' => 0,
             'btMac' => $this->device->bt_mac,
-            'typeCode' => (int)$config['typeCode'],
+            'typeCode' => (int) ($config['typeCode'] ?? 1),
             'settings' => [
-                'timeDisplay' => (int)$config['timeDisplay'],
-                'night' => (int)$config['night'],
-                'microphone' => (int)$config['microphone'],
-                'factor1' => (int)$config['factor1'],
-                'factor2' => (int)$config['factor2'],
-                'foodWarn' => (int)$config['foodWarn'],
+                'foodWarn' => (int) $config['foodWarn'],
                 'foodWarnRange' => $config['foodWarnRange'],
-                'lightMode' => (int)$config['lightMode'],
+                'manualLock' => (int) $config['manualLock'],
+                'lightMode' => (int) $config['lightMode'],
                 'lightMultiRange' => $config['lightMultiRange'],
-                'toneMode' => (int)$config['toneMode'],
-                'toneMultiRange' => $config['toneMultiRange'],
-                'manualLock' => (int)$config['manualLock'],
-                'CTime' => (int)$config['CTime'],
-                'camera' => (int)$config['camera'],
                 'cameraMultiRange' => $config['cameraMultiRange'],
                 'cameraRangeTable' => $config['cameraRangeTable'],
-                'moveDetection' => (int)$config['moveDetection'],
-                'moveSensitivity' => (int)$config['moveSensitivity'],
-                'petDetection' => (int)$config['petDetection'],
-                'petSensitivity' => (int)$config['petSensitivity'],
-                'eatDetection' => (int)$config['eatDetection'],
-                'eatSensitivity' => (int)$config['eatSensitivity'],
-                'detectInterval' => (int)$config['detectInterval'],
+                'cameraMultiNew' => $config['cameraMultiNew'],
+                'factor' => $config['factor'],
+                'camera' => (int) $config['camera'],
+                'microphone' => (int) $config['microphone'],
+                'night' => (int) $config['night'],
+                'timeDisplay' => (int) $config['timeDisplay'],
+                'feedPicture' => (int) $config['feedPicture'],
+                'eatVideo' => (int) $config['eatVideo'],
+                'moveDetection' => (int) $config['moveDetection'],
+                'moveTracking' => (int) $config['moveTracking'],
+                'moveSensitivity' => (int) $config['moveSensitivity'],
+                'petDetection' => (int) $config['petDetection'],
+                'petTracking' => (int) $config['petTracking'],
+                'petSensitivity' => (int) $config['petSensitivity'],
+                'eatDetection' => (int) $config['eatDetection'],
+                'eatSensitivity' => (int) $config['eatSensitivity'],
+                'detectInterval' => (int) $config['detectInterval'],
                 'detectMultiRange' => $config['detectMultiRange'],
-                'feedPicture' => (int)$config['feedPicture'],
-                'eatVideo' => (int)$config['eatVideo'],
-                'soundEnable' => (int)$config['soundEnable'],
-                'systemSoundEnable' => (int)$config['systemSoundEnable'],
-                'feedSound' => (int)$config['feedSound'],
-                'volume' => (int)$config['volume'],
-                'selectedSound' => (int)$config['selectedSound'],
-                'surplusControl' => self::surplusThreshold((int)$config['surplusControl'], (int)$config['surplusStandard']),
-                'surplusStandard' => self::surplusStandardForWire((int)$config['surplusStandard']),
-                'smartFrame' => (int)$config['smartFrame'],
-                'upload' => (int)$config['upload'],
-                'attireId' => (int)$config['attireId'],
-                'logo_cn' => (int)$config['logo_cn'],
+                'trackerLimit' => (int) $config['trackerLimit'],
+                'trackerInterval' => (int) $config['trackerInterval'],
+                'toneMode' => (int) $config['toneMode'],
+                'toneMultiRange' => $config['toneMultiRange'],
+                'soundEnable' => (int) $config['soundEnable'],
+                'systemSoundEnable' => (int) $config['systemSoundEnable'],
+                'feedSound' => (int) $config['feedSound'],
+                'volume' => (int) $config['volume'],
+                'selectedSound' => (int) $config['selectedSound'],
+                'numLimit' => (int) ($config['numLimit'] ?? 5),
+                'surplusControl' => self::surplusThreshold((int) $config['surplusControl'], (int) $config['surplusStandard']),
+                'surplusStandard' => self::surplusStandardForWire((int) $config['surplusStandard']),
+                'smartFrame' => (int) $config['smartFrame'],
+                'vomitDetection' => (int) $config['vomitDetection'],
+                'lapseVideo' => (int) $config['lapseVideo'],
+                'lapseTime' => (int) $config['lapseTime'],
+                'lapseEnd' => (int) $config['lapseEnd'],
+                'upload' => (int) ($config['upload'] ?? 0),
+                'attire' => $config['attire'],
+                'CTime' => (int) ($config['CTime'] ?? 0),
+                'logo_cn' => (int) ($config['logo_cn'] ?? 0),
+                'modelCode' => 1,
             ],
             'userId' => '1',
-            'multiConfig' => $config['multiConfig'],
+            'multiConfig' => (int) ($config['multiConfig'] ?? 1),
             'capacity' => $capacity,
             'cloudProduct' => [],
-            'serviceStatus' => $config['serviceStatus'],
-            'hertz' => $config['hertz']
+            'serviceStatus' => (int) ($config['serviceStatus'] ?? 2),
+            'hertz' => (int) ($config['hertz'] ?? 50),
         ];
     }
 
-    public function toDeviceMultiConfig(): array {
+    public function toDeviceMultiConfig(): array
+    {
         $settings = $this->device->configuration['settings'];
+
         return [
-            "detectMultiRange" => json_encode([
-                "detectMultiRange" => $settings['detectMultiRange']
+            'detectMultiRange' => json_encode([
+                'detectMultiRange' => $settings['detectMultiRange'],
             ]),
-            "cameraMultiNew" => json_encode([
-                "cameraMultiNew" => [
-                    [
-                        "enable" => 1,
-                        "rpt" => "1,2,3,4,5,6,7",
-                        "time" => [[0, 1440]]
-                    ]
-                ]
+            'cameraMultiNew' => json_encode([
+                'cameraMultiNew' => $settings['cameraMultiNew'],
             ]),
-            "toneMultiRange" => json_encode([
-                "toneMultiRange" => $settings['toneMultiRange']
+            'cameraMultiRange' => json_encode([
+                'cameraMultiRange' => $settings['cameraMultiRange'],
             ]),
-            "lightMultiRange" => json_encode([
-                "lightMultiRange" => $settings['lightMultiRange']
-            ])
+            'cameraRangeTable' => json_encode([
+                'cameraRangeTable' => $settings['cameraRangeTable'],
+            ]),
+            'toneMultiRange' => json_encode([
+                'toneMultiRange' => $settings['toneMultiRange'],
+            ]),
+            'lightMultiRange' => json_encode([
+                'lightMultiRange' => $settings['lightMultiRange'],
+            ]),
+            'foodWarnRange' => json_encode([
+                'foodWarnRange' => $settings['foodWarnRange'],
+            ]),
         ];
     }
 
@@ -579,8 +569,9 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
     {
         $settings = $this->getDevice()->configuration();
 
-        $settings->bowl = $content->bowl;
-        $settings->door = $content->door;
+        $settings->infrared = $content->ir ?? $settings->infrared;
+        $settings->bowl = $content->bowl ?? $settings->bowl;
+        $settings->door = $content->door ?? $settings->door;
 
         return $settings->toArray();
     }
@@ -589,7 +580,7 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
     {
         $error = null;
 
-        if (($state?->food1 ?? 1) == 0 || ($state?->food2 ?? 1) == 0) {
+        if ($state?->food == 0) {
             $error = 'food_empty';
         }
 

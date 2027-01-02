@@ -40,7 +40,7 @@ class History extends Model
 
     /**
      * Camera captures uploaded under the same eventId this entry's messageId
-     * carries (see DevUploadFileInfoV2Controller / PetkitYumshareDual's
+     * carries (see DevUploadFileInfoV2Controller / YumshareDual2's
      * pet_detect/eat_start handlers - both use the device's own event_id as
      * the messageId, which the camera later tags every clip from the same
      * event with).

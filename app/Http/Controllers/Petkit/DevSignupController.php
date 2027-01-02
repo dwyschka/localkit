@@ -6,6 +6,7 @@ use Throwable;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\DevSignupResource;
 use App\Models\Device;
+use App\Petkit\DeviceRegistry;
 use App\Petkit\ProvisioningRegistry;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -20,8 +21,14 @@ class DevSignupController extends Controller
     {
 
 
+        $existing = Device::where('serial_number', $request->get('sn'))->first();
+
+        $resolved = DeviceRegistry::resolveSignup($deviceType, $request, $existing);
+
         $update = [
             'firmware' => $request->get('firmware'),
+            'hardware' => $request->filled('hardware') ? (int) $request->get('hardware') : ($existing?->hardware),
+            'model_code' => $resolved['model_code'],
             'mac' => $request->get('mac'),
             // UTC offset in hours (DST-aware) of the device's reported locale
             // (e.g. America/Los_Angeles), falling back to APP_TIMEZONE.
@@ -32,8 +39,8 @@ class DevSignupController extends Controller
             'locale' => $request->get('locale'),
             'bt_mac' => $request->get('bt_mac'),
             'ap_mac' => $request->get('ap_mac'),
-            'chip_id' => $request->get('chipid'),
-            'device_type' => $deviceType,
+            'chip_id' => $request->query('chipId') ?? $request->input('chipId') ?? $request->get('chipid'),
+            'device_type' => $resolved['device_type'],
         ];
 
         Log::info('[Device] Sign-up received', ['serial' => $request->get('sn'), ...$update]);
