@@ -5,7 +5,7 @@ namespace Tests\Unit;
 use App\Petkit\Devices\EversweetUltra\Configuration as EversweetUltra;
 use App\Petkit\Devices\PurobotCrystal\Configuration as PurobotCrystal;
 use App\Petkit\Devices\PurobotUltra\Configuration as PurobotUltra;
-use App\Petkit\Devices\YumshareDual\Configuration as YumshareDual;
+use App\Petkit\Devices\YumshareDual2\Configuration as YumshareDual2;
 use App\Petkit\Devices\YumshareSolo\Configuration as YumshareSolo;
 use App\Petkit\Interfaces\HasCamera;
 use App\Petkit\Interfaces\HasPtz;
@@ -23,7 +23,7 @@ class HasPtzTest extends TestCase
     {
         $this->assertTrue(is_subclass_of(PurobotUltra::class, HasPtz::class));
 
-        foreach ([PurobotCrystal::class, EversweetUltra::class, YumshareSolo::class, YumshareDual::class] as $class) {
+        foreach ([PurobotCrystal::class, EversweetUltra::class, YumshareSolo::class, YumshareDual2::class] as $class) {
             $this->assertFalse(is_subclass_of($class, HasPtz::class), $class . ' has no pan motor');
         }
     }

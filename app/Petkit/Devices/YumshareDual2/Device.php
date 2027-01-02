@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Petkit\Devices\YumshareDual;
+namespace App\Petkit\Devices\YumshareDual2;
 
 use stdClass;
 use App\DTOs\PetkitDTOInterface;
@@ -67,7 +67,7 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
 
     public static function deviceName()
     {
-        return 'Petkit YumShare Dual';
+        return 'Petkit YumShare Dual 2';
     }
 
     public function stateTopics(): array

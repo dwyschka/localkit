@@ -3,7 +3,7 @@
 namespace App\Petkit\Devices\Concerns;
 
 /**
- * Surplus Food Control for the camera feeders (YumshareDual/D4SH,
+ * Surplus Food Control for the camera feeders (YumshareDual2/D4SH,
  * YumshareSolo/D4H). The settings keep the Petkit app's shape -
  * surplusControl 0/1 plus surplusStandard 1 (Low) / 2 (Moderate) / 3 (Full) -
  * but the firmware reads surplusControl as the threshold itself: the D4SH's

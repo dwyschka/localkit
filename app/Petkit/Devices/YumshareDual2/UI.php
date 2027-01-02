@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Petkit\Devices\YumshareDual;
+namespace App\Petkit\Devices\YumshareDual2;
 
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\View;

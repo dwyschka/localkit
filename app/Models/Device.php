@@ -3,39 +3,7 @@
 namespace App\Models;
 
 use App\Management\Thumbnail;
-use App\Petkit\Devices\PuraMax\Device as PuraMaxDevice;
-use App\Petkit\Devices\PuraMax\UI as PuraMaxUI;
-use App\Petkit\Devices\PuraMax\Configuration as PuraMaxConfiguration;
-use App\Petkit\Devices\FreshElement3\Device as FreshElement3Device;
-use App\Petkit\Devices\FreshElement3\UI as FreshElement3UI;
-use App\Petkit\Devices\FreshElement3\Configuration as FreshElement3Configuration;
-use App\Petkit\Devices\FreshElementSolo\Device as FreshElementSoloDevice;
-use App\Petkit\Devices\FreshElementSolo\UI as FreshElementSoloUI;
-use App\Petkit\Devices\FreshElementSolo\Configuration as FreshElementSoloConfiguration;
-use App\Petkit\Devices\YumshareSolo\Device as YumshareSoloDevice;
-use App\Petkit\Devices\YumshareSolo\UI as YumshareSoloUI;
-use App\Petkit\Devices\YumshareSolo\Configuration as YumshareSoloConfiguration;
-use App\Petkit\Devices\YumshareSolo2\Device as YumshareSolo2Device;
-use App\Petkit\Devices\YumshareSolo2\UI as YumshareSolo2UI;
-use App\Petkit\Devices\YumshareSolo2\Configuration as YumshareSolo2Configuration;
-use App\Petkit\Devices\YumshareDual\Device as YumshareDualDevice;
-use App\Petkit\Devices\YumshareDual\UI as YumshareDualUI;
-use App\Petkit\Devices\YumshareDual\Configuration as YumshareDualConfiguration;
-use App\Petkit\Devices\PurobotCrystal\Device as PurobotCrystalDevice;
-use App\Petkit\Devices\PurobotCrystal\UI as PurobotCrystalUI;
-use App\Petkit\Devices\PurobotCrystal\Configuration as PurobotCrystalConfiguration;
-use App\Petkit\Devices\PurobotMax\Device as PurobotMaxDevice;
-use App\Petkit\Devices\PurobotMax\UI as PurobotMaxUI;
-use App\Petkit\Devices\PurobotMax\Configuration as PurobotMaxConfiguration;
-use App\Petkit\Devices\PurobotUltra\Device as PurobotUltraDevice;
-use App\Petkit\Devices\PurobotUltra\UI as PurobotUltraUI;
-use App\Petkit\Devices\PurobotUltra\Configuration as PurobotUltraConfiguration;
-use App\Petkit\Devices\EversweetUltra\Device as EversweetUltraDevice;
-use App\Petkit\Devices\EversweetUltra\UI as EversweetUltraUI;
-use App\Petkit\Devices\EversweetUltra\Configuration as EversweetUltraConfiguration;
-use App\Petkit\Devices\Unknown\Device as UnknownDevice;
-use App\Petkit\Devices\Unknown\UI as UnknownUI;
-use App\Petkit\Devices\Unknown\Configuration as UnknownConfiguration;
+use App\Petkit\DeviceRegistry;
 use App\Events\DeviceUpdated;
 use App\Helpers\JsonHelper;
 use App\Jobs\SetProperty;
@@ -226,33 +194,9 @@ class Device extends Model
         });
     }
 
-    /**
-     * D4H2 (gen2, Axera AX620Q) is stored as device_type d4h because it uses
-     * the same /6/d4h/* endpoints and MQTT device name; model_code == 1 marks
-     * the gen2 implementation.
-     */
-    public function isD4h2(): bool
-    {
-        if ($this->device_type === 'd4h2') {
-            return true;
-        }
-
-        if (! in_array($this->device_type, ['d4h'], true)) {
-            return false;
-        }
-
-        $config = $this->configuration ?? [];
-
-        return (int) $this->model_code === 1
-            || (int) ($config['settings']['modelCode'] ?? 0) === 1
-            || (int) ($this->hardware ?? 0) >= 2;
-    }
-
     public function deviceName()
     {
-        $type = $this->device_type === 'd4h2' ? 'd4h' : $this->device_type;
-
-        return sprintf('d_%s_%s', $type, $this->serial_number);
+        return sprintf('d_%s_%s', DeviceRegistry::wireType($this), $this->serial_number);
     }
 
     public function productKey()
@@ -263,70 +207,26 @@ class Device extends Model
 
     public function definition(): DeviceDefinition
     {
-
-        return match ($this->device_type) {
-            't4' => new PuraMaxDevice($this),
-            'd3' => new FreshElement3Device($this),
-            'd4' => new FreshElementSoloDevice($this),
-            'd4h' => $this->isD4h2() ? new YumshareSolo2Device($this) : new YumshareSoloDevice($this),
-            'd4h2' => new YumshareSolo2Device($this),
-            'd4sh' => new YumshareDualDevice($this),
-            't7' => new PurobotCrystalDevice($this),
-            't6' => new PurobotUltraDevice($this),
-            't5' => new PurobotMaxDevice($this),
-            'w7h' => new EversweetUltraDevice($this),
-            // Provisioning does not get to pick what signs up: a device is
-            // matched on the type it reports, and an unrecognised one still
-            // has to be answered. See Devices/Unknown/Device.php.
-            default => new UnknownDevice($this),
-        };
+        return DeviceRegistry::definition($this);
     }
 
     public function configuration()
     {
-
-        return match ($this->device_type) {
-            't4' => PuraMaxConfiguration::fromDevice($this),
-            'd3' => FreshElement3Configuration::fromDevice($this),
-            'd4' => FreshElementSoloConfiguration::fromDevice($this),
-            'd4h' => $this->isD4h2() ? YumshareSolo2Configuration::fromDevice($this) : YumshareSoloConfiguration::fromDevice($this),
-            'd4h2' => YumshareSolo2Configuration::fromDevice($this),
-            'd4sh' => YumshareDualConfiguration::fromDevice($this),
-            't7' => PurobotCrystalConfiguration::fromDevice($this),
-            't6' => PurobotUltraConfiguration::fromDevice($this),
-            't5' => PurobotMaxConfiguration::fromDevice($this),
-            'w7h' => EversweetUltraConfiguration::fromDevice($this),
-            default => UnknownConfiguration::fromDevice($this),
-        };
+        return DeviceRegistry::configuration($this);
     }
 
     public function ui()
     {
-
-        return match ($this->device_type) {
-            't4' => new PuraMaxUI($this),
-            'd3' => new FreshElement3UI($this),
-            'd4' => new FreshElementSoloUI($this),
-            'd4h' => $this->isD4h2() ? new YumshareSolo2UI($this) : new YumshareSoloUI($this),
-            'd4h2' => new YumshareSolo2UI($this),
-            'd4sh' => new YumshareDualUI($this),
-            't7' => new PurobotCrystalUI($this),
-            't6' => new PurobotUltraUI($this),
-            't5' => new PurobotMaxUI($this),
-            'w7h' => new EversweetUltraUI($this),
-            default => new UnknownUI($this),
-        };
+        return DeviceRegistry::ui($this);
     }
 
     /**
-     * Whether Localkit has a real implementation for this device's type -
-     * false for anything that falls through to the Unknown definition, which
-     * answers the protocol but cannot control the device. The match in
-     * definition() stays the single source of truth for that.
+     * Whether Localkit has a real implementation for this device's type and
+     * model code - false when DeviceRegistry has no variant for it.
      */
     public function isSupported(): bool
     {
-        return ! $this->definition() instanceof UnknownDevice;
+        return DeviceRegistry::isSupported($this);
     }
 
     public function isNextGen(): ?bool

@@ -46,6 +46,21 @@ class Device implements DeviceDefinition, BluetoothProxyInterface
 
     }
 
+    /**
+     * Identify the AX620Q Gen 2 from its sign-up payload.
+     *
+     * Both D4H generations use the same /6/d4h endpoint. The AX620Q firmware
+     * sends a non-empty camelCase `chipId` and a hardware revision; the
+     * Ingenic Gen 1 D4H sends neither.
+     *
+     * @param array<string, mixed> $signup
+     */
+    public static function matchesSignup(array $signup): bool
+    {
+        return filled($signup['chipId'] ?? null)
+            || (int) ($signup['hardware'] ?? 0) >= 2;
+    }
+
     public function subscribedTopics(): array
     {
         return [

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Petkit\Devices\YumshareDual;
+namespace App\Petkit\Devices\YumshareDual2;
 
 use App\DTOs\DeviceConfigurationDTO;
 use App\DTOs\RangeDTO;
@@ -30,7 +30,7 @@ use App\Petkit\Devices\Concerns\HasDeviceStatus;
  * Configuration for the PetKit YumShare Dual (d4sh) - a dual-hopper feeder.
  *
  * NOTE: the property names must match the device's setting keys exactly, since
- * {@see \App\Petkit\Devices\YumshareDual\Device::propertyChange()} diffs the
+ * {@see \App\Petkit\Devices\YumshareDual2\Device::propertyChange()} diffs the
  * stored `settings` array and forwards the changed keys straight to the device.
  * The real device uses a mix of snake_case (e.g. logo_cn) and
  * camelCase (e.g. moveDetection) setting keys - both are kept verbatim below.

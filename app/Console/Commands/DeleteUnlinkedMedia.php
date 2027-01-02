@@ -12,7 +12,7 @@ use Illuminate\Console\Command;
  * Deletes MediaFile rows (and their storage objects) whose event_id doesn't
  * match any History row's messageId - the pet_detect/drink_start/eat_start
  * MQTT event either never arrived, or arrived before that topic's
- * History::create() was deployed (see PetkitYumshareDual/PetkitEversweetUltra).
+ * History::create() was deployed (see YumshareDual2/PetkitEversweetUltra).
  */
 class DeleteUnlinkedMedia extends Command
 {

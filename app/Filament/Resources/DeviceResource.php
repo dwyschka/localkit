@@ -23,15 +23,7 @@ use App\Jobs\ServiceStart;
 use App\Models\BluetoothDevice;
 use App\Models\Device;
 use App\Petkit\DeviceActions;
-use App\Petkit\Devices\FreshElement3\Device as PetkitFreshElement3;
-use App\Petkit\Devices\FreshElementSolo\Device as PetkitFreshElementSolo;
-use App\Petkit\Devices\PuraMax\Device as PetkitPuraMax;
-use App\Petkit\Devices\PurobotCrystal\Device as PetkitPurobotCrystal;
-use App\Petkit\Devices\PurobotMax\Device as PetkitPurobotMax;
-use App\Petkit\Devices\PurobotUltra\Device as PetkitPurobotUltra;
-use App\Petkit\Devices\YumshareSolo\Device as PetkitYumshareSolo;
-use App\Petkit\Devices\YumshareDual\Device as PetkitYumshareDual;
-use App\Petkit\Devices\EversweetUltra\Device as PetkitEversweetUltra;
+use App\Petkit\DeviceRegistry;
 use Filament\Actions\ActionGroup;
 use Filament\Forms;
 use Filament\Notifications\Notification;
@@ -73,20 +65,15 @@ class DeviceResource extends Resource
                             // value with no matching option renders as empty,
                             // and "no device type" is exactly the wrong thing to
                             // show for the one device whose type is the point.
-                            ->options(fn (?Device $record): array => [
-                                't4' => PetkitPuraMax::deviceName(),
-                                'd3' => PetkitFreshElement3::deviceName(),
-                                'd4' => PetkitFreshElementSolo::deviceName(),
-                                'd4h' => PetkitYumshareSolo::deviceName(),
-                                'd4sh' => PetkitYumshareDual::deviceName(),
-                                't7' => PetkitPurobotCrystal::deviceName(),
-                                't6' => PetkitPurobotUltra::deviceName(),
-                                't5' => PetkitPurobotMax::deviceName(),
-                                'w7h' => PetkitEversweetUltra::deviceName(),
-                                ...($record && filled($record->device_type) && ! $record->isSupported()
-                                    ? [$record->device_type => $record->definition()->deviceName()]
-                                    : []),
-                            ])
+                            ->options(function (?Device $record): array {
+                                $options = DeviceRegistry::typeNames();
+
+                                if ($record && filled($record->device_type)) {
+                                    $options[$record->device_type] = $record->definition()->deviceName();
+                                }
+
+                                return $options;
+                            })
                             ->columnSpan('half')->disabled(),
 
                         TextInput::make('secret')->columnSpan('half'),

@@ -21,7 +21,8 @@ class YumshareSolo2FeedSoundTest extends TestCase
     {
         $device = Device::create([
             'serial_number' => 'D4H2SOUND01',
-            'device_type' => 'd4h2',
+            'device_type' => 'd4h',
+            'model_code' => 1,
             'secret' => 'secret',
             'mqtt_subdomain' => 'localkit',
             'firmware' => '1.0.0',

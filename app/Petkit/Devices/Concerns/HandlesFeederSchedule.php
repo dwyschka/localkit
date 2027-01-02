@@ -17,7 +17,7 @@ use Illuminate\Support\Arr;
  * single-vs-dual split hard-coded three different ways across the feeder
  * Device classes - a per-item 'a' vs 'a1'/'a2' key, a settings 'amount' vs
  * 'amount1'/'amount2' pair, and (in DeviceActions.php) an
- * `instanceof YumshareDual\Device` check to pick the Filament form - and
+ * `instanceof YumshareDual2\Device` check to pick the Filament form - and
  * every single-hopper class had its own hand-copied toFeed(), ported
  * commit-by-commit from D4SH (see git log: "Port D4SH schedule fixes to
  * ...").
@@ -103,7 +103,7 @@ trait HandlesFeederSchedule
      * synthetic all-remaining-days-off group so the app can render every day
      * of the week, and a raw 'itemJsonString' per group for whatever consumes
      * this response pre-decoded. Available to every class using this trait,
-     * not just YumshareSolo/YumshareDual as an earlier version of this
+     * not just YumshareSolo/YumshareDual2 as an earlier version of this
      * comment claimed - corrected 2026-08-27 after finding the literal
      * string `d4/dev_feed_get` in the plain D4's own ESP32 firmware
      * (userbin.bin), confirming the D4 (FreshElementSolo) firmware calls
